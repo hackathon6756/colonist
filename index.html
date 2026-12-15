@@ -116,18 +116,33 @@
   .stats .award { background:#f6c453; border-radius:6px; padding:0 4px; }
   .cb { display:inline-block; width:10px; height:14px; border-radius:2px; background:linear-gradient(135deg,#9a6a3a,#5b3a1e); border:1px solid #fff; box-shadow:0 0 0 1px #0003; vertical-align:-2px; margin-right:3px; }
   .bar { grid-area:bar; display:flex; gap:10px; align-items:stretch; min-width:0; }
-  .handc { flex:1; display:flex; gap:9px; align-items:center; background:#fbf8f1; border-radius:12px; padding:12px 14px 8px; box-shadow:0 4px 14px #0003; min-height:92px; overflow-x:auto; min-width:0; }
-  .rc { position:relative; flex-shrink:0; width:48px; height:68px; border-radius:8px; background:linear-gradient(160deg, var(--c), color-mix(in srgb, var(--c), #000 30%)); border:3px solid #fff; box-shadow:0 2px 6px #0004; display:flex; align-items:center; justify-content:center; font-size:24px; transition:transform .15s, opacity .2s; }
-  .rc:hover { transform:translateY(-4px); }
-  .rc.zero { opacity:.35; }
+  .handc { flex:0 1 auto; display:flex; flex-wrap:wrap; gap:14px 14px; align-items:center; align-content:center; background:linear-gradient(180deg,#fbf8f1,#f1ebdd); border-radius:14px; padding:14px 18px 10px 16px; box-shadow:0 4px 14px #0003, inset 0 -3px 0 #e4dccb; min-height:92px; min-width:0; transition:padding .2s; }
+  .handc.empty { padding:14px 22px; }
+  .stk { position:relative; display:flex; align-items:flex-end; transition:transform .15s; }
+  .stk > .rc + .rc { margin-left:-38px; transition:margin .18s; }
+  .stk > .dc + .dc { margin-left:-50px; transition:margin .18s; }
+  .stk:hover { transform:translateY(-5px); z-index:2; }
+  .stk:hover > .rc + .rc { margin-left:-26px; }
+  .stk:hover > .dc + .dc { margin-left:-36px; }
+  .stk > .rn { position:absolute; top:-9px; right:-9px; z-index:3; }
+  .dc.ghost { pointer-events:none; }
+  .rc.deal { animation: deal .45s cubic-bezier(.2,1.5,.4,1); }
+  @keyframes deal { from { transform:translateY(-26px) rotate(8deg) scale(.7); opacity:0; } }
+  .bar .tiles { margin-left:auto; align-self:flex-end; }
+  .bar { align-items:flex-end; }
+  .handc.snug { gap:10px; } .handc.snug .stk > .rc + .rc { margin-left:-40px; }
+  .handc.tight { gap:8px; padding-left:12px; padding-right:14px; } .handc.tight .stk > .rc + .rc { margin-left:-42px; }
+  .handc.tight .stk > .dc + .dc { margin-left:-46px; }
+  .rc { position:relative; flex-shrink:0; width:48px; height:68px; font-style:normal; border-radius:8px; background:linear-gradient(160deg, var(--c), color-mix(in srgb, var(--c), #000 30%)); border:3px solid #fff; box-shadow:0 2px 6px #0004; display:flex; align-items:center; justify-content:center; font-size:24px; transition:transform .15s, opacity .2s; }
+
   .rn { position:absolute; top:-9px; right:-9px; background:#fff; color:#222; border-radius:10px; font-size:13px; font-weight:800; padding:0 6px; border:1px solid #cfc6b4; }
   .dc { position:relative; flex-shrink:0; width:62px; height:70px; border-radius:8px; background:linear-gradient(160deg, var(--c, #7a55c4), color-mix(in srgb, var(--c, #7a55c4), #000 40%)); color:#fff; font-size:10.5px; font-weight:700; line-height:1.1; border:3px solid #fff; padding:3px 2px 5px; display:flex; align-items:flex-end; justify-content:center; text-align:center; box-shadow:0 2px 6px #0004; text-shadow:0 1px 2px #0009; }
   .dc::before { content:attr(data-icon); position:absolute; top:7px; left:0; right:0; text-align:center; font-size:21px; }
   .dc:hover:not(:disabled) { transform:translateY(-4px); background:linear-gradient(160deg, var(--c, #7a55c4), color-mix(in srgb, var(--c, #7a55c4), #000 20%)); }
   .dc:disabled { opacity:.6; }
-  .dc.new::after { content:'new'; position:absolute; top:-8px; right:-6px; background:#fff; color:#555; font-size:9px; border-radius:6px; padding:0 4px; text-shadow:none; }
+  .dc.new::after { content:'new'; position:absolute; top:-8px; left:-6px; background:#fff; color:#555; font-size:9px; border-radius:6px; padding:0 4px; text-shadow:none; }
   .tiles { display:flex; gap:7px; background:#fbf8f1; padding:12px 10px 8px; border-radius:12px; box-shadow:0 4px 14px #0003; align-items:center; flex-shrink:0; }
-  .tile { position:relative; width:62px; height:70px; border-radius:10px; background:linear-gradient(180deg,#eef6fc,#c8dcee); border:2px solid #fff; color:#1d3d57; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:0; box-shadow:0 2px 5px #0003; transition:transform .12s; }
+  .tile { position:relative; width:58px; height:70px; border-radius:10px; background:linear-gradient(180deg,#eef6fc,#c8dcee); border:2px solid #fff; color:#1d3d57; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:0; box-shadow:0 2px 5px #0003; transition:transform .12s; }
   .tile:hover:not(:disabled) { transform:translateY(-3px); background:linear-gradient(180deg,#ffffff,#d6e7f5); }
   .tile .ti { font-size:24px; line-height:1; }
   .tile .tl { font-size:11px; font-weight:700; }
@@ -135,8 +150,19 @@
   .tile.on { outline:3px solid #f2b134; }
   .tile.go { background:linear-gradient(180deg,#ffe596,#f2b134); animation: glow 1.3s ease-in-out infinite; }
   @keyframes glow { 50% { box-shadow:0 0 0 7px #f2b13455, 0 2px 5px #0003; } }
-  .tile:disabled { opacity:.42; }
-  .bar.k .rc { width:36px; height:56px; font-size:18px; }
+  .tile:disabled { opacity:1; cursor:default; background:linear-gradient(180deg,#f3f6f9,#dfe7ee); }
+  .tile:disabled > .ti, .tile:disabled > .tl, .tile:disabled > .badge { opacity:.42; }
+  .tip { position:absolute; bottom:calc(100% + 12px); left:50%; transform:translateX(-50%) translateY(4px); background:#fbf8f1; color:#2b2b2b; border-radius:10px; padding:8px 10px; box-shadow:0 6px 20px #0006; display:flex; flex-direction:column; align-items:center; gap:6px; white-space:nowrap; pointer-events:none; opacity:0; transition:opacity .12s, transform .12s; z-index:20; font-size:12px; }
+  .tip::after { content:''; position:absolute; top:100%; left:50%; margin-left:-7px; border:7px solid transparent; border-top-color:#fbf8f1; }
+  .tile:hover .tip { opacity:1; transform:translateX(-50%); }
+  .tcs { display:flex; gap:4px; }
+  .tc { width:30px; height:42px; border-radius:5px; background:linear-gradient(160deg, var(--c), color-mix(in srgb, var(--c), #000 30%)); border:2px solid #fff; box-shadow:0 1px 3px #0004; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:16px; }
+  .tc.miss { filter:grayscale(1) brightness(1.25); opacity:.45; border-style:dashed; border-color:#c0392b; }
+  .tm { font-weight:700; }
+  .tm.ok { color:#2f7a3c; } .tm.no { color:#c0392b; }
+  .tn { color:#6b6f78; }
+  .bar.k .rc { width:42px; height:60px; font-size:20px; }
+  .bar.k .stk > .rc + .rc { margin-left:-33px; }
   .bar.k .tile { width:54px; }
   .bar.k .handc, .bar.k .tiles { gap:6px; }
   .status { position:absolute; bottom:4px; left:50%; transform:translateX(-50%); background:#fbf8f1; color:#2b2b2b; padding:8px 18px; border-radius:22px; box-shadow:0 4px 12px #0005; font-size:15px; max-width:94%; text-align:center; z-index:3; }
@@ -1321,29 +1347,46 @@ function game() {
           ${s.mode === 'seas' && p.isles.length ? `<span title="islands settled" class="award">🏝${p.isles.length}</span>` : ''}
         </div></div></div>`;
   const left = k => k === 'knight' ? 6 - Object.values(kn(s)).filter(x => x.p === me).length : LIMIT[k] - pieceCount(s, me, k);
-  const tile = (attrs, icon, label, enabled, badge, cls = '') => `<button class="tile ${cls}" ${attrs} ${enabled ? '' : 'disabled'}><span class="ti">${icon}</span><span class="tl">${label}</span>${badge !== undefined ? `<span class="badge">${badge}</span>` : ''}</button>`;
+  const costTip = (name, cost, note = '') => {
+    if (!mine) return '';
+    let miss = 0;
+    const cards = Object.entries(cost).flatMap(([r, n]) => Array.from({ length: n }, (_, k) => { const has = (mine.res[r] || 0) > k; if (!has) miss++; return `<i class="tc ${has ? '' : 'miss'}" style="--c:${RCOLOR[r]}" title="${LABEL[r]}">${ICON[r]}</i>`; })).join('');
+    return `<span class="tip"><b>${name}</b><span class="tcs">${cards}</span><span class="tm ${miss ? 'no' : 'ok'}">${miss ? `Missing ${miss} card${miss > 1 ? 's' : ''}` : 'You can afford this'}</span>${note ? `<span class="tn">${note}</span>` : ''}</span>`;
+  };
+  const tile = (attrs, icon, label, enabled, badge, cls = '', tip = '') => `<button class="tile ${cls}" ${attrs} ${enabled ? '' : 'disabled'}><span class="ti">${icon}</span><span class="tl">${label}</span>${badge !== undefined ? `<span class="badge">${badge}</span>` : ''}${tip}</button>`;
   const inPlay = s.phase === 'play', mineNow = inPlay && (myTurn || s.sbp?.cur === me);
   const tiles = !mine ? '' : `<div class="tiles">
       ${s.sbp && s.sbp.cur === me ? tile('id="sbpDone"', '✅', 'Done', true, undefined, 'go')
         : tile('id="roll"', '🎲', 'Roll', inPlay && myTurn && !s.rolled && !pd && !s.freeRoads && !s.sbp, undefined, inPlay && myTurn && !s.rolled && !pd && !s.freeRoads && !s.sbp ? 'go' : '')}
       ${tile('id="bank"', '⚖️', 'Bank', trade)}
       ${tile('id="offerb"', '🤝', 'Trade', trade && !o)}
-      ${K ? '' : tile('id="buy"', '📜', 'Charter', build && afford(mine.res, COST.charter) && s.deck.length, s.deck.length)}
-      ${tile(`data-mode="road"`, '🛤', 'Road', build && afford(mine.res, COST.road), left('road'), ui.mode === 'road' ? 'on' : '')}
-      ${s.mode === 'seas' ? tile(`data-mode="ship"`, '⛵', 'Ship', build && afford(mine.res, COST.ship), left('ship'), ui.mode === 'ship' ? 'on' : '') : ''}
-      ${tile(`data-mode="outpost"`, '🏠', 'Outpost', build && afford(mine.res, COST.outpost), left('outpost'), ui.mode === 'outpost' ? 'on' : '')}
-      ${tile(`data-mode="city"`, '🏰', 'City', build && (afford(mine.res, COST.city) || (s.medicine && afford(mine.res, { ore:2, grain:1 }))), left('city'), ui.mode === 'city' ? 'on' : '')}
-      ${K ? tile(`data-mode="knight"`, '⚔️', 'Knight', build && afford(mine.res, KCOST.knight), left('knight'), ui.mode === 'knight' ? 'on' : '')
-          + tile(`data-mode="wall"`, '🧱', s.freeWall ? 'Wall (free)' : 'Wall', build && (s.freeWall || afford(mine.res, KCOST.wall)), undefined, ui.mode === 'wall' ? 'on' : '') : ''}
+      ${K ? '' : tile('id="buy"', '📜', 'Charter', build && afford(mine.res, COST.charter) && s.deck.length, s.deck.length, '', costTip('Charter card', COST.charter, `${s.deck.length} left in the deck`))}
+      ${tile(`data-mode="road"`, '🛤', 'Road', build && afford(mine.res, COST.road), left('road'), ui.mode === 'road' ? 'on' : '', costTip('Road', COST.road, `${left('road')} left to place`))}
+      ${s.mode === 'seas' ? tile(`data-mode="ship"`, '⛵', 'Ship', build && afford(mine.res, COST.ship), left('ship'), ui.mode === 'ship' ? 'on' : '', costTip('Ship', COST.ship, `${left('ship')} left to place`)) : ''}
+      ${tile(`data-mode="outpost"`, '🏠', 'Outpost', build && afford(mine.res, COST.outpost), left('outpost'), ui.mode === 'outpost' ? 'on' : '', costTip('Outpost', COST.outpost, `1 point · ${left('outpost')} left to place`))}
+      ${tile(`data-mode="city"`, '🏰', 'City', build && (afford(mine.res, COST.city) || (s.medicine && afford(mine.res, { ore:2, grain:1 }))), left('city'), ui.mode === 'city' ? 'on' : '', costTip('City', s.medicine && myTurn ? { ore:2, grain:1 } : COST.city, `Upgrades an outpost · 2 points${s.medicine && myTurn ? ' · Medicine discount' : ''} · ${left('city')} left`))}
+      ${K ? tile(`data-mode="knight"`, '⚔️', 'Knight', build && afford(mine.res, KCOST.knight), left('knight'), ui.mode === 'knight' ? 'on' : '', costTip('Knight', KCOST.knight, `Activate later with 1 grain · ${left('knight')} left`))
+          + tile(`data-mode="wall"`, '🧱', s.freeWall ? 'Wall (free)' : 'Wall', build && (s.freeWall || afford(mine.res, KCOST.wall)), undefined, ui.mode === 'wall' ? 'on' : '', s.freeWall ? costTip('City wall', {}, 'Free from Engineer') : costTip('City wall', KCOST.wall, '+2 hand limit on a 7')) : ''}
       ${tile('id="end"', '⏳', 'End turn', inPlay && myTurn && s.rolled && !pd && !s.sbp)}
     </div>`;
-  const hand = !mine ? `<div class="handc"><span class="muted">You are watching.</span></div>` : `<div class="handc">
-      ${keysOf(s).map(r => `<div class="rc ${mine.res[r] ? '' : 'zero'}" data-hand="${r}" style="--c:${RCOLOR[r]}" title="${LABEL[r]}${s.harbors ? ` · bank ${ratio(s, me, r)}:1` : ''}"><span>${ICON[r]}</span><span class="rn">${mine.res[r] || 0}</span></div>`).join('')}
-      ${K ? mine.prog.map(c => `<button class="dc" data-prog="${c}" data-icon="${TRACKS[PROG[c].track].icon}" style="--c:${TRACKS[PROG[c].track].color}" title="${PROG[c].text}" ${inPlay && myTurn && !s.sbp && !pd && (PROG[c].when === 'before' ? !s.rolled : s.rolled) ? '' : 'disabled'}>${PROG[c].name}</button>`).join('')
-          : mine.cards.map(c => c === 'monument' ? `<button class="dc" data-icon="🏛" disabled title="${CARD[c].text}">Monument</button>`
-              : `<button class="dc" data-play="${c}" data-icon="${CICON[c]}" ${playable ? '' : 'disabled'} title="${CARD[c].text}">${CARD[c].name}</button>`).join('')
-            + mine.fresh.map(c => `<button class="dc new" data-icon="${CICON[c]}" disabled title="Playable next turn. ${CARD[c].text}">${CARD[c].name}</button>`).join('')}
+  const prevHand = ui.prevHand || {}, handKey = me + ':' + (s.boardId || '');
+  const grew = r => ui.prevHandKey === handKey && (mine?.res[r] || 0) > (prevHand[r] || 0);
+  const stack = (n, card, top, attrs, extra = '') => `<div class="stk ${extra}" ${attrs} style="--n:${n}">${Array.from({ length: Math.min(n, 5) - 1 }, () => card).join('')}${top}${n > 1 ? `<span class="rn">${n}</span>` : ''}</div>`;
+  const devStack = (list, c, fresh) => { const n = list.filter(x => x === c).length, d = CARD[c];
+    const top = c === 'monument' ? `<button class="dc" data-icon="🏛" disabled title="${d.text}">Monument</button>`
+      : fresh ? `<button class="dc new" data-icon="${CICON[c]}" disabled title="Playable next turn. ${d.text}">${d.name}</button>`
+      : `<button class="dc" data-play="${c}" data-icon="${CICON[c]}" ${playable ? '' : 'disabled'} title="${d.text}">${d.name}</button>`;
+    return stack(n, `<i class="dc ghost"></i>`, top, '', 'dstk'); };
+  const empty = mine && !total(mine.res) && !mine.cards.length && !mine.fresh.length && !(mine.prog || []).length;
+  const handN = mine ? keysOf(s).filter(r => mine.res[r]).reduce((a, r) => a + Math.min(mine.res[r], 5), 0) + new Set(mine.cards).size + new Set(mine.fresh).size * 1.3 + (mine.prog || []).length * 1.3 : 0;
+  const hand = !mine ? `<div class="handc"><span class="muted">You are watching.</span></div>` : `<div class="handc ${empty ? 'empty' : ''} ${handN > 22 ? 'tight' : handN > 14 ? 'snug' : ''}">
+      ${empty ? '<span class="muted">No cards yet</span>' : ''}
+      ${keysOf(s).filter(r => mine.res[r]).map(r => stack(mine.res[r], `<i class="rc" style="--c:${RCOLOR[r]}">${ICON[r]}</i>`, `<i class="rc ${grew(r) ? 'deal' : ''}" style="--c:${RCOLOR[r]}">${ICON[r]}</i>`,
+          `data-hand="${r}" title="${mine.res[r]} ${LABEL[r]}${s.harbors ? ` · bank trades ${ratio(s, me, r)}:1` : ''}"`)).join('')}
+      ${K ? mine.prog.map(c => `<div class="stk dstk"><button class="dc" data-prog="${c}" data-icon="${TRACKS[PROG[c].track].icon}" style="--c:${TRACKS[PROG[c].track].color}" title="${PROG[c].text}" ${inPlay && myTurn && !s.sbp && !pd && (PROG[c].when === 'before' ? !s.rolled : s.rolled) ? '' : 'disabled'}>${PROG[c].name}</button></div>`).join('')
+          : [...new Set(mine.cards)].map(c => devStack(mine.cards, c, false)).join('') + [...new Set(mine.fresh)].map(c => devStack(mine.fresh, c, true)).join('')}
     </div>`;
+  if (mine) { ui.prevHand = { ...mine.res }; ui.prevHandKey = handKey; }
   const offerHtml = o && inPlay ? `<div class="floatp"><b>${who(o.from)}</b> offers ${fmtRes(o.give)} for ${fmtRes(o.want)}
       <div class="row">
       ${o.from === me && !HOTSEAT ? `<button id="cancelOffer">Cancel offer</button><span class="muted">${o.declined.length ? o.declined.map(who).join(', ') + ' declined' : 'Waiting for answers…'}</span>`
@@ -1645,7 +1688,7 @@ function flyChips(n) {
     for (let k = 0; k < (gain[r] || 0); k++) {
       const hi = n.lastHexes.find(h => (TERRAIN[n.hexes[h].t].res === r || CITY_COM[n.hexes[h].t] === r) && g.hexv[h].some(v => n.buildings[v]?.p === p)) ?? n.lastHexes[0];
       const from = app.querySelector(`[data-h="${hi}"]`);
-      const to = p === me ? app.querySelector(`[data-hand="${r}"]`) : app.querySelector(`[data-prow="${p}"]`);
+      const to = p === me ? (app.querySelector(`[data-hand="${r}"]`) || app.querySelector('.handc')) : app.querySelector(`[data-prow="${p}"]`);
       if (from && to) { chip(from, to, ICON[r], delay); if (p === me && coins < 6) SFX.coin(coins++); }
       delay += 70;
     }
@@ -1702,7 +1745,7 @@ async function boot() {
   } catch (e) { console.error(e); app.innerHTML = `<div class="center">Couldn't load the room: ${esc(e.message || e)}</div>`; }
 }
 window.addEventListener('hashchange', () => { if (HOTSEAT !== (location.hash.toUpperCase() === '#HOTSEAT')) location.reload(); else boot(); });
-window.__hh = { get S() { return S; }, A, geo, longest, vp, newGame, mkPlayer, validOutpost, validCity, validRoad, validShip, validKnight, knightReach, total, bankHas, handLimit, knightStr, RES, ALL, COM, PROG, TRACKS, LIMIT };
+window.__hh = { get S() { return S; }, preview(s) { S = s; render(); }, A, geo, longest, vp, newGame, mkPlayer, validOutpost, validCity, validRoad, validShip, validKnight, knightReach, total, bankHas, handLimit, knightStr, RES, ALL, COM, PROG, TRACKS, LIMIT };
 boot();
 </script>
 </body>
