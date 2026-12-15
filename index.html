@@ -27,7 +27,7 @@
   .info { padding:18px 20px 20px; }
   .info h2 { margin:0 0 4px; font-size:26px; }
   .info p { margin:0 0 14px; color:#b7c0c9; line-height:1.4; }
-  .tags { display:flex; gap:8px; flex-wrap:wrap; }
+  .tags { display:flex; gap:8px; flex-wrap:wrap; padding-right:118px; min-height:30px; }
   .tags span { font-size:12px; font-weight:800; letter-spacing:.4px; padding:5px 10px; border-radius:20px; background:#ffffff12; }
   .play { position:absolute; right:18px; bottom:18px; padding:10px 18px; border-radius:14px; font-weight:900; color:#1d1206; background:#f2b134; box-shadow:0 6px 16px #f2b13455; }
   .hex .art { background: radial-gradient(circle at 50% 55%, #4a9bcb, #1e5781); }
@@ -41,6 +41,25 @@
   .words { position:absolute; inset:0; pointer-events:none; }
   .words b { position:absolute; font-size:14px; padding:4px 10px; border-radius:16px; background:#ffffff14; backdrop-filter: blur(3px); animation: drift 7s ease-in-out infinite; }
   @keyframes drift { 50% { transform:translateY(-10px); } }
+  .game[style*="--g1"] .art { background: radial-gradient(circle at 30% 20%, var(--g1), var(--g2)); }
+  .emo { position:absolute; inset:0; display:grid; place-items:center; font-size:96px; filter: drop-shadow(0 10px 18px #0007); animation: bob 5s ease-in-out infinite; }
+  .chips { position:absolute; inset:auto 0 18px 0; display:flex; justify-content:center; gap:12px; }
+  .chips b { font-size:26px; background:#ffffff22; border-radius:14px; padding:6px 10px; animation: drift 4s ease-in-out infinite; }
+  .chips b:nth-child(2) { animation-delay:-1.3s } .chips b:nth-child(3) { animation-delay:-2.6s }
+  .cards { position:absolute; inset:0; display:flex; justify-content:center; align-items:center; }
+  .cards i { width:70px; height:104px; margin:0 -14px; border-radius:12px; background:var(--c); border:4px solid #fff; display:grid; place-items:center; font-style:normal; font-weight:900; font-size:28px; color:#fff; text-shadow:0 2px 4px #0006; transform:rotate(var(--r)); box-shadow:0 8px 18px #0006; transition: transform .3s; }
+  a.game:hover .cards i { transform:rotate(calc(var(--r) * 1.6)) translateY(-6px); }
+  .blobs i { position:absolute; width:var(--s); height:var(--s); border-radius:50%; background: radial-gradient(circle at 35% 30%, #ffffffaa, var(--c) 40%); box-shadow:0 8px 20px #0006; animation: drift 5s ease-in-out infinite; }
+  .blobs i:nth-child(2) { animation-delay:-1s } .blobs i:nth-child(3) { animation-delay:-2s } .blobs i:nth-child(4) { animation-delay:-3s }
+  .neon { background: linear-gradient(180deg, #2a0b52, #7a1b8f 70%, #ff2bd6) !important; }
+  .neon::after { content:''; position:absolute; left:0; right:0; bottom:0; height:40px; background: repeating-linear-gradient(90deg, #ff2bd655 0 1px, transparent 1px 30px), #12052a; border-top:2px solid #ff2bd6; box-shadow:0 0 18px #ff2bd6; }
+  .cube { position:absolute; left:30%; bottom:40px; width:40px; height:40px; background:#00f0ff; box-shadow:0 0 20px #00f0ff; z-index:1; animation: hop 1.2s cubic-bezier(.3,0,.5,1) infinite; }
+  @keyframes hop { 0%,100% { transform:translateY(0) rotate(0); } 50% { transform:translateY(-70px) rotate(180deg); } }
+  .spikes { position:absolute; left:42%; bottom:40px; width:0; height:0; border-left:18px solid transparent; border-right:18px solid transparent; border-bottom:34px solid #ff2bd6; filter: drop-shadow(0 0 8px #ff2bd6); z-index:1; }
+  .game.soon:not(.ready) { pointer-events:none; filter: grayscale(.6) brightness(.8); }
+  .game.soon:not(.ready) .play { background:#ffffff22; color:#fff; box-shadow:none; }
+  .game.soon:not(.ready) .play::after { content:' soon'; }
+  .game.soon:not(.ready) .play { font-size:0; } .game.soon:not(.ready) .play::after { font-size:15px; content:'Coming soon'; }
   footer { margin-top:34px; color:#7d8a96; font-size:13px; text-align:center; }
 </style>
 </head>
@@ -80,8 +99,37 @@
         <div class="tags"><span>SOLO</span><span>DAILY + INFINITE</span><span>LEADERBOARD</span></div></div>
       <span class="play">Play</span>
     </a>
+    <a class="game soon" href="tycoon/" data-slug="tycoon" style="--g1:#2f9e6b;--g2:#145a3d">
+      <div class="art"><div class="emo">🏙️</div><div class="chips"><b>🎲</b><b>🏠</b><b>💰</b></div></div>
+      <div class="info"><h2>Tycoon Town</h2><p>Roll, buy streets, build houses and bankrupt your friends. Classic, Speed and Island Hop boards plus house rules.</p>
+        <div class="tags"><span>2–6 PLAYERS</span><span>BOTS</span><span>ONLINE</span></div></div><span class="play">Play</span></a>
+    <a class="game soon" href="wildeights/" data-slug="wildeights" style="--g1:#e04f6a;--g2:#6a1f8a">
+      <div class="art"><div class="cards"><i style="--c:#ff6b6b;--r:-16deg">8</i><i style="--c:#2ec4b6;--r:-4deg">+2</i><i style="--c:#ffbe3d;--r:8deg">⟲</i><i style="--c:#222;--r:20deg">★</i></div></div>
+      <div class="info"><h2>Wild Eights</h2><p>Match colors and numbers, slam action cards and yell LAST CARD before you get caught.</p>
+        <div class="tags"><span>2–6 PLAYERS</span><span>BOTS</span><span>ONLINE</span></div></div><span class="play">Play</span></a>
+    <a class="game soon" href="blob/" data-slug="blob" style="--g1:#3a7bd5;--g2:#1b2a6b">
+      <div class="art"><div class="blobs"><i style="--s:110px;--c:#ff7a45;left:18%;top:30px"></i><i style="--s:60px;--c:#7fd39b;left:62%;top:70px"></i><i style="--s:34px;--c:#f5c65a;left:48%;top:28px"></i><i style="--s:22px;--c:#d58cff;left:80%;top:40px"></i></div></div>
+      <div class="info"><h2>Blob Royale</h2><p>Eat, grow, split and swallow 40 hungry rivals in the arena. Classic, Teams and Rush.</p>
+        <div class="tags"><span>SOLO</span><span>.IO ARENA</span><span>LEADERBOARD</span></div></div><span class="play">Play</span></a>
+    <a class="game soon" href="neondash/" data-slug="neondash" style="--g1:#ff2bd6;--g2:#2a0b52">
+      <div class="art neon"><div class="cube"></div><div class="spikes"></div></div>
+      <div class="info"><h2>Neon Dash</h2><p>One button. Jump to the beat through spikes, pads and gravity flips. 6 levels plus endless.</p>
+        <div class="tags"><span>SOLO</span><span>RHYTHM</span><span>6 LEVELS</span></div></div><span class="play">Play</span></a>
+    <a class="game soon" href="seastrike/" data-slug="seastrike" style="--g1:#1f8fb5;--g2:#0b3a55">
+      <div class="art"><div class="emo">⛴️</div><div class="chips"><b>💥</b><b>🌊</b><b>🎯</b></div></div>
+      <div class="info"><h2>Sea Strike</h2><p>Hide your fleet, hunt theirs. Beat the AI on Hard or sink a friend online.</p>
+        <div class="tags"><span>VS AI</span><span>ONLINE</span><span>SALVO MODE</span></div></div><span class="play">Play</span></a>
+    <a class="game soon" href="mergedrop/" data-slug="mergedrop" style="--g1:#7b5cff;--g2:#1a1446">
+      <div class="art"><div class="blobs"><i style="--s:96px;--c:#f5a623;left:36%;top:52px"></i><i style="--s:56px;--c:#4fc3f7;left:16%;top:96px"></i><i style="--s:40px;--c:#ff6b9a;left:70%;top:100px"></i><i style="--s:24px;--c:#b4ff9f;left:58%;top:30px"></i></div></div>
+      <div class="info"><h2>Merge Drop</h2><p>Drop space rocks into the jar. Two of a kind merge into planets, stars and beyond.</p>
+        <div class="tags"><span>SOLO</span><span>PUZZLE</span><span>DAILY</span></div></div><span class="play">Play</span></a
+>
   </div>
-  <footer>Harbor Arcade</footer>
+  <footer>Harbor Arcade · 8 games</footer>
+<script>
+  // a card lights up as soon as its game folder exists
+  document.querySelectorAll('.game.soon').forEach(a => fetch(a.dataset.slug + '/', { method: 'HEAD' }).then(r => { if (r.ok) a.classList.add('ready'); }, () => {}));
+</script>
 </div>
 </body>
 </html>
