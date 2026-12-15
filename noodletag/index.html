@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Noodle Tag</title>
+<meta name="description" content="Floppy 3D ragdoll tag. Couch 2 player on one keyboard, bots, or online rooms. 14 arenas.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍜</text></svg>">
+<style>
+:root { --ink: #1b1530; --cream: #fff7e8; --pink: #ff4fa3; --blue: #29b6ff; --sun: #ffd23f; --mint: #2ee59d; --plum: #7c4dff; --red: #ff4d4d; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #120c24; color: var(--ink); font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+button { font: inherit; cursor: pointer; }
+.hide { display: none !important; }
+/* top bar */
+#top { position: fixed; top: 0; left: 0; right: 0; display: flex; gap: 8px; padding: max(8px, env(safe-area-inset-top)) 10px 8px; z-index: 30; pointer-events: none; }
+#top > * { pointer-events: auto; }
+.tb { background: var(--cream); color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; padding: 6px 11px; font-weight: 800; font-size: 15px; text-decoration: none; box-shadow: 0 3px 0 var(--ink); display: inline-flex; align-items: center; gap: 4px; min-height: 38px; }
+.tb:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+#top .sp { flex: 1; }
+/* screens */
+.screen { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: 64px 12px 24px; touch-action: pan-y; }
+.panel { background: var(--cream); border: 4px solid var(--ink); border-radius: 22px; box-shadow: 0 7px 0 var(--ink); padding: 18px; width: min(980px, 100%); }
+h1.logo { margin: 4vh 0 4px; font-size: clamp(54px, 12vw, 120px); line-height: .9; color: #fff; text-align: center; letter-spacing: 1px; font-weight: 900; text-shadow: 0 6px 0 var(--ink), 0 0 30px rgba(255,79,163,.5); -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
+h1.logo span { display: inline-block; animation: wob 2.4s ease-in-out infinite; }
+@keyframes wob { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-8px) rotate(3deg); } }
+.tag { color: #fff; font-weight: 800; font-size: clamp(15px, 3.6vw, 20px); text-shadow: 0 2px 0 var(--ink); margin: 6px 0 22px; text-align: center; }
+.menu { display: grid; gap: 12px; width: min(420px, 100%); }
+.big { border: 4px solid var(--ink); border-radius: 18px; padding: 14px 18px; font-size: 20px; font-weight: 900; color: var(--ink); background: var(--sun); box-shadow: 0 6px 0 var(--ink); text-align: left; display: flex; align-items: center; gap: 12px; transition: transform .08s; }
+.big small { display: block; font-weight: 700; font-size: 13px; opacity: .75; }
+.big .em { font-size: 30px; }
+.big:hover { transform: translateY(-2px) rotate(-.5deg); }
+.big:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
+.big:disabled { opacity: .5; cursor: not-allowed; }
+.big.pink { background: var(--pink); } .big.blue { background: var(--blue); } .big.mint { background: var(--mint); } .big.plum { background: var(--plum); color: #fff; } .big.ghost { background: #fff; }
+.big.center { justify-content: center; text-align: center; }
+h2 { margin: 0 0 10px; font-size: 26px; font-weight: 900; }
+h3 { margin: 14px 0 8px; font-size: 17px; font-weight: 900; text-transform: uppercase; letter-spacing: .5px; opacity: .8; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.row.end { justify-content: flex-end; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { border: 3px solid var(--ink); border-radius: 14px; padding: 8px 12px; background: #fff; font-weight: 800; box-shadow: 0 3px 0 var(--ink); }
+.chip.on { background: var(--sun); }
+.chip small { display: block; font-weight: 600; font-size: 12px; opacity: .7; max-width: 220px; }
+.variant { flex: 1 1 200px; text-align: left; }
+.maps { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.mapc { border: 3px solid var(--ink); border-radius: 14px; background: #fff; padding: 0; overflow: hidden; text-align: left; box-shadow: 0 4px 0 var(--ink); position: relative; transition: transform .08s; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; }
+.mapc:hover { transform: translateY(-2px); }
+.mapc.on { outline: 5px solid var(--pink); outline-offset: -1px; }
+.mapc .th { width: 100%; aspect-ratio: 16/10; display: block; background: linear-gradient(135deg, #3a2a6a, #ff4fa3); object-fit: cover; }
+.mapc .nm { font-weight: 900; padding: 6px 8px 0; font-size: 15px; display: flex; justify-content: space-between; gap: 4px; }
+.mapc .ds { font-size: 12px; padding: 2px 8px 8px; opacity: .75; line-height: 1.25; min-height: 30px; }
+.mapc .sz { font-size: 11px; background: var(--ink); color: #fff; border-radius: 6px; padding: 1px 6px; height: fit-content; }
+.mapc .votes { position: absolute; top: 6px; right: 6px; display: flex; gap: 3px; }
+.mapc .votes i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #fff; display: block; }
+.stepper { display: inline-flex; align-items: center; gap: 8px; }
+.stepper button { width: 38px; height: 38px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; font-weight: 900; font-size: 20px; box-shadow: 0 3px 0 var(--ink); }
+.stepper b { min-width: 24px; text-align: center; font-size: 20px; }
+input[type=text] { font: inherit; font-size: 18px; font-weight: 800; padding: 10px 12px; border: 3px solid var(--ink); border-radius: 12px; width: 100%; background: #fff; }
+.code { font-size: 40px; font-weight: 900; letter-spacing: 6px; text-align: center; background: #fff; border: 3px dashed var(--ink); border-radius: 14px; padding: 6px; margin-bottom: 10px; }
+.pl { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 2px solid var(--ink); border-radius: 12px; margin-bottom: 6px; background: #fff; font-weight: 800; }
+.pl .dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--ink); }
+.pl .n { flex: 1; }
+.pl button { border: 2px solid var(--ink); border-radius: 8px; background: #fff; font-weight: 900; }
+.note { font-size: 13px; opacity: .7; }
+/* hud */
+#hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+#hudTop { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#timer { background: var(--cream); border: 4px solid var(--ink); border-radius: 16px; padding: 2px 16px; font-size: 30px; font-weight: 900; box-shadow: 0 4px 0 var(--ink); min-width: 96px; text-align: center; }
+#timer.hot { background: var(--red); color: #fff; animation: pulse .5s infinite alternate; }
+@keyframes pulse { to { transform: scale(1.08); } }
+#roundInfo { background: var(--ink); color: #fff; border-radius: 10px; padding: 2px 10px; font-weight: 800; font-size: 13px; }
+#chips { position: absolute; top: max(96px, calc(env(safe-area-inset-top) + 88px)); left: 8px; display: flex; flex-direction: column; gap: 5px; }
+.pc { background: rgba(255,247,232,.94); border: 3px solid var(--ink); border-radius: 12px; padding: 3px 8px 3px 4px; display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 14px; min-width: 150px; box-shadow: 0 3px 0 var(--ink); transition: transform .2s; }
+.pc .sw { width: 22px; height: 22px; border-radius: 8px; border: 2px solid var(--ink); flex: none; }
+.pc .nm { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+.pc .v { font-variant-numeric: tabular-nums; }
+.pc .w { letter-spacing: -2px; color: #e0a800; font-size: 12px; }
+.pc.it { background: #ffd0d0; transform: translateX(6px); }
+.pc.out { opacity: .45; text-decoration: line-through; }
+.pc.frz { background: #d6f1ff; }
+#big { position: absolute; top: 34%; left: 0; right: 0; text-align: center; font-size: clamp(44px, 11vw, 110px); font-weight: 900; color: #fff; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; text-shadow: 0 6px 0 var(--ink); }
+#big.pop { animation: bigpop .5s cubic-bezier(.2,1.6,.4,1); }
+@keyframes bigpop { from { transform: scale(.3) rotate(-8deg); opacity: 0; } }
+#sub { position: absolute; top: calc(34% + clamp(54px, 12vw, 118px)); left: 0; right: 0; text-align: center; font-size: clamp(16px, 3.6vw, 24px); font-weight: 900; color: #fff; text-shadow: 0 3px 0 var(--ink), 0 0 8px var(--ink); padding: 0 12px; }
+#gust { position: absolute; top: 120px; right: 12px; background: var(--sun); border: 3px solid var(--ink); border-radius: 12px; padding: 4px 10px; font-weight: 900; box-shadow: 0 3px 0 var(--ink); }
+.ptxt { position: absolute; font-weight: 900; font-size: 26px; color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; }
+/* overlays */
+.ov { position: fixed; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(18,12,36,.45); }
+.ov .panel { width: min(520px, 100%); max-height: 92vh; overflow-y: auto; }
+.res { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 3px solid var(--ink); border-radius: 12px; margin-bottom: 6px; background: #fff; font-weight: 800; }
+.res.win { background: #ffe680; }
+.res .sw { width: 22px; height: 22px; border-radius: 8px; border: 2px solid var(--ink); }
+.res .n { flex: 1; }
+#confetti { position: fixed; inset: 0; z-index: 26; pointer-events: none; }
+/* help */
+.help p, .help li { line-height: 1.4; }
+.keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+kbd { display: inline-block; border: 2px solid var(--ink); border-bottom-width: 4px; border-radius: 7px; padding: 0 6px; background: #fff; font-weight: 900; font-family: inherit; font-size: 14px; }
+/* touch */
+#touch { position: fixed; inset: 0; z-index: 12; pointer-events: none; }
+#stickZone { position: absolute; left: 0; bottom: 0; width: 55%; height: 60%; pointer-events: auto; }
+#stick { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%; border: 4px solid rgba(255,255,255,.7); background: rgba(27,21,48,.25); display: none; }
+#knob { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: rgba(255,255,255,.85); border: 3px solid var(--ink); }
+#act { position: absolute; right: max(22px, env(safe-area-inset-right)); bottom: max(28px, env(safe-area-inset-bottom)); width: 104px; height: 104px; border-radius: 50%; border: 5px solid var(--ink); background: var(--pink); color: #fff; font-weight: 900; font-size: 18px; box-shadow: 0 6px 0 var(--ink); pointer-events: auto; -webkit-text-stroke: 1px var(--ink); }
+#act:active, #act.dn { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-weight: 800; z-index: 40; opacity: 0; transition: opacity .25s; pointer-events: none; text-align: center; max-width: 90vw; }
+#toast.on { opacity: 1; }
+#loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 24px; z-index: 50; background: #120c24; }
+@media (max-width: 640px) {
+  .panel { padding: 12px; border-radius: 18px; }
+  .maps { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .mapc .ds { font-size: 11px; }
+  .big { font-size: 17px; padding: 11px 14px; }
+  #chips { top: calc(env(safe-area-inset-top) + 96px); left: 6px; right: 6px; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px; pointer-events: none; }
+  .pc { min-width: 0; font-size: 11px; padding: 1px 5px 1px 2px; border-width: 2px; gap: 4px; box-shadow: 0 2px 0 var(--ink); }
+  .pc .sw { width: 14px; height: 14px; border-radius: 5px; }
+  .pc .nm { max-width: 62px; }
+  .pc.it { transform: translateY(3px); }
+  #roundInfo { font-size: 11px; white-space: nowrap; padding: 2px 8px; }
+  #timer { font-size: 24px; }
+  .tb { font-size: 13px; padding: 4px 8px; min-height: 34px; }
+  #top { gap: 6px; }
+  .tb .lbl { display: none; }
+  #hudTop { top: calc(max(8px, env(safe-area-inset-top)) + 46px); }
+  #chips { top: calc(env(safe-area-inset-top) + 136px); }
+  .keys { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="loading">Untangling noodles...</div>
+
+<div id="top">
+  <a class="tb" href="../">🕹 Games</a>
+  <button class="tb hide" id="bHome" title="Back to menu">🏠<span class="lbl"> Menu</span></button>
+  <span class="sp"></span>
+  <button class="tb hide" id="bPause" title="Pause (P)">⏸️</button>
+  <button class="tb" id="bHelp" title="How to play">❓</button>
+  <button class="tb" id="bMusic" title="Music">♪</button>
+  <button class="tb" id="bMute" title="Sound">🔊</button>
+</div>
+
+<!-- home -->
+<div class="screen" id="sHome">
+  <h1 class="logo"><span>Noodle</span> <span style="animation-delay:-1.2s;color:var(--sun)">Tag</span></h1>
+  <div class="tag">Floppy ragdoll tag. Dive, flop, regret everything.</div>
+  <div class="menu">
+    <button class="big pink" id="mLocal"><span class="em">⌨️</span><span>Couch Clash<small>2 players, 1 keyboard, 0 mercy</small></span></button>
+    <button class="big blue" id="mSolo"><span class="em">🤖</span><span>Solo vs Bots<small>Chase or flee 1 to 5 bots</small></span></button>
+    <button class="big mint" id="mOnline"><span class="em">🌐</span><span>Online Room<small>2 to 6 friends with a room code</small></span></button>
+    <button class="big ghost" id="mHelp"><span class="em">📜</span><span>How to play<small>Keys, rules, and the noble art of the dive</small></span></button>
+  </div>
+</div>
+
+<!-- setup (local + solo) -->
+<div class="screen hide" id="sSetup">
+  <div class="panel">
+    <div class="row" style="justify-content:space-between"><h2 id="setupTitle">Couch Clash</h2><button class="tb" id="setupBack">← Back</button></div>
+    <div id="setupKeys" class="note"></div>
+    <h3>Game mode</h3>
+    <div class="chips" id="variants"></div>
+    <h3>Bots</h3>
+    <div class="row"><span class="stepper"><button id="botMinus">−</button><b id="botN">0</b><button id="botPlus">+</button></span>
+      <span class="chips" id="brains"></span></div>
+    <h3>Arena <span class="note" id="mapNote"></span></h3>
+    <div class="maps" id="mapGrid"></div>
+    <div class="row end" style="margin-top:14px"><button class="big pink center" id="bStart">Start match ▶</button></div>
+  </div>
+</div>
+
+<!-- online entry -->
+<div class="screen hide" id="sOnline">
+  <div class="panel" style="width:min(460px,100%)">
+    <div class="row" style="justify-content:space-between"><h2>🌐 Online Room</h2><button class="tb" id="onBack">← Back</button></div>
+    <h3>Your name</h3><input type="text" id="nm" maxlength="14" placeholder="Spaghetti Legs">
+    <div class="row" style="margin-top:14px"><button class="big mint center" id="bCreate" style="flex:1">Create a room</button></div>
+    <h3 style="text-align:center">or join a friend</h3>
+    <input type="text" id="codeIn" maxlength="12" placeholder="Room code, like NTAB3CD" style="text-transform:uppercase">
+    <div class="row" style="margin-top:10px"><button class="big blue center" id="bJoin" style="flex:1">Join room</button></div>
+  </div>
+</div>
+
+<!-- lobby -->
+<div class="screen hide" id="sLobby">
+  <div class="panel">
+    <div class="row" style="justify-content:space-between"><h2>Room lobby</h2><button class="tb" id="lobBack">← Leave</button></div>
+    <div class="row" style="align-items:stretch">
+      <div style="flex:1 1 260px">
+        <div class="code" id="lobCode">NT...</div>
+        <button class="big plum center" id="bCopy" style="width:100%">Copy invite link</button>
+        <h3>Players <span id="lobCount"></span></h3>
+        <div id="lobPlayers"></div>
+        <div id="lobJoin"></div>
+        <div class="row" id="lobHostBtns" style="margin-top:8px"></div>
+      </div>
+      <div style="flex:2 1 320px">
+        <h3>Game mode <span class="note" id="varNote"></span></h3>
+        <div class="chips" id="lobVariants"></div>
+        <h3>Vote for an arena</h3>
+        <div class="maps" id="lobMaps"></div>
+      </div>
+    </div>
+    <p class="note" style="text-align:center" id="lobNote">Share the code or link. 2 to 6 players. Most votes wins, ties get a coin flip.</p>
+  </div>
+</div>
+
+<div id="hud" class="hide">
+  <div id="hudTop"><div id="timer">60</div><div id="roundInfo">Round 1</div></div>
+  <div id="chips"></div>
+  <div id="big"></div><div id="sub"></div>
+  <div id="gust" class="hide">💨 Gust incoming!</div>
+  <div id="ptxt"></div>
+</div>
+
+<div id="touch" class="hide"><div id="stickZone"></div><div id="stick"><div id="knob"></div></div><button id="act">DIVE</button></div>
+
+<div class="ov hide" id="ovResult"><div class="panel" id="resultBody"></div></div>
+<div class="ov hide" id="ovHelp"><div class="panel help" id="helpBody"></div></div>
+<div class="ov hide" id="ovPause"><div class="panel"><h2>Paused</h2><p>Catch your breath. Your noodle will wait.</p><div class="menu" style="width:100%"><button class="big mint center" id="bResume">Resume</button><button class="big ghost center" id="bQuit">Quit to menu</button></div></div></div>
+<canvas id="confetti" class="hide"></canvas>
+<div id="toast"></div>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>
