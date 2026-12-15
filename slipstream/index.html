@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slipstream · Harbor Arcade</title>
+<meta name="description" content="Slipstream: a low-poly sky racer. Build tracks, share codes, and race your friends live.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2311122b'/%3E%3Cpath d='M10 44 L34 14 L30 30 L54 20 L28 50 L32 34 Z' fill='%232de2e6'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#0d0f24;--panel:rgba(12,14,36,.82);--line:rgba(255,255,255,.14);--cy:#2de2e6;--pk:#ff3d8b;--yl:#ffd23f;--gr:#39ff9c;--tx:#f3f4ff;--mut:#a9aed6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d0f24;color:var(--tx);font-family:"Trebuchet MS",system-ui,-apple-system,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+canvas#c3d{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.tag{position:absolute;transform:translate(-50%,-100%);font-weight:900;font-size:13px;padding:2px 8px;border-radius:8px;background:rgba(10,10,30,.55);border-bottom:3px solid var(--c,#fff);white-space:nowrap;text-shadow:0 1px 2px #000;letter-spacing:.3px}
+.tag.fin{opacity:.6}
+/* ---------- top bar ---------- */
+#top{position:fixed;left:0;right:0;top:0;height:52px;display:flex;align-items:center;gap:8px;padding:0 14px;z-index:30;background:linear-gradient(rgba(8,9,26,.85),rgba(8,9,26,0));pointer-events:none}
+#top>*{pointer-events:auto}
+#top .t{flex:1;text-align:center;font-weight:900;font-style:italic;letter-spacing:2px;font-size:18px;opacity:.95}
+#top .t span{color:var(--cy)}
+.tb{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:10px;padding:7px 12px;font-size:14px;text-decoration:none;white-space:nowrap}
+.tb:hover{background:rgba(255,255,255,.18)}
+body.racing #top{display:none}
+/* ---------- screens ---------- */
+.scr{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:70px 20px 20px}
+.scr.on{display:flex}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:26px 30px;box-shadow:0 20px 60px rgba(0,0,0,.45);backdrop-filter:blur(10px);max-height:calc(100vh - 100px);overflow:auto}
+.card h2{margin:0 0 4px;font-style:italic;font-size:30px;letter-spacing:.5px}
+.card h2 em{color:var(--cy);font-style:italic}
+.sub{color:var(--mut);margin:0 0 18px;font-size:15px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:12px 20px;font-weight:900;font-size:16px;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.16);transition:transform .08s,background .15s}
+.btn:hover{background:rgba(255,255,255,.2)}
+.btn:active{transform:translateY(1px)}
+.btn.pri{background:linear-gradient(135deg,var(--pk),#ff7a3d);border:0;box-shadow:0 6px 20px rgba(255,61,139,.35)}
+.btn.cy{background:linear-gradient(135deg,#1fb7ff,var(--cy));color:#071426;border:0;box-shadow:0 6px 20px rgba(45,226,230,.3)}
+.btn.gr{background:linear-gradient(135deg,#1fd17a,var(--gr));color:#06210f;border:0}
+.btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+.btn.sm{padding:7px 12px;font-size:14px;border-radius:10px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.field{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:#fff;outline:none}
+.field:focus{border-color:var(--cy)}
+label.l{font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:var(--mut);font-weight:800;display:block;margin:12px 0 6px}
+/* menu */
+#scrMenu{justify-content:flex-start;padding-left:7vw}
+.logo{font-size:84px;line-height:.9;font-weight:900;font-style:italic;letter-spacing:-2px;margin:0;background:linear-gradient(100deg,#fff 0%,#bff9ff 35%,var(--cy) 55%,var(--pk) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px rgba(0,0,0,.35))}
+.logo small{display:block;font-size:17px;letter-spacing:6px;color:#fff;-webkit-text-fill-color:#fff;font-style:normal;margin:10px 0 0 6px;opacity:.85}
+.menuCard{width:420px}
+.menuBtns{display:grid;gap:10px;margin-top:18px}
+.menuBtns .btn{justify-content:flex-start;padding:15px 20px;font-size:18px}
+.menuBtns .btn span{margin-left:auto;font-size:13px;opacity:.75;font-weight:700}
+.swatches{display:flex;gap:7px}
+.sw{width:30px;height:30px;border-radius:9px;border:2px solid transparent;cursor:pointer;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}
+.sw.on{border-color:#fff;transform:scale(1.12)}
+/* track list */
+.tlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:10px 0 16px;max-width:980px}
+.tcard{text-align:left;border-radius:16px;padding:14px 16px;background:rgba(255,255,255,.06);border:1px solid var(--line);cursor:pointer;position:relative;overflow:hidden;color:#fff}
+.tcard:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3)}
+.tcard.sel{border-color:var(--cy);box-shadow:0 0 0 2px var(--cy) inset}
+.tcard b{font-size:18px;font-style:italic;display:block}
+.tcard .meta{font-size:12px;color:var(--mut);margin-top:3px}
+.tcard .pb{margin-top:8px;font-size:14px;font-weight:800}
+.tcard .stripe{position:absolute;right:0;top:0;bottom:0;width:7px}
+.diff{display:inline-block;font-size:11px;font-weight:900;padding:2px 7px;border-radius:6px;margin-left:6px;vertical-align:middle;font-style:normal}
+.d-Easy{background:#1fd17a;color:#062}.d-Medium{background:#ffd23f;color:#5a3d00}.d-Hard{background:#ff7a3d;color:#4a1500}.d-Expert{background:#ff3d8b;color:#fff}.d-Custom{background:#7a5cff;color:#fff}
+.medal{display:inline-block;width:13px;height:13px;border-radius:50%;margin-left:5px;vertical-align:-1px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+.m-g{background:#ffd23f}.m-s{background:#cfd6e6}.m-b{background:#d98a4a}.m-n{background:rgba(255,255,255,.15)}
+/* lobby */
+.lobby{width:min(980px,96vw);display:grid;grid-template-columns:1.05fr 1fr;gap:22px}
+.code{font-size:40px;font-weight:900;letter-spacing:5px;font-style:italic;color:var(--yl)}
+.plist{display:grid;gap:8px;margin-top:10px}
+.pl{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border-radius:12px;padding:9px 12px;border-left:5px solid var(--c)}
+.pl .nm{font-weight:900;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .st{font-size:12px;font-weight:900;padding:3px 8px;border-radius:7px;background:rgba(255,255,255,.1)}
+.pl .st.ok{background:var(--gr);color:#062}
+.pl .host{font-size:11px;font-weight:900;color:var(--yl)}
+.pl.me{background:rgba(45,226,230,.1)}
+.empty{opacity:.35;border-left-color:rgba(255,255,255,.2)}
+.note{font-size:14px;color:var(--mut);margin-top:10px;min-height:20px}
+select.field option{background:#14163a}
+/* results */
+table.res{border-collapse:collapse;width:100%;margin:8px 0 16px;font-size:16px}
+table.res td,table.res th{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line)}
+table.res th{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mut)}
+table.res tr.me td{background:rgba(45,226,230,.1)}
+table.res td.pos{font-weight:900;font-size:20px;font-style:italic;width:50px}
+table.res td.t{font-variant-numeric:tabular-nums;font-weight:800}
+.dot{display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:8px;vertical-align:0}
+/* HUD */
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none;display:none}
+body.racing #hud{display:block}
+.hp{position:absolute;background:rgba(10,12,32,.62);border:1px solid rgba(255,255,255,.12);border-radius:14px;backdrop-filter:blur(4px)}
+#hTL{left:18px;top:16px;padding:10px 18px 12px;min-width:220px;transform:skewX(-8deg)}
+#hTL>*{transform:skewX(8deg)}
+#hTime{font-size:38px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.5px;font-style:italic}
+#hLap{font-size:14px;font-weight:900;color:var(--cy);letter-spacing:1.5px}
+#hDelta{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-size:30px;font-weight:900;font-style:italic;padding:6px 18px;border-radius:12px;background:rgba(10,12,32,.6);opacity:0;transition:opacity .25s;font-variant-numeric:tabular-nums}
+#hDelta.on{opacity:1}
+#hDelta.good{color:var(--gr)}#hDelta.bad{color:#ff5a6e}#hDelta.neu{color:#fff}
+#hTR{right:18px;top:16px;padding:10px 14px;min-width:190px}
+#hPos{font-size:44px;font-weight:900;font-style:italic;line-height:1}
+#hPos small{font-size:18px;color:var(--mut)}
+#hBoard{list-style:none;margin:8px 0 0;padding:0;font-size:13px}
+#hBoard li{display:flex;gap:8px;align-items:center;padding:2px 0;font-weight:800}
+#hBoard li i{width:10px;height:10px;border-radius:3px;display:inline-block}
+#hBoard li.me{color:var(--cy)}
+#hBoard li span.g{margin-left:auto;color:var(--mut);font-variant-numeric:tabular-nums}
+#hSpeed{position:absolute;right:16px;bottom:12px}
+#hMap{position:absolute;left:16px;bottom:16px;border-radius:16px;background:rgba(10,12,32,.5);border:1px solid rgba(255,255,255,.12)}
+#hCount{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:150px;font-weight:900;font-style:italic;text-shadow:0 8px 30px rgba(0,0,0,.5);opacity:0}
+#hCount.pop{animation:pop .9s ease-out}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(.9)}}
+#hBanner{position:absolute;left:50%;top:30%;transform:translateX(-50%);text-align:center;display:none}
+#hBanner .big{font-size:76px;font-weight:900;font-style:italic;background:linear-gradient(100deg,#fff,var(--cy) 50%,var(--pk));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5));line-height:1}
+#hBanner .small{font-size:24px;font-weight:900;margin-top:8px;text-shadow:0 2px 6px #000}
+#hBanner.on{display:block;animation:slam .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes slam{from{transform:translateX(-50%) scale(2.5);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+#hMsg{position:absolute;left:50%;top:24%;transform:translateX(-50%);font-size:22px;font-weight:900;font-style:italic;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .3s;white-space:nowrap}
+#hMsg.on{opacity:1}
+#hHint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-size:12px;color:rgba(255,255,255,.65);font-weight:700;letter-spacing:.5px;text-shadow:0 1px 3px #000;white-space:nowrap}
+#hHint b{color:#fff;background:rgba(255,255,255,.14);border-radius:4px;padding:0 5px;margin:0 2px}
+#hNet{position:absolute;right:18px;bottom:170px;font-size:12px;color:var(--mut);font-weight:800}
+#flash{position:fixed;inset:0;z-index:4;pointer-events:none;background:#fff;opacity:0;transition:opacity .35s}
+/* pause & help */
+.kbd{display:inline-block;min-width:26px;text-align:center;padding:2px 7px;border-radius:7px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-bottom-width:3px;font-weight:900;font-size:13px;margin:1px}
+.help{width:min(760px,94vw)}
+.help .cols{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px}
+.help .k{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.help p{color:#d6d9f5;line-height:1.5;font-size:15px}
+/* toast */
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);background:#fff;color:#111;font-weight:900;padding:11px 18px;border-radius:12px;z-index:60;opacity:0;transition:.25s;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+/* PC gate */
+#gate{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;background:radial-gradient(circle at 30% 20%,#3b1d6e,#0d0f24 60%),#0d0f24}
+#gate.on{display:flex}
+#gate .box{max-width:440px}
+#gate .ico{font-size:64px;margin-bottom:6px}
+#gate h1{font-size:34px;font-style:italic;margin:6px 0 10px;line-height:1.1}
+#gate h1 span{color:var(--cy)}
+#gate p{color:#cfd3f5;font-size:17px;line-height:1.5}
+#gate .btn{margin-top:14px;text-decoration:none}
+#gate .keys{margin:16px 0 4px;opacity:.85}
+/* editor */
+#edUI{position:fixed;inset:0;z-index:15;display:none;pointer-events:none}
+#edUI.on{display:block}
+#edUI>*{pointer-events:auto}
+#edLeft{position:absolute;left:14px;top:62px;bottom:120px;width:230px;padding:12px;overflow:auto;border-radius:16px}
+#edRight{position:absolute;right:14px;top:62px;width:300px;padding:14px;max-height:calc(100vh - 190px);overflow:auto}
+#edStrip{position:absolute;left:14px;right:14px;bottom:14px;height:94px;padding:10px;display:flex;gap:6px;overflow-x:auto;align-items:center}
+.pal{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pbtn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 4px;border-radius:11px;background:rgba(255,255,255,.07);border:1px solid var(--line);font-size:11.5px;font-weight:800;color:#fff}
+.pbtn:hover{background:rgba(255,255,255,.17)}
+.pbtn svg{width:28px;height:28px}
+.chip{flex:0 0 auto;width:54px;height:66px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:800;cursor:pointer;position:relative;color:#fff}
+.chip svg{width:30px;height:30px}
+.chip.sel{border-color:var(--cy);background:rgba(45,226,230,.18)}
+.chip.bad{border-color:#ff5a6e}
+.chip .nw{position:absolute;top:2px;right:4px;font-size:9px;color:var(--yl)}
+.vmsg{font-size:13.5px;padding:8px 10px;border-radius:10px;margin-top:8px;font-weight:700}
+.vmsg.ok{background:rgba(57,255,156,.14);color:var(--gr)}
+.vmsg.bad{background:rgba(255,90,110,.14);color:#ff8f9c}
+textarea.field{width:100%;resize:vertical;min-height:64px;font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace;user-select:text;-webkit-user-select:text}
+input.field,select.field{width:100%}
+.mytracks{display:grid;gap:6px;margin-top:6px}
+.mytracks .mt{display:flex;gap:6px;align-items:center;font-size:13px;background:rgba(255,255,255,.06);border-radius:9px;padding:5px 8px}
+.mytracks .mt b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.edhelp{font-size:12px;color:var(--mut);line-height:1.5;margin-top:10px}
+</style>
+</head>
+<body>
+<div id="gate"><div class="box">
+  <div class="ico">🖥️</div>
+  <h1>Slipstream is a <span>PC game</span></h1>
+  <p>Open it on a computer with a keyboard. Racing at 250 km/h with thumbs is how phones end up in pools.</p>
+  <div class="keys"><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> <span class="kbd">Space</span></div>
+  <p style="font-size:14px;opacity:.75">On a laptop? Make the window wider than 900 px.</p>
+  <a class="btn cy" href="../">🕹 Back to the arcade</a>
+</div></div>
+
+<div id="top">
+  <a class="tb" href="../">🕹 Games</a>
+  <div class="t">SLIP<span>STREAM</span></div>
+  <button class="tb" id="bHelp" title="How to play">? How to play</button>
+  <button class="tb" id="bMute" title="Sound (M)">🔊</button>
+</div>
+
+<canvas id="fx"></canvas>
+<div id="labels"></div>
+<div id="flash"></div>
+
+<div id="hud">
+  <div class="hp" id="hTL"><div id="hTime">0:00.000</div><div id="hLap">LAP 1/1 · CP 0/0</div></div>
+  <div class="hp" id="hTR"><div id="hPos">1<small>/1</small></div><ol id="hBoard"></ol></div>
+  <div id="hDelta"></div>
+  <div id="hMsg"></div>
+  <div id="hCount"></div>
+  <div id="hBanner"><div class="big">FINISH!</div><div class="small"></div></div>
+  <canvas id="hSpeed" width="230" height="150"></canvas>
+  <canvas id="hMap" width="190" height="190"></canvas>
+  <div id="hNet"></div>
+  <div id="hHint"></div>
+</div>
+
+<!-- MENU -->
+<section class="scr" id="scrMenu">
+  <div>
+    <h1 class="logo">SLIPSTREAM<small>SKY RACING · BUILD · BEAT YOUR FRIENDS</small></h1>
+    <div class="card menuCard" style="margin-top:26px">
+      <label class="l" style="margin-top:0">Driver name</label>
+      <input class="field" id="inName" maxlength="16" placeholder="Your racing name" style="width:100%">
+      <label class="l">Car paint</label>
+      <div class="swatches" id="swatches"></div>
+      <div class="menuBtns">
+        <button class="btn pri" id="bOnline">🏁 Race friends online <span>up to 8</span></button>
+        <button class="btn cy" id="bSolo">⏱ Time trial <span>beat your ghost</span></button>
+        <button class="btn" id="bEditor">🧱 Track editor <span>share a code</span></button>
+        <button class="btn" id="bHelp2">❓ How to play</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SOLO -->
+<section class="scr" id="scrSolo">
+  <div class="card" style="width:min(1020px,96vw)">
+    <h2>Time <em>trial</em></h2>
+    <p class="sub">Pick a track. Your best run turns into a ghost that will haunt you. Medals are for bragging rights only.</p>
+    <div class="tlist" id="soloList"></div>
+    <div class="row">
+      <button class="btn" id="bSoloBack">← Back</button>
+      <div style="flex:1"></div>
+      <input class="field" id="soloCode" placeholder="Paste a track code to race it" style="width:340px">
+      <button class="btn cy" id="bSoloCode">Load code</button>
+    </div>
+  </div>
+</section>
+
+<!-- ONLINE -->
+<section class="scr" id="scrOnline">
+  <div class="card" style="width:min(520px,94vw)">
+    <h2>Race <em>friends</em></h2>
+    <p class="sub">Make a room and send the code, or punch in a friend's code. Cars are ghosts, so nobody can blame you for a crash.</p>
+    <button class="btn pri" id="bCreate" style="width:100%;padding:16px">✨ Create a room</button>
+    <label class="l">Join with a code</label>
+    <div class="row"><input class="field" id="inCode" maxlength="8" placeholder="SLXXXXX" style="flex:1;text-transform:uppercase;letter-spacing:3px;font-weight:900;width:auto"><button class="btn cy" id="bJoin">Join</button></div>
+    <div class="note" id="onlineNote"></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="bOnlineBack">← Back</button></div>
+  </div>
+</section>
+
+<!-- LOBBY -->
+<section class="scr" id="scrLobby">
+  <div class="card lobby">
+    <div>
+      <div style="font-size:12px;letter-spacing:2px;color:var(--mut);font-weight:900">ROOM CODE</div>
+      <div class="row"><div class="code" id="lbCode">SL-----</div><button class="btn sm" id="bCopyLink">🔗 Copy invite link</button></div>
+      <label class="l">Drivers <span id="lbCount"></span></label>
+      <div class="plist" id="lbPlayers"></div>
+      <div class="row" style="margin-top:16px"><button class="btn" id="bLeave">Leave room</button></div>
+    </div>
+    <div>
+      <label class="l" style="margin-top:0">Track</label>
+      <select class="field" id="lbTrack"></select>
+      <div class="tcard" id="lbTrackCard" style="margin-top:10px;cursor:default"></div>
+      <label class="l">Laps</label>
+      <select class="field" id="lbLaps"></select>
+      <div class="note" id="lbNote"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn gr" id="bReady" style="flex:1">I'm ready</button>
+        <button class="btn pri" id="bStart" style="flex:1">Start race</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section class="scr" id="scrResults">
+  <div class="card" style="width:min(640px,94vw)">
+    <h2 id="rsTitle">Results</h2>
+    <p class="sub" id="rsSub"></p>
+    <table class="res" id="rsTable"></table>
+    <div class="row" id="rsBtns"></div>
+  </div>
+</section>
+
+<!-- PAUSE -->
+<section class="scr" id="scrPause">
+  <div class="card" style="width:min(400px,92vw);text-align:center">
+    <h2>Paused<em id="psSub"></em></h2>
+    <p class="sub" id="psNote">Take a breath. The sky will wait.</p>
+    <div class="menuBtns" id="psBtns"></div>
+  </div>
+</section>
+
+<!-- HELP -->
+<section class="scr" id="scrHelp">
+  <div class="card help">
+    <h2>How to <em>play</em></h2>
+    <p>Hit every checkpoint in order, cross the finish, and do it faster than everybody you know. Tracks float in the sky, so the edge is not a suggestion. Fall off and you pop back at your last checkpoint while the clock keeps rolling.</p>
+    <div class="cols">
+      <div class="k"><span>Throttle</span><span><span class="kbd">W</span> / <span class="kbd">↑</span></span></div>
+      <div class="k"><span>Brake / reverse</span><span><span class="kbd">S</span> / <span class="kbd">↓</span></span></div>
+      <div class="k"><span>Steer</span><span><span class="kbd">A</span><span class="kbd">D</span> / <span class="kbd">←</span><span class="kbd">→</span></span></div>
+      <div class="k"><span>Handbrake drift</span><span><span class="kbd">Space</span></span></div>
+      <div class="k"><span>Respawn at checkpoint</span><span><span class="kbd">R</span></span></div>
+      <div class="k"><span>Restart run (solo)</span><span><span class="kbd">Enter</span> / <span class="kbd">⌫</span></span></div>
+      <div class="k"><span>Camera</span><span><span class="kbd">C</span></span></div>
+      <div class="k"><span>Mute</span><span><span class="kbd">M</span></span></div>
+      <div class="k"><span>Menu / pause</span><span><span class="kbd">Esc</span></span></div>
+      <div class="k"><span>Air control</span><span>steer + <span class="kbd">W</span><span class="kbd">S</span> mid-jump</span></div>
+    </div>
+    <p><b style="color:var(--cy)">Boost pads</b> fling you past top speed. <b style="color:var(--yl)">Yellow gates</b> are checkpoints, and the glowing one is next. <b style="color:var(--pk)">Loops</b> need speed: arrive slow and gravity wins. Tap <span class="kbd">Space</span> into sharp turns to swing the tail around, then let go to grip.</p>
+    <p><b>Online:</b> create a room, send the code or invite link, ready up. The host picks the track and laps. Everybody launches at the exact same moment, and the other cars are ghosts, so no bumping, just pure pace. <b>Editor:</b> snap pieces together, test drive, then copy the track code and drop it in the group chat.</p>
+    <div class="row"><button class="btn cy" id="bHelpClose">Got it</button></div>
+  </div>
+</section>
+
+<!-- EDITOR UI -->
+<div id="edUI">
+  <div class="card" id="edLeft"><div style="font-weight:900;margin-bottom:8px">Pieces <span style="color:var(--mut);font-size:12px;font-weight:700">(added after the selected one)</span></div><div class="pal" id="edPal"></div></div>
+  <div class="card" id="edRight">
+    <h2 style="font-size:22px">Track <em>editor</em></h2>
+    <label class="l">Name</label><input class="field" id="edName" maxlength="30">
+    <div class="row" style="margin-top:4px">
+      <div style="flex:1"><label class="l">Sky</label><select class="field" id="edTheme"></select></div>
+      <div style="width:90px"><label class="l">Laps</label><select class="field" id="edLaps"></select></div>
+    </div>
+    <div id="edVal"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn pri sm" id="edTest">▶ Test drive</button>
+      <button class="btn sm" id="edWalls">Walls: on</button>
+      <button class="btn sm" id="edDel">🗑 Delete</button>
+      <button class="btn sm" id="edUndo">↶ Undo</button>
+    </div>
+    <label class="l">Track code</label>
+    <textarea class="field" id="edCode" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:6px">
+      <button class="btn sm cy" id="edCopy">Copy code</button>
+      <button class="btn sm" id="edLink">🔗 Copy link</button>
+      <button class="btn sm" id="edLoad">Load pasted code</button>
+      <button class="btn sm" id="edSave">💾 Save</button>
+      <button class="btn sm" id="edNew">New</button>
+    </div>
+    <label class="l">My tracks</label>
+    <div class="mytracks" id="edMine"></div>
+    <div class="edhelp">Drag to orbit, scroll to zoom. <span class="kbd">←</span><span class="kbd">→</span> select, <span class="kbd">Del</span> remove. A circuit must loop back into the Start; a sprint ends with a Finish. Overlapping road at the same height is not allowed (bridges are fine).</div>
+    <div class="row" style="margin-top:12px"><button class="btn sm" id="edExit">← Main menu</button></div>
+  </div>
+  <div class="card" id="edStrip"></div>
+</div>
+
+<div id="toast"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
