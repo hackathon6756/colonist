@@ -133,34 +133,96 @@
   .floatpts { position:fixed; font-weight:900; font-size:30px; color:var(--gold); pointer-events:none; animation: floatup 1.1s ease-out forwards; z-index:8; text-shadow:0 3px 10px #000; }
   @keyframes floatup { to { transform:translateY(-80px); opacity:0; } }
   footer { margin-top:22px; font-size:13px; text-align:center; }
+  /* daily-game chrome: icons left and right, title in the middle */
+  header { display:grid; grid-template-columns:1fr auto 1fr; }
+  header .hl, header .hr { display:flex; gap:6px; align-items:center; }
+  header .hr { justify-content:flex-end; }
+  .ic { width:40px; height:40px; padding:0; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:18px; font-weight:900; background:#2c221c; color:var(--ink); text-decoration:none; border:1px solid var(--line); }
+  .ic:hover { background:#3a2c24; }
+  /* home menu: one centered stack */
+  .menu { max-width:440px; margin:0 auto; text-align:center; }
+  .menu .bigrec { width:120px; height:120px; margin:6px auto 10px; border-radius:50%; background: radial-gradient(circle, #111 0 4px, var(--hot) 5px 26px, #111 27px, #1d1d1d 30px, #111 33px, #222 38px, #111 41px, #1c1c1c 46px, #111 50px, #1f1f1f 55px, #111 60px); box-shadow:0 10px 30px #000a; animation: spin 6s linear infinite; }
+  .menu h1 { font-size:34px; }
+  .menu .stack { display:flex; flex-direction:column; gap:10px; margin-top:18px; }
+  .menu .stack button { width:100%; padding:15px 18px; font-size:18px; font-weight:800; border:1px solid var(--line); }
+  .menu .stack button.hot { font-size:21px; padding:18px; border:none; }
+  .menu .stack button small { display:block; font-size:13px; font-weight:700; opacity:.8; margin-top:2px; }
+  .cd { margin-top:14px; font-size:14px; color:var(--muted); }
+  .cd b { color:var(--ink); font-variant-numeric:tabular-nums; }
+  /* progress pips: one disc per prompt, filled with the tier you hit */
+  .pips { display:flex; gap:6px; align-items:center; }
+  .pips i { width:18px; height:18px; border-radius:50%; background:#2a201a; border:2px solid var(--line); display:inline-block; }
+  .pips i.f { border-color:#0000; background: radial-gradient(circle, #111 0 2px, var(--c) 3px 6px, #111 7px, #222 9px); }
+  .pips i.cur { border-color:var(--hot); box-shadow:0 0 0 3px #ff7a4533; }
+  /* countdown timer bar */
+  .timer { position:relative; height:12px; border-radius:8px; background:#120d0b; border:1px solid var(--line); overflow:hidden; margin:0 0 6px; }
+  .timer i { position:absolute; inset:0 auto 0 0; width:100%; background:linear-gradient(90deg,#f0602a,#ffa274); border-radius:8px; transition: width .1s linear; }
+  .timer.low i { background:linear-gradient(90deg,#d43a3a,#ff6b6b); }
+  .timer.prev i { background:#3a2c24; }
+  .tlab { display:flex; justify-content:space-between; font-size:13px; font-weight:800; color:var(--muted); margin-bottom:10px; font-variant-numeric:tabular-nums; }
+  .tlab.low #tms { color:var(--bad); }
+  .play { text-align:center; }
+  .play .prompt { margin:8px 0 20px; }
+  .play .skipl { background:none; color:var(--muted); font-size:14px; text-decoration:underline; padding:6px 10px; }
+  /* modals */
+  .modal { position:fixed; inset:0; background:#000a; display:flex; align-items:center; justify-content:center; z-index:20; padding:16px; }
+  .modal[hidden] { display:none; }
+  .sheet { position:relative; width:100%; max-width:460px; max-height:88vh; overflow:auto; background:linear-gradient(180deg, #241b16, #1c1511); border:1px solid var(--line); border-radius:20px; padding:22px; box-shadow:0 20px 60px #000c; animation: up2 .2s; }
+  @keyframes up2 { from { transform:translateY(14px); opacity:0; } }
+  .sheet h3 { margin:0 0 12px; text-align:center; letter-spacing:1px; text-transform:uppercase; font-size:15px; }
+  .sheet .x { position:absolute; right:10px; top:10px; width:34px; height:34px; padding:0; border-radius:50%; }
+  .sheet ol, .sheet ul { padding-left:20px; margin:8px 0; } .sheet li { margin:4px 0; }
+  .statn { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; text-align:center; margin-bottom:16px; }
+  .statn b { display:block; font-size:28px; line-height:1.1; }
+  .statn span { font-size:11px; color:var(--muted); }
+  .tdist .row { grid-template-columns: 110px 1fr; }
+  .tdist .row .b { padding:3px 8px; text-align:right; } .tdist .row .b i { background:var(--c); opacity:.55; }
+  .setrow { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); }
+  .setrow small { display:block; color:var(--muted); font-size:13px; }
+  .tog { width:52px; height:30px; padding:0; border-radius:20px; background:#3a2c24; position:relative; flex-shrink:0; }
+  .tog::after { content:''; position:absolute; left:4px; top:4px; width:22px; height:22px; border-radius:50%; background:var(--muted); transition:left .15s, background .15s; }
+  .tog.on { background:var(--hot); } .tog.on::after { left:26px; background:#fff; }
+  .arc .row { cursor:pointer; } .arc .row .b { padding:9px 12px; }
+  .bd { text-align:left; margin-top:14px; }
+  .bd .row { grid-template-columns: 1fr auto; }
+  .bd .row .b { white-space:normal; }
+  .bd .tg { font-size:12px; font-weight:900; color:var(--c); white-space:nowrap; }
   @media (max-width:560px) {
     h1 { font-size:34px; } .prompt { font-size:27px; } .modes { grid-template-columns:1fr; } .tiers { grid-template-columns:1fr 1fr; }
     form.ans input { font-size:19px; } .card { padding:18px; }
+    .wrap { padding:12px 12px 32px; }
+    header .logo { font-size:19px; gap:7px; } header .logo .rec { width:28px; height:28px; }
+    .ic { width:36px; height:36px; font-size:16px; }
+    .menu h1 { font-size:28px; } .menu .bigrec { width:96px; height:96px; }
+    .statn b { font-size:22px; }
+    .pips { gap:4px; } .pips i { width:15px; height:15px; }
+    .grid { gap:4px; } .grid div { width:40px; height:40px; background: radial-gradient(circle, #111 0 3px, var(--c) 4px 11px, #111 12px, #1b1b1b 15px, #111 20px); }
+    .bd .row { font-size:14px; } .bd .tg { font-size:11px; }
   }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
+    <div class="hl"><button class="ic" id="help" title="How to play" aria-label="How to play">?</button><a class="ic" href="../" title="All games" aria-label="All games">🕹</a></div>
     <a class="logo" href="./" id="home"><span class="rec" id="logoRec"></span>Deep Cut</a>
-    <span class="sp"></span>
-    <button id="mute" title="Sound">🔊</button>
-    <a href="../"><button title="All games">🕹 Games</button></a>
+    <div class="hr"><button class="ic" id="statsBtn" title="Stats" aria-label="Stats">📊</button><button class="ic" id="setBtn" title="Settings" aria-label="Settings">⚙</button></div>
   </header>
   <div id="rail" hidden></div>
   <main id="app"></main>
   <footer class="muted" id="foot"></footer>
 </div>
+<div class="modal" id="modal" hidden><div class="sheet"><button class="x" id="mx" aria-label="Close">✕</button><div id="mbody"></div></div></div>
 <script src="data.js"></script>
 <script>
 'use strict';
 // ---------- tiers ----------
 const TIERS = [
-  { min:0.10,   name:'Radio Hit',   pts:5,   c:'#9aa3ad', e:'⚪' },
+  { min:0.10,   name:'Radio Hit',   pts:10,  c:'#9aa3ad', e:'⚪' },
   { min:0.03,   name:'Single',      pts:15,  c:'#7fc8f8', e:'🔵' },
   { min:0.01,   name:'Album Track', pts:30,  c:'#7fd39b', e:'🟢' },
-  { min:0.003,  name:'B-Side',      pts:50,  c:'#f5c65a', e:'🟡' },
-  { min:0.0008, name:'Deep Cut',    pts:75,  c:'#ff7a45', e:'🟠' },
+  { min:0.003,  name:'B-Side',      pts:60,  c:'#f5c65a', e:'🟡' },
+  { min:0.0008, name:'Deep Cut',    pts:85,  c:'#ff7a45', e:'🟠' },
   { min:0,      name:'White Label', pts:100, c:'#d58cff', e:'🟣' },
 ];
 const MISS = { name:'Not on the record', pts:0, c:'#5a4a40', e:'⚫' };
@@ -198,6 +260,11 @@ function osa(a, b, max) { // optimal string alignment distance with early exit
   return p[m];
 }
 const allow = L => L <= 3 ? 0 : L <= 7 ? 1 : L <= 11 ? 2 : 3;
+const isSwap = (a, b) => { if (a.length !== b.length) return false; const d = []; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d.push(i); return d.length === 2 && d[1] === d[0] + 1 && a[d[0]] === b[d[1]] && a[d[1]] === b[d[0]]; };
+// a typo of a short word must keep its first letter; 4-letter words forgive a swap or a missing/extra letter, not a swapped-in letter ("zues" -> zeus, "goku" is not roku, "hank" is not hans)
+const shortOk = (a, b) => a.length > 5 || (a[0] === b[0] && (a.length > 4 || a.length !== b.length || isSwap(a, b)));
+// when both sides have the same number of words, each word must be a plausible typo of its partner ("ingrid bergman" is not "ingmar bergman")
+const wordsOk = (k, x) => { const A = k.split(' '), B = x.split(' '); if (A.length < 2 || A.length !== B.length) return true; return A.every((w, i) => { const m = allow(Math.max(w.length, B[i].length)) + 1; /* +1: singularising can shave a letter off a typo */ return w === B[i] || osa(w, B[i], m) <= m; }); };
 
 // Build a matcher for one prompt
 function buildPrompt(def) {
@@ -221,18 +288,19 @@ function match(P, raw) {
   if (!k) return { none:true };
   const exact = P.seen.get(k) || P.keys.find(x => x.sq === squash(k))?.it;
   if (exact) return { item: exact, fixed: false };
-  const L = squash(k).length, max = allow(Math.max(L, deacc(String(raw)).replace(/[^a-z0-9]/gi, '').length));
+  const L = squash(k).length, rawL = deacc(String(raw)).toLowerCase().replace(/^\s*(the|a|an)\s+/, '').replace(/[^a-z0-9]/g, '').length, max = allow(Math.max(L, rawL));
   let best = [], bd = 99;
   const nw = k.split(' ').length;
   if (max) for (const x of P.keys) {
     if (nw > x.k.split(' ').length) continue; // an extra word ("Washington DC") is a different thing, not a typo
     const d = osa(squash(k), x.sq, Math.min(max, bd));
+    if (d && d <= max && (!shortOk(squash(k), x.sq) || !wordsOk(k, x.k))) continue;
     if (d < bd) { bd = d; best = [x.it]; } else if (d === bd && !best.includes(x.it)) best.push(x.it);
   }
   if (bd <= max && best.length === 1) return { item: best[0], fixed: true };
   if (bd <= max && best.length > 1) return { ambiguous: best.slice(0, 3) };
-  if (L >= 5) { // sound-alike: consonant skeleton
-    const s = skel(k), hits = [...new Set(P.keys.filter(x => x.sk === s && Math.abs(x.sq.length - squash(k).length) <= 2 && nw <= x.k.split(' ').length).map(x => x.it))];
+  if (L >= 6) { // sound-alike: consonant skeleton, but still close in spelling
+    const s = skel(k), q = squash(k), hits = [...new Set(P.keys.filter(x => x.sk === s && Math.abs(x.sq.length - q.length) <= 2 && nw <= x.k.split(' ').length && x.sq[0] === q[0] && osa(q, x.sq, max + 1) <= max + 1 && wordsOk(k, x.k)).map(x => x.it))];
     if (hits.length === 1) return { item: hits[0], fixed: true };
     if (hits.length > 1) return { ambiguous: hits.slice(0, 3) };
   }
@@ -267,7 +335,7 @@ const add = (id, prompt, group, answers, extra = {}) => { if (answers.length >= 
   if (D.oceans_seas) add('sea', 'Name an ocean, sea, gulf or bay', 'Geography', D.oceans_seas);
   if (D.national_parks) add('nat_park', 'Name a US national park', 'Geography', D.national_parks, { strip: ['national park', 'national', 'park'] });
   const STRIP = { shark:['shark'], dog:['dog'], cat:['cat'], tree:['tree'], flower:['flower'], cheese:['cheese'], nfl:[], greek_god:[], dance:['dance'], martial_art:[], card_game:[], board_game:[] };
-  for (const c of (D.cats || [])) add(c.id, c.prompt, c.group || 'Trivia', c.answers, { strip: STRIP[c.id] });
+  for (const c of (D.cats || [])) add(c.id, c.prompt, c.group || 'Trivia', c.answers, { strip: c.strip || STRIP[c.id] });
 })();
 const PBY = Object.fromEntries(PROMPTS.map(p => [p.id, p]));
 const cache = new Map();
@@ -275,12 +343,23 @@ const getP = id => { if (!cache.has(id)) cache.set(id, buildPrompt(PBY[id])); re
 
 // ---------- seeded random ----------
 function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// one global day: the daily flips at midnight New York time for everyone
+const TZ = 'America/New_York';
+function nyParts(d = new Date()) {
+  try { const o = {}; new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(d).forEach(p => o[p.type] = p.value); return { y: +o.year, mo: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute, s: +o.second }; }
+  catch { return { y: d.getFullYear(), mo: d.getMonth() + 1, d: d.getDate(), h: d.getHours(), mi: d.getMinutes(), s: d.getSeconds() }; }
+}
+const today = () => { const p = nyParts(); return `${p.y}-${String(p.mo).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`; };
+const msToReset = () => { const p = nyParts(); return (86400 - (p.h * 3600 + p.mi * 60 + p.s)) * 1000; };
+const hms = ms => { const t = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map(x => String(x).padStart(2, '0')).join(':'); };
+const dayStr = n => new Date(Date.parse('2026-01-01T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const dayNum = s => Math.round((Date.parse(s + 'T00:00:00Z') - Date.parse('2026-01-01T00:00:00Z')) / 864e5);
 const family = id => id.split(/[_:]/)[0];
+const DAILY_N = 7, TIME = 25, PREVIEW = 3; // 7 prompts a day, 25 seconds each after a 3 second read
+const pressNo = day => dayNum(day) + 1;
 function dailyPrompts(day) {
   const r = rng(dayNum(day) * 7919 + 17), pool = PROMPTS.filter(p => p.answers.length >= 12).map(p => p.id), out = [], fams = new Set();
-  while (out.length < 5 && pool.length) {
+  while (out.length < DAILY_N && pool.length) {
     const id = pool.splice(Math.floor(r() * pool.length), 1)[0];
     if (fams.has(family(id))) continue;
     fams.add(family(id)); out.push(id);
@@ -316,9 +395,15 @@ async function submitAnswer(id, key) {
   s.rpc('dc_submit', { p_prompt: id, p_answer: key.slice(0, 60) }).then(() => {}, () => {});
 }
 // blended share: real answers once there are enough, the ranked estimate before that
+const MIN_OBS = 300;
 function shares(P, obs, extraKey) {
-  const o = { ...obs }; if (extraKey) o[extraKey] = (o[extraKey] || 0) + 1;
-  const total = Object.values(o).reduce((a, b) => a + b, 0), K = 30;
+  // your own answer is not counted against you: with few recorded plays it would swamp the estimate
+  // (one vote in a tiny sample reads as 3%+ and nothing could ever score rarer than a Single)
+  // the same goes for everyone else's: a handful of recorded plays is noise, so the ranked estimate
+  // carries the score until a prompt has MIN_OBS answers, then the real counts take over gradually
+  const raw = Object.values(obs).reduce((x, y) => x + y, 0);
+  const o = raw >= MIN_OBS ? { ...obs } : {}; if (extraKey && raw >= MIN_OBS) o[extraKey] = (o[extraKey] || 0) + 1;
+  const total = Object.values(o).reduce((a, b) => a + b, 0), K = MIN_OBS;
   const out = P.items.map(it => ({ it, s: ((o[it.key] || 0) + K * it.est) / (total + K) }));
   return { list: out.sort((a, b) => b.s - a.s), total };
 }
@@ -332,7 +417,7 @@ const SFX = (() => {
   return {
     get muted() { return muted; }, toggle() { muted = !muted; localStorage.setItem('dc_mute', muted ? '1' : '0'); },
     tier(i) { const base = [392, 440, 494, 523, 587, 659][i]; [0, 4, 7, 12].slice(0, 2 + Math.ceil(i / 2)).forEach((s, k) => tone(base * Math.pow(2, s / 12), k * .08, .35, i >= 4 ? 'triangle' : 'sine')); },
-    bad: scratch, click() { tone(880, 0, .05, 'square', .04); },
+    bad: scratch, click() { tone(880, 0, .05, 'square', .04); }, tick() { tone(1250, 0, .05, 'square', .035); },
     chug(d) { for (let t = 0; t < d; t += .24) tone(110 + (t % .48 ? 0 : 20), t, .08, 'triangle', .05); tone(660, 0, .25, 'sine', .05); tone(830, .05, .3, 'sine', .04); },
   };
 })();
@@ -347,30 +432,50 @@ function toast(t) { const el = document.createElement('div'); el.className = 'to
 
 // ---------- screens ----------
 function home() {
-  G = null; railHide();
-  const day = today(), daily = store.get('daily_' + day, null), best = store.get('best_inf', 0);
-  app.innerHTML = `<div class="card">
-    <div class="group">A game of obscure right answers</div>
+  G = null; railHide(); stopTimer(); closeModal();
+  const day = today(), daily = store.get('daily_' + day, null), best = store.get('best_inf', 0), st = streaks();
+  app.innerHTML = `<div class="card menu">
+    <div class="bigrec"></div>
     <h1>Name what nobody else would.</h1>
-    <p class="muted" style="font-size:17px;margin:8px 0 0">Every question has hundreds of right answers. The obvious ones barely score. The rarer your correct answer, the more points you get. Typos are fine; we know what you meant.</p>
-    <div class="modes">
-      <button class="mode ${daily?.done ? 'done' : ''}" id="goDaily"><span class="tag">DAILY PRESSING</span><b>${daily?.done ? `Today: ${daily.score} pts` : 'Today’s 5'}</b><span class="muted">${daily?.done ? 'See results and the leaderboard' : 'Same 5 questions for everyone. One answer each. Max 500.'}</span></button>
-      <button class="mode" id="goInf"><span class="tag">ENDLESS · THE LONG HAUL</span><b>Infinite 🚂</b><span class="muted">Every right answer moves the train. Rarer answers go further and add a wagon. Stations give a life back. 3 strikes is the end of the line.${best ? ` Best: ${best} km.` : ''}</span></button>
+    <p class="muted" style="font-size:16px;margin:8px 0 0">Seven prompts a day. One answer each, 25 seconds to type it. Any right answer counts, but the rarer it is, the more it scores.</p>
+    <div class="stack">
+      <button class="hot" id="goDaily">${daily?.done ? `Today: ${daily.score} / ${daily.ids.length * 100}` : daily?.idx ? 'Finish today’s pressing' : 'Play today’s pressing'}<small>#${pressNo(day)} · ${daily?.done ? 'see your results' : `${DAILY_N} prompts · max ${DAILY_N * 100}`}</small></button>
+      <button id="goInf">🚂 Infinite: The Long Haul<small>${best ? `Best run: ${best} km` : '3 strikes and you’re off the train'}</small></button>
+      <button id="goArc">🗂 Archive<small>Missed a day? Play past pressings</small></button>
+      <button id="goHow">How to play</button>
     </div>
-    <div class="tiers">${TIERS.map((t, i) => `<div class="tier" style="--c:${t.c}"><b>${t.name}</b>${t.pts} pts · ${i === 0 ? '10%+ say it' : i === TIERS.length - 1 ? 'under 0.08%' : pct(t.min) + '–' + pct(TIERS[i - 1].min)}</div>`).join('')}</div>
+    ${daily?.done ? `<div class="cd">Next pressing in <b class="cdt">${hms(msToReset())}</b></div>` : ''}
+    ${st.cur ? `<div class="cd">🔥 ${st.cur} day streak</div>` : ''}
   </div>`;
-  document.getElementById('goDaily').onclick = () => daily?.done ? summary(daily) : startDaily();
+  document.getElementById('goDaily').onclick = () => startDaily();
   document.getElementById('goInf').onclick = startInfinite;
+  document.getElementById('goArc').onclick = archive;
+  document.getElementById('goHow').onclick = showHelp;
   document.getElementById('foot').innerHTML = `${PROMPTS.length} question types · ${PROMPTS.reduce((a, p) => a + p.answers.length, 0).toLocaleString()} answers on file`;
 }
-function startDaily() {
-  const day = today(), saved = store.get('daily_' + day, null);
-  G = saved && !saved.done ? saved : { mode:'daily', day, ids: dailyPrompts(day), idx:0, score:0, picks:[] };
+function archive() {
+  G = null; railHide(); stopTimer();
+  const t = dayNum(today()), rows = [];
+  for (let n = t - 1; n >= Math.max(0, t - 60); n--) {
+    const d = dayStr(n), s = store.get('daily_' + d, null);
+    rows.push(`<div class="row" data-day="${d}"><div class="b"><span><b>#${n + 1}</b> <span class="muted">· ${d}</span></span></div><div class="p">${s?.done ? `${s.score}` : s?.idx ? 'resume' : 'play'}</div></div>`);
+  }
+  app.innerHTML = `<div class="card arc"><div class="group">Archive</div><h2>Past pressings</h2><p class="muted" style="margin-top:0">Same rules, same prompts everyone got that day. Archive runs don’t touch your streak or the leaderboard.</p>
+    <div class="dist">${rows.join('') || '<div class="muted">Nothing here yet. Come back tomorrow.</div>'}</div>
+    <div class="next"><button id="back">Home</button></div></div>`;
+  app.querySelectorAll('[data-day]').forEach(el => el.onclick = () => startDaily(el.dataset.day));
+  document.getElementById('back').onclick = home;
+}
+function startDaily(day = today()) {
+  const saved = store.get('daily_' + day, null);
+  if (saved?.done) return summary(saved);
+  G = saved && !saved.done ? saved : { mode:'daily', day, ids: dailyPrompts(day), idx:0, score:0, picks:[], archive: day !== today(), relaxed: !!store.get('relaxed', false) };
+  store.set('daily_' + day, G);
   ask();
 }
 function startInfinite() {
   const r = Math.random, bag = PROMPTS.map(p => p.id).sort(() => r() - .5);
-  G = { mode:'infinite', bag, idx:0, score:0, picks:[], lives:3, n:0, wagons:[], stops:0 };
+  G = { mode:'infinite', bag, idx:0, score:0, picks:[], lives:3, n:0, wagons:[], stops:0, relaxed: !!store.get('relaxed', false) };
   railBuild(); nextInfinite(); ask();
 }
 function nextInfinite() {
@@ -381,20 +486,32 @@ function nextInfinite() {
 }
 const curId = () => G.mode === 'daily' ? G.ids[G.idx] : G.cur;
 
+function pips() {
+  return `<span class="pips">${G.ids.map((_, i) => { const p = G.picks[i]; return p ? `<i class="f" style="--c:${(TIERS.find(t => t.name === p.tier) || MISS).c}" title="${esc(p.tier)}"></i>` : `<i class="${i === G.idx ? 'cur' : ''}"></i>`; }).join('')}</span>`;
+}
 function topBar() {
   return G.mode === 'daily'
-    ? `<div class="bar"><span class="pill">Daily · ${G.idx + 1} / ${G.ids.length}</span><span class="sp"></span><span class="pill">⭐ ${G.score}</span></div>`
+    ? `<div class="bar">${pips()}<span class="sp"></span><span class="pill">${G.archive ? '🗂 ' : ''}#${pressNo(G.day)}</span><span class="pill" id="sc">⭐ ${G.score}</span></div>`
     : `<div class="bar"><span class="lives">${[0, 1, 2].map(i => `<i class="${i >= G.lives ? 'lost' : ''}"></i>`).join('')}</span><span class="pill">#${G.n + 1}</span>${G.streak >= 2 ? `<span class="pill hotstreak">🔥 ${G.streak} streak · x${1 + 0.25 * Math.min(G.streak - 1, 4)}</span>` : G.streak === 1 ? '<span class="pill muted" title="Another B-Side or rarer starts a multiplier">🔥 1</span>' : ''}<span class="sp"></span><span class="pill" id="sc">⭐ ${G.score}</span></div>`;
 }
+// ---------- the shot clock ----------
+let tickH = null, busy = false;
+function stopTimer() { if (tickH) { clearInterval(tickH); tickH = null; } }
 function ask() {
+  busy = false; stopTimer();
+  document.querySelectorAll('.floatpts').forEach(el => el.remove()); // don't let the last +pts drift over the new prompt
   const P = getP(curId()); loadCounts(P.id);
   document.getElementById('logoRec').classList.add('spin');
-  app.innerHTML = `${topBar()}<div class="card">
-    <div class="group">${esc(P.group)}</div>
+  const timed = !G.relaxed;
+  // the clock survives a reload: it is pinned to when this prompt was first shown
+  if (G.tIdx !== (G.mode === 'daily' ? G.idx : G.n)) { G.tIdx = G.mode === 'daily' ? G.idx : G.n; G.t0 = Date.now(); if (G.mode === 'daily') store.set('daily_' + G.day, G); }
+  app.innerHTML = `${topBar()}<div class="card play">
+    ${timed ? `<div class="timer prev" id="tm"><i id="tmf"></i></div><div class="tlab" id="tl"><span id="tmp">Read it</span><span id="tms">${TIME}s</span></div>` : ''}
+    <div class="group">${esc(P.group)}${G.mode === 'daily' ? ` · ${G.idx + 1} of ${G.ids.length}` : ''}</div>
     <div class="prompt">${esc(P.prompt)}</div>
-    <form class="ans" id="f" autocomplete="off"><input id="in" placeholder="Your answer…" autocapitalize="off" spellcheck="false" maxlength="60" autofocus><button class="hot">Drop it</button></form>
-    <div class="hint" id="hint">${G.mode === 'infinite' ? '<span class="muted">One answer. Wrong answers cost a strike.</span>' : '<span class="muted">One answer. The rarer it is, the more it scores.</span>'}</div>
-    <div class="next" style="margin-top:8px"><button id="skip" style="font-size:14px;padding:8px 12px">${G.mode === 'infinite' ? 'Pass (costs a strike)' : 'Pass (0 points)'}</button></div>
+    <form class="ans" id="f" autocomplete="off"><input id="in" placeholder="Your answer…" autocapitalize="off" spellcheck="false" maxlength="60" autofocus enterkeyhint="send"><button class="hot">Drop it</button></form>
+    <div class="hint" id="hint">${G.mode === 'infinite' ? '<span class="muted">One answer. Wrong, passed or out of time costs a strike.</span>' : '<span class="muted">One answer. Wrong or out of time scores 0.</span>'}</div>
+    <button id="skip" class="skipl">${G.mode === 'infinite' ? 'Pass (costs a strike)' : 'Pass (0 points)'}</button>
   </div>`;
   const inp = document.getElementById('in'), hint = document.getElementById('hint');
   setTimeout(() => inp.focus(), 30);
@@ -407,15 +524,41 @@ function ask() {
       hint.querySelectorAll('[data-pick]').forEach(a => a.onclick = ev => { ev.preventDefault(); resolve(P, P.items[+a.dataset.pick], raw, true); }); return; }
     resolve(P, m.item || null, raw, m.fixed);
   };
+  if (!timed) return;
+  const tm = document.getElementById('tm'), fill = document.getElementById('tmf'), lab = document.getElementById('tl'), sec = document.getElementById('tms'), ph = document.getElementById('tmp');
+  let lastS = null;
+  const step = () => {
+    if (!fill.isConnected) return stopTimer();
+    const el = (Date.now() - G.t0) / 1000;
+    if (el < PREVIEW) { fill.style.width = (100 - el / PREVIEW * 100) + '%'; ph.textContent = `Read it… ${Math.ceil(PREVIEW - el)}`; return; }
+    const left = TIME - (el - PREVIEW);
+    if (tm.classList.contains('prev')) { tm.classList.remove('prev'); ph.textContent = 'Go'; }
+    fill.style.width = Math.max(0, left / TIME * 100) + '%';
+    const s = Math.max(0, Math.ceil(left)); sec.textContent = s + 's';
+    const low = left <= 5; tm.classList.toggle('low', low); lab.classList.toggle('low', low);
+    if (low && s !== lastS && s > 0) SFX.tick();
+    lastS = s;
+    if (left <= 0) { stopTimer(); timeUp(P, inp.value.trim()); }
+  };
+  step(); tickH = setInterval(step, 100);
+}
+function timeUp(P, raw) {
+  // whatever is typed when the clock hits zero still counts, if it is a clean match
+  const m = raw ? match(P, raw) : null;
+  resolve(P, m?.item || null, raw, m?.fixed, true);
 }
 const BASE = { country:'country', capital:'capital', us:'us_state', element:'element' };
 function nearMiss(P, raw) { // a valid answer for the wider list, but not this prompt
   const b = BASE[family(P.id)]; if (!b || b === P.id || !PBY[b]) return null;
   const m = match(getP(b), raw); return m.item ? m.item.name : null;
 }
-async function resolve(P, item, raw, fixed) {
+async function resolve(P, item, raw, fixed, timedOut) {
+  if (busy) return; busy = true; stopTimer();
+  const run = G;
   document.getElementById('logoRec').classList.remove('spin');
+  document.querySelectorAll('#f input, #f button, #skip').forEach(el => el.disabled = true);
   const obs = await Promise.race([loadCounts(P.id), new Promise(r => setTimeout(() => r({}), 1500))]);
+  if (G !== run || !document.getElementById('f')) return; // left the run (Home, Archive…) while we waited
   let tier = MISS, share = 0, pts = 0, ti = -1;
   const { list } = shares(P, obs, item?.key);
   if (item) {
@@ -425,46 +568,50 @@ async function resolve(P, item, raw, fixed) {
   } else SFX.bad();
   let mult = 1;
   if (G.mode === 'infinite') {
-    G.streak = pts >= 50 ? (G.streak || 0) + 1 : 0;
+    G.streak = ti >= 3 ? (G.streak || 0) + 1 : 0;
     if (G.streak >= 2) { mult = 1 + 0.25 * Math.min(G.streak - 1, 4); pts = Math.round(pts * mult); }
   }
   const before = G.score;
   G.score += pts;
-  G.picks.push({ id: P.id, prompt: P.prompt, raw, name: item?.name || null, pts, tier: tier.name, e: tier.e });
+  G.picks.push({ id: P.id, prompt: P.prompt, raw, name: item?.name || null, pts, tier: tier.name, e: tier.e, to: !!timedOut && !item });
   let arrived = null;
   if (G.mode === 'infinite') {
     G.n++; if (!item) G.lives--; else G.wagons.push(tier.c);
     while (G.score >= stationAt(G.stops + 1)) { G.stops++; arrived = STATIONS[(G.stops - 1) % STATIONS.length]; if (G.lives < 3) { G.lives++; arrived += ' · +1 life'; } }
   }
-  else { G.idx++; if (G.idx >= G.ids.length) G.done = true; store.set('daily_' + G.day, G); }
+  else { G.idx++; if (G.idx >= G.ids.length) { G.done = true; if (!G.archive) recordDaily(G); } store.set('daily_' + G.day, G); }
   // reveal
   const top = list.slice(0, 6), mine = item && !top.some(x => x.it === item) ? list.find(x => x.it === item) : null;
   const tail = list.slice(Math.max(top.length, Math.floor(list.length * 2 / 3))).filter(x => x.it !== item).sort(() => Math.random() - .5).slice(0, 4);
   const maxS = top[0].s;
   const row = x => `<div class="row ${x.it === item ? 'me' : ''}"><div class="b"><i style="width:${Math.max(2, x.s / maxS * 100)}%"></i><span>${esc(x.it.name)}</span></div><div class="p">${pct(x.s)}</div></div>`;
   const over = G.mode === 'infinite' && G.lives <= 0, last = G.mode === 'daily' && G.done;
+  const amb = !item && timedOut && raw ? match(P, raw).ambiguous : null;
+  const why = !raw ? (timedOut ? 'Time’s up.' : 'Passed.') : amb ? `Time ran out before you picked ${amb.map(it => `<b>${esc(it.name)}</b>`).join(' or ')}.` : (nm => nm ? `<b>${esc(nm)}</b> is real, but it doesn’t fit this one.` : `“${esc(raw)}” isn’t on our list for this one.`)(nearMiss(P, raw)) + (timedOut ? ' And the clock ran out.' : '');
   app.innerHTML = `${topBar()}<div class="card result" style="--c:${tier.c}">
     <div class="group">${esc(P.prompt)}</div>
     <div class="disc ${item ? '' : 'miss'}"><div class="lab"><small>${item ? 'PTS' : ''}</small><span>${item ? pts : '✕'}</span></div></div>
     <div class="tiername">${tier.name}</div>
     ${item ? `<div class="said"><b>${esc(item.name)}</b>${fixed && norm(raw) !== item.key ? ` <span class="muted">(from “${esc(raw)}”)</span>` : ''}</div>
       <div class="pts">About <b style="font-size:17px;color:var(--ink)">${pct(share)}</b> of players say this${mult > 1 ? ` · <b style="font-size:17px;color:var(--hot)">🔥 x${mult}</b>` : ''}</div>`
-      : `<div class="said muted">${!raw ? 'Passed.' : (nm => nm ? `<b>${esc(nm)}</b> is real, but it doesn’t fit this one.` : `“${esc(raw)}” isn’t on our list for this one.`)(nearMiss(P, raw))}${G.mode === 'infinite' ? ' Strike.' : ''}</div>`}
-    <div class="dist"><h4>Most played</h4>${top.map(row).join('')}${mine ? `<div class="muted" style="text-align:center;margin:2px 0">⋮</div>${row(mine)}` : ''}
+      : `<div class="said muted">${why}${G.mode === 'infinite' ? ' Strike.' : ' 0 points.'}</div>`}
+    <div class="next"><button class="hot" id="nx">${over || last ? 'See results' : 'Next prompt'} ⏎</button></div>
+    <div class="dist"><h4>What everyone said</h4>${top.map(row).join('')}${mine ? `<div class="muted" style="text-align:center;margin:2px 0">⋮</div>${row(mine)}` : ''}
       ${tail.length ? `<div class="deep">Deep cuts you could have played: ${tail.map(x => `<b>${esc(x.it.name)}</b>`).join(', ')}</div>` : ''}</div>
-    <div class="next"><button class="hot" id="nx">${over || last ? 'See results' : 'Next question'} ⏎</button></div>
   </div>`;
   countUp(document.getElementById('sc'), before, G.score);
   if (G.mode === 'infinite') railMove(before, G.score, !item, arrived);
   if (!item) document.querySelector('.card').classList.add('shake');
-  if (pts >= 75) confetti(document.querySelector('.disc'), tier.c, pts >= 100 ? 90 : 45);
+  if (ti >= 4) confetti(document.querySelector('.disc'), tier.c, ti >= 5 ? 90 : 45);
   if (pts) { const r = document.querySelector('.disc').getBoundingClientRect(), f = document.createElement('div'); f.className = 'floatpts'; f.textContent = '+' + pts; f.style.left = (r.left + r.width / 2 - 24) + 'px'; f.style.top = (r.top + 20) + 'px'; document.body.appendChild(f); setTimeout(() => f.remove(), 1200); }
-  const go = () => { document.removeEventListener('keydown', key);
+  const go = () => { document.removeEventListener('keydown', key); if (G !== run) return;
     if (over) { const b = store.get('best_inf', 0); if (G.score > b) store.set('best_inf', G.score); return summary(G); }
     if (last) return summary(G);
     if (G.mode === 'infinite') nextInfinite();
     ask(); };
-  const key = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+  const key = e => {
+    if (G !== run || !document.getElementById('nx')) return document.removeEventListener('keydown', key); // stale reveal
+    if (e.key === 'Enter' && document.getElementById('modal').hidden) { e.preventDefault(); go(); } };
   setTimeout(() => document.addEventListener('keydown', key), 250);
   document.getElementById('nx').onclick = go;
 }
@@ -533,26 +680,39 @@ function confetti(from, color, n) {
   }
 }
 function shareText(g) {
-  return g.mode === 'daily'
-    ? `Deep Cut · ${g.day}\n${g.picks.map(p => p.e).join('')} ${g.score}/500\n${location.origin + location.pathname}`
-    : `Deep Cut Infinite: ${g.score} pts over ${g.picks.length} questions\n${g.picks.slice(-12).map(p => p.e).join('')}\n${location.origin + location.pathname}`;
+  const url = location.origin + location.pathname;
+  if (g.mode === 'daily') {
+    const rare = g.picks.filter(p => ['Deep Cut', 'White Label'].includes(p.tier)).length;
+    return `Deep Cut #${pressNo(g.day)}${g.archive ? ' (archive)' : ''}${g.relaxed ? ' (untimed)' : ''}\n${g.picks.map(p => p.e).join('')}\n${g.score}/${g.ids.length * 100}${rare ? ` · ${rare} deep cut${rare === 1 ? '' : 's'}` : ''}\n${url}`;
+  }
+  return `Deep Cut · The Long Haul 🚂\n${g.score} km · ${g.picks.length} prompts · ${g.stops || 0} station${g.stops === 1 ? '' : 's'}\n${g.picks.slice(-14).map(p => p.e).join('')}\n${url}`;
 }
 async function summary(g) {
-  G = g; railHide();
-  const best = store.get('best_inf', 0);
-  const name = store.get('name', '');
+  G = g; railHide(); stopTimer();
+  const best = store.get('best_inf', 0), name = store.get('name', ''), daily = g.mode === 'daily';
+  const canPost = !g.posted && (daily ? !g.archive && g.day === today() : true);
+  const tc = p => (TIERS.find(t => t.name === p.tier) || MISS).c;
   app.innerHTML = `<div class="card result summary">
-    <div class="group">${g.mode === 'daily' ? 'Daily pressing · ' + g.day : 'Infinite run'}</div>
-    <div class="big">${g.score}${g.mode === 'infinite' ? '<span style="font-size:24px"> km</span>' : ''}</div><div class="muted">${g.mode === 'daily' ? 'out of 500' : `End of the line · ${g.picks.length} questions · ${g.stops || 0} station${g.stops === 1 ? '' : 's'} reached${g.score >= best ? ' · new best!' : ` · best ${best} km`}`}</div>
-    ${g.mode === 'infinite' ? `<div class="wagons-sum">${(g.wagons || []).map(c => `<i style="--c:${c}"></i>`).join('')}<b>🚂</b></div>` : ''}
-    <div class="grid">${g.picks.slice(-20).map(p => `<div style="--c:${(TIERS.find(t => t.name === p.tier) || MISS).c}" title="${esc(p.prompt)}: ${esc(p.name || '—')}"></div>`).join('')}</div>
-    <div class="dist">${g.picks.slice(-10).map(p => `<div class="row"><div class="b"><span><span class="muted">${esc(p.prompt.replace(/^Name /, ''))}:</span> ${esc(p.name || (p.raw ? '✕ ' + p.raw : 'passed'))}</span></div><div class="p">${p.pts}</div></div>`).join('')}</div>
-    <div class="next"><button id="share">📋 Copy result</button>${g.mode === 'infinite' ? '<button class="hot" id="again">Play again</button>' : '<button class="hot" id="inf">Play Infinite</button>'}<button id="back">Home</button></div>
-    <div class="board" id="board"><h4 class="muted" style="margin:16px 0 0;letter-spacing:1px;font-size:13px">TODAY’S LEADERBOARD · ${g.mode === 'daily' ? 'DAILY' : 'INFINITE'}</h4><div id="lb"><div class="muted">Loading…</div></div></div>
-    ${g.posted ? '' : `<div class="namebox"><input id="nm" placeholder="Your name" maxlength="16" value="${esc(name)}"><button id="post">Post score</button></div>`}
+    <div class="group">${daily ? `${g.archive ? 'Archive · ' : ''}Pressing #${pressNo(g.day)} · ${g.day}` : 'The Long Haul · end of the line'}</div>
+    <div class="big">${g.score}${daily ? `<span style="font-size:24px;color:var(--muted)"> / ${g.ids.length * 100}</span>` : '<span style="font-size:24px"> km</span>'}</div>
+    <div class="muted">${daily ? scoreLine(g.score, g.ids.length * 100) : `${g.picks.length} prompts · ${g.stops || 0} station${g.stops === 1 ? '' : 's'} reached${g.score >= best ? ' · new best!' : ` · best ${best} km`}`}</div>
+    ${daily ? '' : `<div class="wagons-sum">${(g.wagons || []).map(c => `<i style="--c:${c}"></i>`).join('')}<b>🚂</b></div>`}
+    <div class="grid">${g.picks.slice(-20).map(p => `<div style="--c:${tc(p)}" title="${esc(p.prompt)}: ${esc(p.name || '-')}"></div>`).join('')}</div>
+    <div class="next"><button class="hot" id="share" style="font-size:18px;padding:14px 26px">📋 Share result</button></div>
+    <div class="dist bd">${g.picks.slice(-10).map(p => `<div class="row" style="--c:${tc(p)}"><div class="b"><span><span class="muted">${esc(p.prompt.replace(/^Name /, ''))}:</span> ${esc(p.name || (p.raw ? '✕ ' + p.raw : p.to ? 'time’s up' : 'passed'))}</span></div><div class="p"><span class="tg">${p.tier === MISS.name ? 'Miss' : esc(p.tier)}</span> · ${p.pts}</div></div>`).join('')}</div>
+    ${daily ? `<div class="cd">Next pressing in <b class="cdt">${hms(msToReset())}</b></div>` : ''}
+    <div class="next">${daily ? '<button id="inf">🚂 Play Infinite</button>' : '<button class="hot" id="again">Ride again</button>'}<button id="statsB">📊 Stats</button><button id="back">Home</button></div>
+    <div class="board" id="board"><h4 class="muted" style="margin:16px 0 0;letter-spacing:1px;font-size:13px">${daily ? `LEADERBOARD · PRESSING #${pressNo(g.day)}` : 'TODAY’S LEADERBOARD · INFINITE'}</h4><div id="lb"><div class="muted">Loading…</div></div></div>
+    ${canPost ? `<div class="namebox"><input id="nm" placeholder="Your name" maxlength="16" value="${esc(name)}"><button id="post">Post score</button></div>` : ''}
   </div>`;
-  document.getElementById('share').onclick = () => navigator.clipboard?.writeText(shareText(g)).then(() => toast('Copied. Paste it in the group chat.'), () => toast('Could not copy.'));
+  document.getElementById('share').onclick = () => {
+    const t = shareText(g);
+    const done = () => toast('Copied. Paste it in the group chat.');
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(done, () => fallbackCopy(t) ? done() : toast('Could not copy.'));
+    else fallbackCopy(t) ? done() : toast('Could not copy.');
+  };
   document.getElementById('back').onclick = home;
+  document.getElementById('statsB').onclick = showStats;
   document.getElementById('again')?.addEventListener('click', startInfinite);
   document.getElementById('inf')?.addEventListener('click', startInfinite);
   const post = document.getElementById('post');
@@ -562,24 +722,94 @@ async function summary(g) {
     const s = await getSb(); if (!s) { post.disabled = false; return toast('Leaderboard is offline right now.'); }
     const { error } = await s.rpc('dc_post_score', { p_name: nm, p_score: g.score, p_mode: g.mode, p_day: g.day || today() });
     if (error) { post.disabled = false; return toast('Could not post: ' + error.message); }
-    g.posted = true; if (g.mode === 'daily') store.set('daily_' + g.day, g);
+    g.posted = true; if (daily) store.set('daily_' + g.day, g);
     document.querySelector('.namebox')?.remove(); toast('Posted!'); board(g, nm);
   };
   board(g, name);
 }
+const scoreLine = (s, max) => { const r = s / max; return r >= .8 ? 'Certified crate digger. Nobody saw that coming.' : r >= .6 ? 'Deep in the stacks. Respect.' : r >= .4 ? 'Solid set. Some real B-sides in there.' : r >= .2 ? 'Mostly radio hits. Dig deeper tomorrow.' : 'Top 40 all the way. Bold strategy.'; };
+function fallbackCopy(t) { try { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch { return false; } }
 async function board(g, me) {
   const lb = document.getElementById('lb'); if (!lb) return;
   const s = await getSb(); if (!s) { lb.innerHTML = '<div class="muted">Leaderboard is offline right now.</div>'; return; }
   const { data, error } = await s.from('dc_scores').select('name,score').eq('mode', g.mode).eq('day', g.day || today()).order('score', { ascending: false }).limit(10);
+  if (!document.getElementById('lb')) return;
   if (error) { lb.innerHTML = '<div class="muted">Leaderboard is offline right now.</div>'; return; }
-  lb.innerHTML = data.length ? `<ol>${data.map(r => `<li class="${g.posted && r.name === me ? 'me' : ''}">${esc(r.name)} · <b>${r.score}</b></li>`).join('')}</ol>` : '<div class="muted">No scores yet today. Be first.</div>';
+  lb.innerHTML = data.length ? `<ol>${data.map(r => `<li class="${g.posted && r.name === me ? 'me' : ''}">${esc(r.name)} · <b>${r.score}</b></li>`).join('')}</ol>` : '<div class="muted">No scores yet. Be first.</div>';
 }
 
-document.getElementById('mute').onclick = () => { SFX.toggle(); document.getElementById('mute').textContent = SFX.muted ? '🔇' : '🔊'; };
-document.getElementById('mute').textContent = SFX.muted ? '🔇' : '🔊';
+// ---------- stats, help, settings ----------
+function getStats() {
+  const s = store.get('stats', null) || { hist:{}, tiers:{} };
+  if (!s.seeded) { // pick up dailies finished before stats existed
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!/^dc_daily_\d{4}-\d\d-\d\d$/.test(k)) continue;
+      const g = store.get(k.slice(3), null); if (g?.done && !g.archive && s.hist[g.day] == null) { s.hist[g.day] = g.score; for (const p of g.picks) s.tiers[p.tier] = (s.tiers[p.tier] || 0) + 1; } }
+    s.seeded = 1; store.set('stats', s);
+  }
+  return s;
+}
+function recordDaily(g) {
+  const s = getStats(); if (s.hist[g.day] != null) return;
+  s.hist[g.day] = g.score; for (const p of g.picks) s.tiers[p.tier] = (s.tiers[p.tier] || 0) + 1;
+  store.set('stats', s);
+}
+function streaks() {
+  const s = getStats(), days = Object.keys(s.hist).map(dayNum).sort((a, b) => a - b), set = new Set(days);
+  let max = 0, run = 0, prev = null;
+  for (const d of days) { run = prev !== null && d === prev + 1 ? run + 1 : 1; max = Math.max(max, run); prev = d; }
+  const t = dayNum(today()); let cur = 0, d = set.has(t) ? t : t - 1; while (set.has(d)) { cur++; d--; }
+  return { cur, max };
+}
+const modal = document.getElementById('modal'), mbody = document.getElementById('mbody');
+let cdH = null;
+function openModal(html) { mbody.innerHTML = html; modal.hidden = false; }
+function closeModal() { modal.hidden = true; mbody.innerHTML = ''; }
+function showStats() {
+  const s = getStats(), sc = Object.values(s.hist), st = streaks(), all = [...TIERS, MISS], mx = Math.max(1, ...all.map(t => s.tiers[t.name] || 0));
+  openModal(`<h3>Your stats</h3>
+    <div class="statn"><div><b>${sc.length}</b><span>Played</span></div><div><b>${sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : 0}</b><span>Average</span></div><div><b>${sc.length ? Math.max(...sc) : 0}</b><span>Best</span></div><div><b>${st.cur}</b><span>Streak</span></div><div><b>${st.max}</b><span>Max streak</span></div></div>
+    <h4 class="muted" style="margin:0 0 6px;font-size:13px;letter-spacing:1px">TIER BREAKDOWN · DAILY</h4>
+    <div class="dist tdist">${all.slice().reverse().map(t => `<div class="row" style="--c:${t.c}"><div style="font-size:14px;white-space:nowrap">${t.e} ${t === MISS ? 'Missed' : t.name}</div><div class="b"><i style="width:${Math.max(3, (s.tiers[t.name] || 0) / mx * 100)}%"></i><span>${s.tiers[t.name] || 0}</span></div></div>`).join('')}</div>
+    <div class="cd" style="text-align:center">Next pressing in <b class="cdt">${hms(msToReset())}</b></div>
+    <div class="muted" style="text-align:center;font-size:13px;margin-top:6px">Long Haul best: ${store.get('best_inf', 0)} km</div>`);
+}
+function showHelp() {
+  openModal(`<h3>How to play</h3>
+    <ul>
+      <li>Every day there are <b>${DAILY_N} prompts</b>, the same for everyone. A new pressing drops at midnight New York time.</li>
+      <li>Each prompt gets <b>one answer</b>. You get ${PREVIEW} seconds to read it, then <b>${TIME} seconds</b> to type. Whatever is in the box when time runs out still gets checked.</li>
+      <li>Any correct answer scores. The fewer players who said it, the more it is worth. Wrong, passed or timed out is 0.</li>
+      <li>Small typos and common aliases are fine. If two answers are close, we ask which one you meant.</li>
+    </ul>
+    <div class="dist" style="margin-top:10px">${TIERS.slice().reverse().map((t, j, a) => { const i = TIERS.indexOf(t); return `<div class="row" style="--c:${t.c}"><div class="b" style="border-left:4px solid var(--c)"><span><b>${t.e} ${t.name}</b> <span class="muted" style="font-size:13px">${i === 0 ? '10%+ of players' : i === TIERS.length - 1 ? 'under 0.08%' : pct(t.min) + ' to ' + pct(TIERS[i - 1].min)}</span></span></div><div class="p"><b style="color:var(--ink)">${t.pts}</b></div></div>`; }).join('')}</div>
+    <p class="muted" style="font-size:14px"><b style="color:var(--ink)">The Long Haul</b> is endless: every right answer moves the train (1 point = 1 km) and adds a wagon. Wrong, passed or timed out is a strike; 3 strikes ends the run. Stations hand a strike back. Back-to-back B-Sides or rarer stack a multiplier.</p>
+    <p class="muted" style="font-size:14px">The <b style="color:var(--ink)">Archive</b> has every past pressing. Archive runs don’t count toward streaks.</p>
+    <div class="next"><button class="hot" id="mok">Got it</button></div>`);
+  document.getElementById('mok').onclick = closeModal;
+}
+function showSettings() {
+  const row = (id, t, d, on) => `<div class="setrow"><div><b>${t}</b><small>${d}</small></div><button class="tog ${on ? 'on' : ''}" id="${id}" aria-pressed="${on}"></button></div>`;
+  openModal(`<h3>Settings</h3>
+    ${row('mute', 'Sound', 'Scratches, chimes and train noises', !SFX.muted)}
+    ${row('relax', 'Untimed mode', `No ${TIME} second clock. Starts with your next run, and shared results say “untimed”.`, !!store.get('relaxed', false))}
+    <div class="next"><button class="hot" id="mok">Done</button></div>`);
+  document.getElementById('mute').onclick = e => { SFX.toggle(); e.currentTarget.classList.toggle('on', !SFX.muted); };
+  document.getElementById('relax').onclick = e => { const v = !store.get('relaxed', false); store.set('relaxed', v); e.currentTarget.classList.toggle('on', v); };
+  document.getElementById('mok').onclick = closeModal;
+}
+// live countdowns anywhere on screen
+setInterval(() => { const t = hms(msToReset()); document.querySelectorAll('.cdt').forEach(el => el.textContent = t); }, 1000);
+
+document.getElementById('mx').onclick = closeModal;
+modal.onclick = e => { if (e.target === modal) closeModal(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+document.getElementById('help').onclick = showHelp;
+document.getElementById('statsBtn').onclick = showStats;
+document.getElementById('setBtn').onclick = showSettings;
 document.getElementById('home').onclick = e => { e.preventDefault(); home(); };
-window.__dc = { PROMPTS, getP, match, norm, shares, tierOf, dailyPrompts };
+window.__dc = { PROMPTS, getP, match, norm, shares, tierOf, dailyPrompts, TIERS, DAILY_N, TIME, PREVIEW, today, streaks, getStats, get G() { return G; }, startDaily, startInfinite };
 home();
+if (!store.get('seenHelp', false)) { store.set('seenHelp', true); showHelp(); }
 </script>
 </body>
 </html>
