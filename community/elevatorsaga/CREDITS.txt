@@ -1,0 +1,17 @@
+Elevator Saga - the elevator programming game
+Author: Magnus Wolffelt and contributors
+Source: https://github.com/magwo/elevatorsaga (commit e0c55bf8cf59243c32dc371b2cc7b2e3ec1664af)
+License: MIT (see LICENSE.txt)
+
+Bundled third-party code (as shipped in the upstream repo):
+- jQuery 2.1.1 (MIT), lodash 3.6.0 (MIT), Riot 1.0.2 (MIT)
+- CodeMirror (MIT), highlight.js (BSD-3-Clause)
+- Font Awesome 4.1: CSS under MIT, font files under the SIL Open Font License 1.1 (https://fontawesome.com/v4/license/)
+- Oswald font (SIL Open Font License 1.1, The Oswald Project Authors), self-hosted from the
+  @fontsource/oswald npm package; license in fonts/oswald/OFL.txt
+
+Hosted on Harbor Arcade unmodified except for:
+- Removed the Google Analytics snippet from index.html and documentation.html.
+- Replaced the Google Fonts stylesheet link with a locally hosted copy of Oswald (fonts/oswald/).
+- Removed the "Run tests" footer link (the test suite is not hosted) and CodeMirror demo pages.
+- Added a small "Harbor Arcade" back link in the corner of index.html.

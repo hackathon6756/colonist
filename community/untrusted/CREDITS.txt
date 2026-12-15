@@ -1,0 +1,42 @@
+Untrusted -or- the Continuing Adventures of Dr. Eval
+====================================================
+Authors:  Alex Nisnevich and Greg Shuflin (with Dmitry Mazin, Jordan Arnesen,
+          Natasha Hull-Richter and the playtesters listed in README.md)
+Source:   https://github.com/AlexNisnevich/untrusted (commit ab4a8ed28058a3f4b53cc48972b756ef9c97e862)
+License:  Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported (CC BY-NC-SA 3.0),
+          https://creativecommons.org/licenses/by-nc-sa/3.0/ - see the "License" section of
+          README.md in this folder (upstream has no separate LICENSE file). This site is free and
+          non-commercial. This modified copy is shared under the same CC BY-NC-SA 3.0 license.
+Full source code: https://github.com/AlexNisnevich/untrusted (the level files and scripts/ sources
+          are also included in this folder, since the game lets you browse them).
+
+Bundled libraries:
+  rot.js (BSD, lib/rotjs-library/license.txt), CodeMirror 3.1 (MIT, lib/codemirror-3.1/LICENSE),
+  jQuery 1.10.1 (MIT), jPlayer 2.3.0 (MIT), es5-shim (MIT), shortcut.js (BSD).
+Fonts (replacing Google Fonts):
+  Share Tech Mono - Carrois Type Design, SIL OFL 1.1 (styles/fonts/ShareTechMono-OFL.txt)
+  Noto Sans Mono (used for "droid sans mono") - The Noto Project Authors, SIL OFL 1.1
+  (styles/fonts/NotoSansMono-OFL.txt). Both from the @fontsource npm packages.
+
+Music bundled in this copy (the full soundtrack is about 214 MB, so only these tracks are included):
+  "Dmitry's Thing #2" (gurh.mp3) - Dmitry Mazin, written for Untrusted (CC BY-NC-SA 3.0 with the game)
+  "Dynamic Punctuality" (DmitryMazin-GameScratch.mp3) - Dmitry Mazin, written for Untrusted
+  "coming soon" - Fex, public domain
+  "Y" - Tortue Super Sonic, CC BY-NC-SA
+  "Searching" - Eric Skiff, CC BY
+Levels whose original track is not bundled play one of these five instead. Tracks marked
+"used with permission" upstream were not copied.
+
+Changes from upstream (hosted unmodified except for these):
+- Built with the release launcher (the Makefile's file list and parse_target.sh), without the
+  YUI minify step, into scripts/build/untrusted.js.
+- index.html: Google Fonts replaced with local OFL fonts (styles/fonts/fonts.css); jQuery now loads
+  from lib/ instead of ajax.googleapis.com; removed the Google Analytics gtag.js snippet, the
+  "Fork me on GitHub" ribbon image, the PayPal donate form, the commercial-licensing note and the
+  Wordbots link; added a small "Harbor Arcade" back link (top-left).
+- scripts/codeEditor.js: createGist() is now a no-op. Upstream posted every solved level to
+  api.github.com/gists.
+- scripts/sound.js: removed the unused CloudFront music source; added the bundled-track fallback
+  described above.
+- Left out music/ except the five tracks above, all .wav music, .bfxrsound project files, the
+  rot.js docs and tests, the unused CodeMirror modes and themes, mods/, solutions/ and build tools.

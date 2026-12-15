@@ -1,0 +1,5 @@
+/* Self-hosted copies of the Google Fonts used by Coil (from @fontsource on npm). */
+@font-face { font-family: 'Molengo'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('molengo-latin-400-normal.woff2') format('woff2'), url('molengo-latin-400-normal.woff') format('woff'); }
+@font-face { font-family: 'Ubuntu'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('ubuntu-latin-400-normal.woff2') format('woff2'), url('ubuntu-latin-400-normal.woff') format('woff'); }

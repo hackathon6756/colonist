@@ -1,0 +1,39 @@
+Particle Clicker
+================
+Authors:  Igor Babuschkin, Kevin Dungs, Tadej Novak, Gabor Biro (with Jiannan Zhang);
+          made at CERN Webfest 2014
+Source:   https://github.com/particle-clicker/particle-clicker (commit d6762d54eced10cca613262072fe5b44d157aa38)
+License:  MIT License (code, icons and text) - see LICENSE in this folder.
+          Copyright (c) 2014-2016 Igor Babuschkin, Kevin Dungs, Tadej Novak, Gabor Biro
+
+Bundled third-party files:
+- js/external/: jquery.cookie 1.4.1, retina.js, fastclick.js (shipped upstream; MIT)
+- css/bootstrap.min.css and fonts/glyphicons-* (shipped upstream; Bootstrap 3, MIT)
+- vendor/jquery-2.1.1.min.js - jQuery 2.1.1, MIT (vendor/LICENSE-jquery.txt), from the jquery npm package
+- vendor/angular-1.3.0.min.js - AngularJS 1.3.0 by Google, MIT (license in the file header),
+  from the angular npm package. Upstream loaded 1.3.0-beta.17 from a CDN; that beta is not
+  published on npm, so the 1.3.0 release is used instead.
+- vendor/bootstrap-3.3.1.min.js - Bootstrap 3.3.1 JS, MIT (vendor/LICENSE-bootstrap.txt), from the bootstrap npm package
+- vendor/font-awesome/ - Font Awesome 4.2.0 by Dave Gandy; font SIL OFL 1.1, CSS MIT
+  (vendor/font-awesome/LICENSE.txt), from the font-awesome npm package
+
+Changes from upstream (removing external trackers/CDNs/social widgets):
+- index.html: jQuery, AngularJS, Bootstrap JS and Font Awesome now load from vendor/
+  instead of ajax.googleapis.com and maxcdn.bootstrapcdn.com.
+- index.html: removed the Google Analytics loader snippet; js/analytics.js is replaced
+  with a stub that keeps the same functions but never sends anything.
+- index.html: removed the "Social" menu (Facebook, Twitter, Google+ share links) and
+  the Open Graph meta tags. The GitHub link and the About box are kept.
+- js/ui.js: removed the old 2014 "Join the CERN 60 computing challenge" promo banner.
+- html/*.html: removed the in-game info pictures (assets/info/*.png; several are plots
+  reproduced from the original journal publications, whose license is unclear) and an
+  image hotlinked from quantumdiaries.org in html/H.html, with its source line. The
+  sentence that pointed to that picture now reads "has a very special form, often
+  drawn as a "Mexican hat" shape." The reading links to the papers and articles remain.
+- index.html: added a small "Harbor Arcade" back link in the bottom-left corner.
+- Did not copy README.md, bootstrap-config.json, assets/info/, assets/mobile/original.png
+  or the unused js/external/canvas2svg.js.
+
+How to play: click the detector to collect data, spend data on research to discover
+particles (and earn reputation and funding), then hire workers and buy upgrades.
+Press the info buttons to read about each discovery. Progress saves in your browser.

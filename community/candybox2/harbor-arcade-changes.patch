@@ -1,0 +1,39 @@
+diff --git a/code/main/Cfg.ts b/code/main/Cfg.ts
+index eeb5523..458295c 100644
+--- a/code/main/Cfg.ts
++++ b/code/main/Cfg.ts
+@@ -124,7 +124,7 @@ class Cfg extends Place{
+         // Add the TranslaCAT ascii art
+         else if(Saving.loadString("gameLanguage") == "br"){
+             this.renderArea.drawArray(Database.getAscii("general/translaCAT"), x + 70, y - 1);
+-            this.renderArea.addHtmlLink(x + 76, y + 7, "http://www.translacat.com/", "TranslaCAT");
++            this.renderArea.drawString("TranslaCAT", x + 76, y + 7);
+         }
+     }
+     
+diff --git a/code/main/Save.ts b/code/main/Save.ts
+index b0486a2..6cfcd7f 100644
+--- a/code/main/Save.ts
++++ b/code/main/Save.ts
+@@ -157,7 +157,7 @@ class Save extends Place{
+             
+             // The links
+             for(var i = 1; i <= 5; i++){
+-                link = "http://candybox2.github.io/?slot=" + i.toString();
++                link = "?slot=" + i.toString();
+                 this.renderArea.addHtmlLink(x+2, y+yAdd+3+i, link, link);
+                 this.renderArea.drawString("(slot " + i.toString() + ")", x + link.length + 4, y+yAdd+3+i);
+             }
+diff --git a/code/main/TheArena.ts b/code/main/TheArena.ts
+index fac17c9..90cf630 100644
+--- a/code/main/TheArena.ts
++++ b/code/main/TheArena.ts
+@@ -60,7 +60,7 @@ class TheArena extends Place{
+         
+         // Hardmode
+         this.renderArea.drawString("If you want more challenge, you can also play hardmode here : ", 1, 17);
+-        this.renderArea.addHtmlLink(63, 17, "http://candybox2.github.io/?gamemode=hard", "http://candybox2.github.io/?gamemode=hard");
++        this.renderArea.addHtmlLink(63, 17, "?gamemode=hard", "?gamemode=hard");
+         
+         // Create your quest!
+         this.renderArea.drawString("If you're a programmer and you want to create a quest,                     and                 !", 1, 15);

@@ -1,0 +1,21 @@
+Astray
+======
+Author:   Rye Terrell (wwwtyro)
+Source:   https://github.com/wwwtyro/Astray (commit d3c4f61f2cbbe35752fbfa205f85a41d7f9fe0f0)
+License:  Public domain (The Unlicense) for the game code and the bundled
+          textures (ball.png, brick.png, concrete.png) - see License.md.
+
+Bundled third-party libraries (as shipped in the upstream repo):
+- Three.js r49 by mrdoob and contributors - MIT License
+- Box2DWeb (port of Box2DFlash) - zlib License
+- jQuery 1.7.2 - MIT License (jquery.org/license)
+- KeyboardJS by Robert William Hurst - BSD License
+
+Hosted unmodified except for:
+- Texture paths changed from site-root ("/ball.png") to relative ("ball.png")
+  so the game works from a subfolder.
+- Added a doctype, charset, title and viewport meta tag.
+- Added a small "Harbor Arcade" back link in the top-right corner.
+- Did not copy README.md.
+
+Controls: arrow keys (or h/j/k/l) roll the ball; hold I for instructions.

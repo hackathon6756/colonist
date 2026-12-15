@@ -1,0 +1,35 @@
+Swap
+====
+Authors:  Noah Moroze (@nmoroze) and Michael Yang (@themichaelyang)
+          Made for the 2013 GitHub Game Jam.
+Source:   https://github.com/nmoroze/swap (commit a3cfb7d2d59d37dd3778d5de685a206cca4f1206)
+License:  Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+          - see LICENSE in this folder, or https://creativecommons.org/licenses/by-sa/4.0/
+          The small changes listed below are shared under the same CC BY-SA 4.0 license.
+
+Music:    "2nd Ballad" by DeceasedSuperiorTechnician (DST), from http://www.nosoapradio.us/
+          (music.mp3). DST's nosoapradio.us music is released under
+          Creative Commons Attribution 3.0 (CC BY 3.0); the author asks that sites
+          using it link to http://www.nosoapradio.us/.
+
+Bundled third-party libraries:
+- Keypress 1.0.8 by David Mauro - Apache License 2.0 (js/keypress-1.0.8.min.js,
+  shipped in the upstream repo).
+- Font Awesome 4.0.3 by Dave Gandy - font files SIL OFL 1.1, CSS MIT License
+  (vendor/font-awesome/, copied unmodified from the font-awesome@4.0.3 npm package;
+  see vendor/font-awesome/LICENSE.txt).
+- Open Sans (The Open Sans Project Authors) - SIL OFL 1.1
+  (vendor/open-sans/, from the @fontsource/open-sans npm package).
+
+Changes from upstream (removing external trackers/CDNs):
+- Removed the AddThis share widget script (s7.addthis.com) and its setup code.
+- Removed the "Fork me on GitHub" ribbon image (loaded from s3.amazonaws.com).
+- Replaced the Font Awesome CDN stylesheet (netdna.bootstrapcdn.com) and the
+  Google Fonts Open Sans stylesheet with local copies in vendor/.
+- Pointed the favicon at the local favicon.ico instead of nmoroze.github.io.
+- Added a charset meta tag.
+- Added a small "Harbor Arcade" back link in the top-left corner.
+- Did not copy README.md, thumbnail.png or .gitignore.
+
+Controls: arrow keys / WASD / hjkl move; Space switches character (and closes
+dialogs). Reset and Skip buttons are under the board; the speaker icon toggles music.

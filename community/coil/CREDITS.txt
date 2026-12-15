@@ -1,0 +1,25 @@
+Coil
+====
+Author:   Hakim El Hattab (http://hakim.se)
+Source:   https://github.com/leereilly/Coil (commit ea6fd3afae10a6d8a53b07e82be4211619206ede),
+          a copy of Hakim El Hattab's original Coil.
+License:  MIT (code and images) - see LICENSE in this folder.
+
+Bundled third-party files:
+- jQuery 1.6.2 - MIT License (shipped in the upstream repo, js/libs/).
+- Molengo font by Denis Moyogo Jacquerye - SIL Open Font License 1.1
+  (fonts/LICENSE-Molengo-OFL.txt). Copied from the @fontsource/molengo npm package.
+- Ubuntu font by Dalton Maag / Canonical - Ubuntu Font Licence 1.0
+  (fonts/LICENSE-Ubuntu-Font-Licence.txt). Copied from the @fontsource/ubuntu npm package.
+
+Hosted unmodified except for removing external trackers/CDNs:
+- Replaced the two Google Fonts stylesheet links (Molengo, Ubuntu) with
+  self-hosted copies in fonts/ (fonts/fonts.css).
+- Removed the "Share" section (Facebook like iframe, Twitter widget script,
+  Flattr button) and the Flattr loader script.
+- Removed the Twitter profile link from the credits line (the author's
+  website link is kept).
+- Added a small "Harbor Arcade" back link in the bottom-left corner.
+- Did not copy README.md or .gitignore.
+
+Controls: move the mouse (or drag a finger) to draw your trail around the orbs.

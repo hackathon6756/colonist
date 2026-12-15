@@ -1,0 +1,20 @@
+/* Local replacements for the Google Fonts that upstream Untrusted loaded from fonts.googleapis.com.
+   Share Tech Mono: SIL OFL 1.1 (ShareTechMono-OFL.txt), from @fontsource/share-tech-mono.
+   "droid sans mono" is served with Noto Sans Mono (Droid Sans Mono's successor), SIL OFL 1.1
+   (NotoSansMono-OFL.txt), from @fontsource/noto-sans-mono. Other characters fall back to system monospace. */
+@font-face {
+	font-family: 'Share Tech Mono';
+	src: url('share-tech-mono-latin-400-normal.woff2') format('woff2'),
+	     url('share-tech-mono-latin-400-normal.woff') format('woff');
+	font-weight: normal; font-style: normal;
+}
+@font-face {
+	font-family: 'droid sans mono';
+	src: url('noto-sans-mono-latin-400-normal.woff2') format('woff2');
+	font-weight: normal; font-style: normal;
+}
+@font-face {
+	font-family: 'droid sans mono';
+	src: url('noto-sans-mono-latin-700-normal.woff2') format('woff2');
+	font-weight: bold; font-style: normal;
+}

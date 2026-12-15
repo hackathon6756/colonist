@@ -1,0 +1,24 @@
+A Dark Room
+===========
+Author:   Michael Townsend (Doublespeak Games) and contributors
+Source:   https://github.com/doublespeakgames/adarkroom (commit 1fada4620b6c66bd07bf15a3f1eb8223df8bc1d7)
+License:  Mozilla Public License 2.0 for the whole repository, including code, audio,
+          images and translations - see LICENSE.md in this folder.
+          Bundled libraries: jQuery 1.10.1 (MIT), jQuery Color (MIT),
+          jquery.event.move / jquery.event.swipe (MIT).
+Full source code: https://github.com/doublespeakgames/adarkroom
+          (the files in this folder are the complete source of the hosted copy,
+          including the changes listed below).
+
+Hosted unmodified except for removing external trackers/CDNs and outbound promo links:
+- index.html: removed the Google Analytics gtag.js snippet (G-606P6J79WH); jQuery now
+  loads from the bundled lib/jquery.min.js instead of ajax.googleapis.com; removed the
+  doublespeakgames.com logo link; added a small "Harbor Arcade" back link (bottom-left).
+- script/engine.js: removed the "get the app." and "share." menu buttons
+  (App Store / Google Play / social share links).
+- script/space.js: removed the "get the app" iOS/Android links from the ending screen.
+- script/events/marketing.js: emptied the cross-promotion event (link to another
+  doublespeakgames.com game).
+- mobileWarning.html: replaced the App Store / Google Play badges (loaded from i.imgur.com)
+  with a link back to Harbor Arcade.
+- Left out script/dropbox.js (disabled upstream), docs and dev tooling.

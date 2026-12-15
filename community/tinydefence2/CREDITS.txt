@@ -1,0 +1,28 @@
+TinyDefence 2
+=============
+Author:   Nick Müller (Milchreis, https://github.com/Milchreis)
+Source:   https://github.com/Milchreis/tinydefence2 (commit 9bcdf06a58bc0143fd4c0766a5a00759893a0115)
+License:  GNU General Public License v3.0 - see LICENSE in this folder. The
+          license covers the whole repository: the game code, maps, bitmap
+          fonts and the author's own pixel-art sprites.
+Full source code: https://github.com/Milchreis/tinydefence2. Everything in that
+          repository is also in this folder: plain, unbuilt JavaScript, the
+          Tiled map sources (assets/maps/*/map.tmx) and the GIMP sprite sources
+          (assets/images/*.xcf). Our changes, listed below, are under GPL-3.0 too.
+
+Bundled third-party library (shipped in the upstream repo):
+- Phaser CE 2.10.1 (libs/phaser.min.js), which includes Pixi.js and p2.js -
+  MIT License, Copyright (c) Richard Davey, Photon Storm Ltd.
+  See libs/LICENSE-phaser-ce.txt (copied from the phaser-ce@2.10.1 npm
+  package, whose build/phaser.min.js is byte-identical to the file here).
+
+Hosted unmodified except for:
+- index.html: added a small "Harbor Arcade" back link in the top-right corner,
+  a lang="en" attribute and a missing space in one script tag.
+- Added libs/LICENSE-phaser-ce.txt, this CREDITS.txt and thumb.png.
+There were no trackers, ads, CDNs or external fonts to remove. (The README's
+logo and screenshot links point to GitHub but are not loaded by the game.)
+
+Controls: mouse or touch. Pick a map, then click an empty sand/dirt tile to
+open the build menu and click the tower to build it (costs $50). Click a tower
+to upgrade or sell it. Enemies walk the path; do not let them reach the end.

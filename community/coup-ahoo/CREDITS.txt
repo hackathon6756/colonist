@@ -1,0 +1,13 @@
+Coup Ahoo
+=========
+Author:   Antti Haavikko (portions from js13k-webpack-typescript-starter by Matt McKenna)
+Source:   https://github.com/js13kGames/coup-ahoo (commit 4c8f89eef1a70bec506516483e357fc752ecbeaa)
+License:  MIT - see LICENSE in this folder. All graphics are drawn in code; music and
+          sound effects are generated in code (SoundBox player, ZzFX, both MIT).
+Origin:   js13kGames 2024 entry.
+
+Built from source with `npm install && npm run build` (webpack). Hosted unmodified except for:
+- src/engine/audio.ts: added `.catch(() => {})` to the music `audio.play()` call so the
+  browser's autoplay block before the first click does not raise an unhandled error.
+- Added a small "Harbor Arcade" back link in the bottom-left corner.
+- Only the built index.html (all code inlined) is hosted.

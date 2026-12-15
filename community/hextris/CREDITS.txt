@@ -1,0 +1,43 @@
+Hextris
+=======
+Authors:  Logan Engstrom, Garrett Finucane, Noah Moroze, Michael Yang
+Source:   https://github.com/Hextris/hextris (commit 3f4847dc8fd7dab3d1c87e6324b9159d92fbd396)
+License:  GNU General Public License v3.0 (code and images) - see LICENSE.md in this folder.
+          Copyright (C) 2018 Logan Engstrom.
+Full source code: https://github.com/Hextris/hextris (the complete upstream source).
+          Every file served here is also its own readable source (plain, unbuilt
+          HTML/CSS/JS); our changes are listed below and are under GPL-3.0 too.
+
+Bundled third-party files (all shipped in the upstream repo):
+- jQuery 1.9.1 - MIT License
+- Hammer.JS 1.1.2 - MIT License
+- JavaScript Cookie 2.0.0-pre - MIT License
+- JSONfn - MIT License
+- Keypress 1.0.8 by David Mauro - Apache License 2.0
+- SweetAlert - MIT License
+- Font Awesome 4.1.0 (style/fa/) - fonts SIL OFL 1.1, CSS MIT License
+- Exo 2 font (style/fonts/Exo2-*.otf) by The Exo 2 Project Authors - SIL OFL 1.1
+  (style/fonts/LICENSE-Exo2-OFL.txt, copied from the @fontsource/exo-2 npm package)
+
+Changes from upstream (removing external trackers/CDNs/ads):
+- Removed the Google AdSense script (pagead2.googlesyndication.com).
+- Removed both Google Analytics snippets (index.html and js/initialization.js).
+- Removed the remote ad loader in js/main.js (http://hextris.io/a.js) and the
+  score report request to a remote IP address on game over.
+- Removed the Google Fonts "Exo 2" stylesheet link; the game already uses the
+  local Exo 2 font files in style/fonts/.
+- Removed the social share buttons (Twitter "share my score", Facebook, Twitter,
+  VK), the rrssb share library and stylesheet, and the App Store / Google Play
+  badges on the game-over screen; centered the remaining restart button.
+- Removed the App Store / Google Play / "buy ad-free" links from the help text
+  and the pause screen; the help text now credits all four authors and links
+  to the source code.
+- Removed Open Graph / Twitter card / iTunes app meta tags; added a charset tag.
+- Added a small "Harbor Arcade" back link in the bottom-left corner.
+- Did not copy CNAME, a.js, README.md, .github/, the unused fonts (Lovelo,
+  Quattrocento Sans, Roboto), the share/store badge images or the
+  Open Graph images.
+
+Controls: Enter or click Play to start; Left/Right arrows (or A/D) rotate the
+hexagon; Down arrow speeds up falling blocks; P pauses. On touch screens, tap
+the left or right side of the screen.

@@ -1,0 +1,26 @@
+HexGL
+=====
+Author:   Thibaut Despoulain (BKcore), with contributors townxelliot and mahesh.kk
+          Ship base model: Charnel. Track texture: Nobiax.
+Source:   https://github.com/BKcore/HexGL (commit 6addc95a2fce3bf05f4d751823cc054c61a16d68)
+License:  Code and resources: MIT (see LICENSE), "unless specified in the file".
+          Files under bkcore/hexgl/ carry a header licensing them under Creative Commons
+          Attribution-NonCommercial 3.0 Unported (CC BY-NC 3.0); this site is free and
+          non-commercial.
+          Audio: see audio/LICENSE (CC BY 3.0 and public domain; boost.ogg by
+          IFartInUrGeneralDirection, wind.ogg by kangaroovindaloo, destroyed.ogg by beman87,
+          crash.ogg by qubodup, bg.ogg by mu6k; edits by Licson).
+          Libraries: three.js (MIT), dat.GUI (Apache-2.0), stats.js (MIT), leap.js (Apache-2.0).
+Font:     Bebas Neue by Dharma Type / The Bebas Neue Project Authors, SIL OFL 1.1
+          (css/BebasNeue-OFL.txt), from the @fontsource/bebas-neue npm package.
+
+Hosted unmodified except for:
+- Removed the Google Analytics (ga.js) snippet and the Open Graph / Facebook meta tags.
+- Favicon now points at the local favicon.png instead of hexgl.bkcore.com.
+- Replaced the 2012 Font Squirrel Bebas Neue webfont kit with the OFL-licensed
+  Bebas Neue (same family name in css/fonts.css).
+- launch.js: the "WebGL is not supported" button shows a message instead of
+  redirecting to get.webgl.org.
+- Added a small "Harbor Arcade" back link in the top-left corner.
+- Left out package.zip, cache.appcache, manifest files, icons and the libs/Editor
+  tooling, which the game does not need to run.

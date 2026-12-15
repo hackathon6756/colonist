@@ -1,0 +1,10 @@
+Radius Raid - js13kGames 2013 entry
+Author: Jack Rugile
+Source: https://github.com/jackrugile/radius-raid-js13k (commit 361ab5166570cfc8a29a4fc15c9afba566117b66)
+License: MIT (see LICENSE.md). All graphics are drawn in code.
+Sound effects are synthesized with jsfxr by Markus Neubrand (https://github.com/mneubrand/jsfxr),
+Apache License 2.0 (see LICENSE-jsfxr.txt).
+
+Hosted on Harbor Arcade unmodified except for:
+- Added a charset meta tag and a small "Harbor Arcade" back link to index.html.
+- Changed the in-game "JS13KGAMES" button link from http:// to https://.

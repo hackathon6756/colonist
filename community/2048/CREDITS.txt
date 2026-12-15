@@ -1,0 +1,12 @@
+2048
+====
+Author:   Gabriele Cirulli
+Source:   https://github.com/gabrielecirulli/2048 (commit 478b6ec346e3787f589e4af751378d06ded4cbbc)
+License:  MIT (code and assets) - see LICENSE.txt in this folder.
+Font:     Clear Sans by Intel, Apache License 2.0 (bundled locally in style/fonts/).
+
+Hosted unmodified except for:
+- Removed the "official version" note and the outbound footer links
+  (author site, 1024, Threes); the credit text is kept as plain text.
+- Added a small "Harbor Arcade" back link in the top-left corner.
+- Did not copy build files (Rakefile, .scss sources, CONTRIBUTING.md).

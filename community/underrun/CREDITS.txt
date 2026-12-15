@@ -1,0 +1,12 @@
+Underrun - js13kGames 2018 entry
+Author: Dominic Szablewski (phoboslab)
+Music: Andreas Loesch (no-fate.net)
+Source: https://github.com/phoboslab/underrun (commit f933e29152d7fc1ca61d4b3eaa8b29551d7d7a62)
+License: MIT (see LICENSE.md). Includes a modified Sonant-X synthesizer
+(Copyright (c) 2014 Nicolas Vanhoren, 2011 Marcus Geelnard, 2008-2009 Jake Taylor),
+zlib license; the full notice is at the top of source/sonantx-reduced.js.
+
+Hosted on Harbor Arcade unmodified except for:
+- index.html is upstream's index-debug.html (runs the unminified source/*.js directly),
+  with <html lang> added and a small "Harbor Arcade" back link in the corner.
+- Build tooling (build.sh, shrinkit.js, html-template.html) is not included.

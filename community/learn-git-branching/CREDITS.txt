@@ -1,0 +1,46 @@
+Learn Git Branching
+===================
+Author:   Peter Cottle and contributors
+Source:   https://github.com/pcottle/learnGitBranching (commit a8ff3b665b6568a337c5828931776e7caad7560f)
+License:  MIT License - see LICENSE.md in this folder. Copyright (c) 2012-2025 Peter Cottle.
+Full source code: https://github.com/pcottle/learnGitBranching (the files here are the
+          minified production build made with `yarn install && yarn build`; all 501
+          upstream Jasmine specs passed during the build).
+
+Bundled third-party code (inside assets/vendor-*.js and assets/index-*.css):
+- React and React DOM 17.0.2 - MIT
+- jQuery 3.7.1 and jQuery UI 1.13.2 - MIT
+- Raphael 2.3.0 - MIT
+- marked 18.4.1 - MIT
+- Underscore 1.13.8 - MIT
+- Flux 4.0.4 by Facebook, Inc. - BSD-3-Clause
+- Font Awesome Free 6.6.0 by Fonticons, Inc. (fa-*.woff2/ttf) - icons CC BY 4.0,
+  fonts SIL OFL 1.1, code MIT (https://fontawesome.com/license/free)
+- Font Awesome (older version, fontawesome-webfont.*) by Dave Gandy - CC BY 3.0.
+  Font Awesome - http://fortawesome.github.com/Font-Awesome
+
+Changes from upstream (removing external trackers/ads/social widgets):
+- index.html: removed the Google tag (gtag.js from googletagmanager.com). The app's
+  own log calls fall back to a built-in no-op gtag function, so nothing is sent.
+- index.html: removed the promo card and its script that advertised the author's
+  other projects (biteread.ai and waitingfor.ai, with utm tracking links), and did
+  not copy its images (assets/biteRead.png, assets/waitingFor.png).
+- index.html: removed the Open Graph meta tags.
+- src/js/util/sharing.js (before building): buildShareSectionHTML() returns an empty
+  string, so the "share your progress" Twitter/X, LinkedIn and Facebook buttons no
+  longer appear after levels or on the certificate.
+- src/js/react_views/MainHelperBarView.jsx (before building): removed the Threads
+  social profile link from the bottom-right helper bar.
+- index.html: added a small "Harbor Arcade" back link near the bottom-right corner.
+- Did not copy generatedDocs/ or the unhashed duplicates that scripts/postbuild.js
+  copies from assets/ (font/, webfonts/, favicon.ico, learnGitBranching.png); the app
+  uses the hashed copies in assets/.
+- Kept: the GitHub "view source" corner link, and the optional "import level from
+  gist" feature, which only contacts api.github.com if you open a URL with a
+  gist_level_id parameter.
+
+How to play: pick a level, read the short lesson, then type real git commands
+(git commit, git branch, git checkout, git merge, git rebase, ...) in the terminal
+to make your commit tree match the goal. Type "levels" to choose a level, "show
+goal" to see the target, "hint" for a hint, "reset" to start over and "sandbox"
+to experiment freely. Progress is saved in your browser.

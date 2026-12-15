@@ -1,0 +1,30 @@
+Trimps
+======
+Author:   Greensatellite (Trimps)
+Source:   https://github.com/Trimps/Trimps.github.io (commit b9edb1dfee270ebf81bef8d934dc71276bf8d963)
+License:  GNU GPL v2 - see license.txt in this folder.
+Full source code (GPL): https://github.com/Trimps/Trimps.github.io
+          The modified files are hosted here in readable, unminified form.
+
+Bundled third-party pieces (all from the upstream repo):
+- Bootstrap 3.3.4 CSS and Glyphicons Halflings font (MIT, Twitter Inc.)
+- lz-string 1.5 (WTFPL, Pieroxy); decimal.js 7.2.4 (MIT, Michael Mclaughlin)
+- "icomoon" icon font, a mix of icon packs. Kept here: Entypo+ by Daniel Bruce
+  (CC BY-SA 4.0), IcoMoon Free by Keyamoon (GPL / CC BY 4.0), and Font Awesome 4
+  by Dave Gandy (SIL OFL 1.1).
+
+Changes made for Harbor Arcade:
+- Icon font: removed a 350-glyph third-party pack (codepoints U+E96C-U+EAC9) whose license
+  could not be verified. The 35 icons the game used from it now point to similar glyphs
+  in the packs above (fonts/icomoon/style.css). The font was rebuilt as .woff/.ttf from
+  the trimmed SVG font (kept as fonts/icomoon/fonts/icomoon.svg, the source form) with
+  svg2ttf/ttf2woff. The .eot variant was dropped.
+- Removed PlayFab online saving. The SDK is not loaded, the setting is locked, enablePlayFab()
+  returns false, and the welcome popup no longer offers to enable it. Saves stay in localStorage.
+- "Trimps Info" popup: replaced the Reddit, Discord, Kongregate and wiki links and the PayPal
+  donate form/images with a plain credit line. Error popup: removed the subreddit link.
+- updates.html (patch notes): removed the Steam/Reddit/Discord logo link table and changed
+  external links to plain text. The "What's New" link now opens the local updates.html.
+- Not copied: Kongregate shell/indexKong.html, Playfab/, imgs/ (social/Steam logos, Kongregate
+  kred icon), ScreenReader.html, styleBak.css.
+- Added a small "Harbor Arcade" back link at the top center.

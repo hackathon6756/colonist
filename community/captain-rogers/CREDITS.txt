@@ -1,0 +1,35 @@
+Captain Rogers: Asteroid Belt of Sirius
+=======================================
+Author:   Andrzej Mazur, Enclave Games (https://enclavegames.com)
+Graphics: Blackmoon Design (http://blackmoondev.com)
+Source:   https://github.com/EnclaveGames/Captain-Rogers (commit 5b4336d66828e5688b3bffbc4c4aa8af04598583)
+License:  Creative Commons Attribution-NonCommercial 4.0 International
+          (CC BY-NC 4.0) for the whole game: code, graphics, music and sounds.
+          See LICENSE.txt (full legal code) and README.md in this folder.
+          https://creativecommons.org/licenses/by-nc/4.0/
+          Original work by Andrzej Mazur; hosted here for free, non-commercial
+          play only.
+
+Bundled third-party code (shipped in the upstream repo):
+- ImpactJS game engine 1.23 by Dominic Szablewski, compiled into game.min.js.
+  Impact was later released under the MIT License - see LICENSE-impactjs.txt
+  (copied from https://github.com/phoboslab/Impact).
+- l10n.js by Fabien Cazenave, Mozilla - MIT License (notice inside the file).
+
+Changes from upstream (these are modifications of the licensed material):
+- index.html: removed the Web Monetization payment-pointer meta tag, fixed the
+  viewport meta syntax, added lang="en", and added a small "Harbor Arcade"
+  back link in the bottom-left corner.
+- game.min.js: removed the Facebook page button from the main menu, moved the
+  sound on/off button into its top-right spot, and made the Enclave Games and
+  Blackmoon Design credit buttons open their websites in a new tab instead of
+  navigating this page away.
+- Did not copy files that are not needed to play: CNAME, offline.appcache,
+  manifest.webapp, icons/, index-dev.html, lib/ (readable game source; see
+  the upstream repo), res/ (design sources) and screens/.
+There were no analytics, ads, CDNs or external fonts to remove.
+
+Controls: click/tap or hold the mouse button (or Up arrow) to fly up, release
+to fall. Enter/Space or the Start button starts; click Continue through the
+story. Collect stars and shields, avoid asteroids and mines, grab a bomb to
+clear the screen.

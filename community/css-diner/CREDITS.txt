@@ -1,0 +1,38 @@
+CSS Diner
+=========
+Author:   Luke Pacholski (flukeout)
+Source:   https://github.com/flukeout/css-diner (develop branch, commit 566aaa01314caddc7a9034d793250cf2b8f12a4e)
+License:  Mozilla Public License 2.0 - see LICENSE in this folder.
+Full source code: https://github.com/flukeout/css-diner (the complete upstream source).
+          Every file served here is also its own readable source form; our changes
+          to MPL-covered files are listed below and remain under MPL-2.0.
+
+Bundled third-party files:
+- jQuery 1.11.0 (js/jquery.js, shipped upstream) - MIT License
+- malihu custom scrollbar 3.1.5 (js/jquery.mCustomScrollbar.min.js and css, shipped upstream) - MIT License
+- jQuery Mousewheel 3.1.13 (js/jquery.mousewheel.js) - MIT License, see
+  js/LICENSE-jquery-mousewheel.txt. Copied from the jquery-mousewheel npm package
+  because the scrollbar plugin otherwise loads it from cdnjs.cloudflare.com.
+- Exo 2 font by The Exo 2 Project Authors - SIL Open Font License 1.1
+  (fonts/LICENSE-Exo2-OFL.txt), from the @fontsource/exo-2 npm package.
+- Satisfy font by Font Diner, Inc. - Apache License 2.0 (fonts/LICENSE-Satisfy-Apache-2.0.txt),
+  from the @fontsource/satisfy npm package.
+
+Changes from upstream (removing external trackers/CDNs/social widgets):
+- index.html: removed the Google Analytics snippet (google-analytics.com).
+- index.html: replaced the two Google Fonts stylesheets (Exo 2, Satisfy) with
+  css/fonts.css, which loads local copies of the same fonts from fonts/.
+- index.html: added js/jquery.mousewheel.js before the scrollbar plugin so the
+  plugin does not fetch it from cdnjs.cloudflare.com.
+- index.html: removed the Twitter/Facebook/email "Share" menu and the Open Graph
+  meta tags; added a charset tag.
+- js/restaurant.js: removed the share-menu click handler and turned sendEvent()
+  (Google Analytics event tracking) into a no-op.
+- index.html: added a small "Harbor Arcade" back link in the bottom-right corner.
+- Kept the footer credit links ("Made by @flukeout" and the GitHub issues link).
+- Did not copy README.md, NOTES.md or the share images (images/share.png,
+  fb-share.jpg, icon-twitter/facebook/email.svg), which are not needed to play.
+
+How to play: type a CSS selector into the editor and press Enter to select the
+right items on the table. Hover items to see their HTML. Type a number to jump
+to that level. Progress is saved in your browser.

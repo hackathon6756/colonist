@@ -1,0 +1,29 @@
+Candy Box 2
+===========
+Author:   aniwey (David L.)
+Source:   https://github.com/candybox2/candybox2.github.io (commit 35301d438aa2c1e58e8cb3ea215b0af323bddf9b)
+License:  Code: GNU GPL v3 or later. See candybox2_sourceCodeLicense.txt and COPYING-GPL-3.0.txt.
+          ASCII art: Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0); see ascii_art.html.
+          jQuery 1.9.1: MIT (jQuery Foundation).
+Full source code (GPL): https://github.com/candybox2/candybox2.github.io
+          Corresponding source for this build = that commit plus harbor-arcade-changes.patch
+          (in this folder). candybox2_uncompressed.js is the readable compiled JavaScript.
+
+ASCII art by aniwey, Tobias Nordqvist, dixsept, Dani "Deinol" Gomez and GodsTurf
+(as credited in the @author notices of the upstream ascii/ folder), licensed CC BY-SA 3.0.
+Favicon by HacksawUnit.
+
+Built with the upstream GitHub Actions steps: pythonScripts/genAscii.py + genText.py,
+TypeScript 1.7.5 (tsc --target ES5), terser, with the license notice prepended.
+
+Changes made for Harbor Arcade:
+- Source (see harbor-arcade-changes.patch): the save-slot and hard-mode links are now relative
+  (?slot=N, ?gamemode=hard) instead of pointing at candybox2.github.io. The TranslaCAT
+  credit is plain text instead of an external link.
+- index.html: removed the obsolete AppCache manifest attribute. Removed the IRC, blog, wiki and
+  original-Candy-Box links from the footer; kept FAQ and source code and added credits.
+  Added a small "Harbor Arcade" back link (top-right).
+- faq.html: removed the donation section (PayPal form, PayPal tracking pixel, bitcoin address).
+- faq.html, source_code.html, create_quest.html, install_tsc.html: external links (IRC, forum,
+  wiki, Wikipedia, tool sites) changed to plain text. Links to the GitHub source and the
+  GPL/CC license pages are kept.

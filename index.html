@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='6' y='14' width='52' height='36' rx='14' fill='%23f2b134'/><circle cx='22' cy='32' r='5' fill='%23234'/><circle cx='44' cy='28' r='3' fill='%23234'/><circle cx='50' cy='35' r='3' fill='%23234'/></svg>">
 <script>
   // Old Hexhaven room links (…/colonist/#ROOM) keep working
-  if (location.hash.length > 1) location.replace('hexhaven/' + location.hash);
+  if (location.hash.length > 1 && !/^#(made|community)$/i.test(location.hash)) location.replace('hexhaven/' + location.hash); // old Hexhaven invite links
 </script>
 <style>
   * { box-sizing:border-box; }
@@ -60,6 +60,27 @@
   .game.soon:not(.ready) .play { background:#ffffff22; color:#fff; box-shadow:none; }
   .game.soon:not(.ready) .play::after { content:' soon'; }
   .game.soon:not(.ready) .play { font-size:0; } .game.soon:not(.ready) .play::after { font-size:15px; content:'Coming soon'; }
+  .jump { display:flex; gap:10px; margin:-6px 0 26px; flex-wrap:wrap; }
+  .jump a { color:#f4efe6; text-decoration:none; font-weight:800; font-size:14px; padding:8px 14px; border-radius:999px; background:#ffffff12; border:1px solid #ffffff1a; }
+  .jump a:hover { background:#ffffff22; }
+  .sechead { display:flex; align-items:baseline; gap:12px; margin:34px 0 4px; scroll-margin-top:16px; }
+  .sechead h2 { margin:0; font-size:28px; letter-spacing:-.3px; }
+  .sechead .count { color:#7d8a96; font-weight:800; font-size:14px; }
+  .secsub { margin:0 0 18px; color:#9aa6b2; font-size:14.5px; max-width:760px; line-height:1.45; }
+  .filters { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 18px; }
+  .filters button { font:inherit; font-size:12px; font-weight:800; letter-spacing:.4px; color:#f4efe6; background:#ffffff10; border:1px solid #ffffff1c; border-radius:999px; padding:7px 13px; cursor:pointer; }
+  .filters button.on { background:#f5b942; color:#1b1408; border-color:#f5b942; }
+  .cgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:18px; }
+  a.cgame { display:flex; flex-direction:column; text-decoration:none; color:inherit; border-radius:18px; overflow:hidden; background:#18222d; border:1px solid #ffffff14; box-shadow:0 12px 34px #0006; transition:transform .18s, box-shadow .18s; }
+  a.cgame:hover { transform:translateY(-4px); box-shadow:0 18px 44px #000a; }
+  a.cgame img { width:100%; height:auto; aspect-ratio:16/10; object-fit:cover; display:block; background:#0e151c; }
+  .cinfo { padding:14px 16px 16px; display:flex; flex-direction:column; gap:7px; flex:1; }
+  .cinfo h3 { margin:0; font-size:18px; }
+  .cinfo p { margin:0; color:#c6ced6; font-size:13.5px; line-height:1.4; flex:1; }
+  .cmeta { color:#7d8a96; font-size:12px; }
+  .cinfo .tags { padding-right:0; min-height:0; }
+  .cinfo .tags span { font-size:10.5px; padding:4px 8px; }
+  a.cgame.hide { display:none; }
   footer { margin-top:34px; color:#7d8a96; font-size:13px; text-align:center; }
 </style>
 </head>
@@ -67,6 +88,9 @@
 <div class="wrap">
   <header><div class="mark">🕹</div><h1>Harbor Arcade</h1></header>
   <p class="sub">Pick a game. No accounts, no installs. Send your friends the link.</p>
+  <nav class="jump"><a href="#made">Made Here</a><a href="#community">Community Picks</a></nav>
+  <div class="sechead" id="made"><h2>Made Here</h2><span class="count" id="mcount"></span></div>
+  <p class="secsub">Original games built for Harbor Arcade. Most have online rooms: make one and send the link.</p>
   <div class="grid">
     <a class="game hex" href="hexhaven/">
       <div class="art">
@@ -128,11 +152,168 @@
       <div class="art"><div class="emo">🏎️</div><div class="chips"><b>🏁</b><b>⚡</b><b>🧱</b></div></div>
       <div class="info"><h2>Slipstream</h2><p>Low-poly sky racing with loops, jumps and boost pads. Build a track, send the code, race your friends live.</p>
         <div class="tags"><span>PC ONLY</span><span>ONLINE 8P</span><span>TRACK EDITOR</span></div></div><span class="play">Play</span></a>
+    <a class="game soon" href="chess/" data-slug="chess" style="--g1:#c9a227;--g2:#3b2d0b">
+      <div class="art"><div class="emo">♟️</div><div class="chips"><b>⏱️</b><b>🤖</b><b>🌐</b></div></div>
+      <div class="info"><h2>Chess</h2><p>Full rules, 5+ AI levels, clocks, and online rooms for when your friend swears they are good at chess.</p>
+        <div class="tags"><span>VS AI</span><span>ONLINE</span><span>CLOCKS</span></div></div><span class="play">Play</span></a>
+    <a class="game soon" href="borderline/" data-slug="borderline" style="--g1:#c0392b;--g2:#2c1a3d">
+      <div class="art"><div class="emo">🗺️</div><div class="chips"><b>🏭</b><b>⚔️</b><b>🤝</b></div></div>
+      <div class="info"><h2>Borderline</h2><p>Pick a country, build factories, justify a war, and redraw the world map with up to 8 friends.</p>
+        <div class="tags"><span>STRATEGY</span><span>ONLINE 8P</span><span>VS AI</span></div></div><span class="play">Play</span></a>
+    <a class="game soon" href="noodletag/" data-slug="noodletag" style="--g1:#ff9f1c;--g2:#5a1e6b">
+      <div class="art"><div class="emo">🏃</div><div class="chips"><b>🫵</b><b>🧊</b><b>💣</b></div></div>
+      <div class="info"><h2>Noodle Tag</h2><p>Floppy 3D ragdoll tag on 10+ silly maps. Two players on one keyboard, or online with friends.</p>
+        <div class="tags"><span>LOCAL 2P</span><span>ONLINE</span><span>10+ MAPS</span></div></div><span class="play">Play</span></a>
+    <a class="game soon" href="tossup/" data-slug="tossup" style="--g1:#ff5e5b;--g2:#2a1450">
+      <div class="art"><div class="emo">🤼</div><div class="chips"><b>✊</b><b>🫳</b><b>🌊</b></div></div>
+      <div class="info"><h2>Toss Up</h2><p>Grab, punch and yeet your friends off the map. Last noodle standing wins the round.</p>
+        <div class="tags"><span>PARTY BRAWLER</span><span>LOCAL 2P</span><span>ONLINE 8P</span></div></div><span class="play">Play</span></a>
+    <a class="game soon" href="tethered/" data-slug="tethered" style="--g1:#3ddc97;--g2:#122b44">
+      <div class="art"><div class="emo">⛓️</div><div class="chips"><b>🧗</b><b>🌩️</b><b>🛰️</b></div></div>
+      <div class="info"><h2>Tethered</h2><p>You are chained to your friends. Climb 300 m together. If one falls, everyone falls.</p>
+        <div class="tags"><span>CO-OP</span><span>ONLINE 4P</span><span>PC ONLY</span></div></div><span class="play">Play</span></a>
   </div>
-  <footer>Harbor Arcade · 8 games</footer>
+
+  <div class="sechead" id="community"><h2>Community Picks</h2><span class="count" id="ccount"></span></div>
+  <p class="secsub">Great open-source games by other developers, hosted here with credit under their licenses. Tap a card to play; each game has a CREDITS.txt with the full license and source link.</p>
+  <div class="filters" id="filters"><button data-f="all" class=on>ALL</button><button data-f="puzzle">PUZZLE</button><button data-f="idle">IDLE</button><button data-f="arcade">ARCADE</button><button data-f="action">ACTION</button><button data-f="racing">RACING</button><button data-f="strategy">STRATEGY</button><button data-f="coding">CODING</button><button data-f="2-player">2-PLAYER</button></div>
+  <div class="cgrid" id="cgrid">
+    <a class="cgame" href="community/hexgl/" data-tags="racing 3d webgl single-player keyboard">
+      <img src="community/hexgl/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>HexGL</h3><p>Anti-gravity racing at speeds your school&#x27;s Wi-Fi could only dream of.</p>
+        <div class="cmeta">by Thibaut Despoulain (BKcore) · MIT / CC BY-NC</div>
+        <div class="tags"><span>RACING</span><span>3D</span><span>WEBGL</span></div></div></a>
+    <a class="cgame" href="community/2048/" data-tags="puzzle numbers single-player keyboard touch">
+      <img src="community/2048/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>2048</h3><p>Slide, merge, repeat, and somehow it is 2 a.m. and you are one tile short of 2048.</p>
+        <div class="cmeta">by Gabriele Cirulli · MIT</div>
+        <div class="tags"><span>PUZZLE</span><span>NUMBERS</span><span>KEYBOARD</span></div></div></a>
+    <a class="cgame" href="community/hextris/" data-tags="arcade puzzle color-matching fast keyboard touch">
+      <img src="community/hextris/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>Hextris</h3><p>Spin the hexagon to catch falling blocks and match three colors before the stacks spill over the edge.</p>
+        <div class="cmeta">by Logan Engstrom, Garrett Finucane, Noah Moroze, M · GPL-3.0</div>
+        <div class="tags"><span>ARCADE</span><span>PUZZLE</span><span>COLOR-MATCHING</span></div></div></a>
+    <a class="cgame" href="community/radius-raid/" data-tags="shooter arcade space js13k">
+      <img src="community/radius-raid/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>Radius Raid</h3><p>Twin-stick space blasting with 13 enemy types and no mercy, packed into 13 KB.</p>
+        <div class="cmeta">by Jack Rugile · MIT</div>
+        <div class="tags"><span>SHOOTER</span><span>ARCADE</span><span>SPACE</span></div></div></a>
+    <a class="cgame" href="community/space-huggers/" data-tags="action platformer roguelike pixel-art local-co-op js13k">
+      <img src="community/space-huggers/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>Space Huggers</h3><p>Blast through fully destructible alien bases, set things on fire, then roll to put yourself out.</p>
+        <div class="cmeta">by Frank Force (KilledByAPixel) · GPL-3.0</div>
+        <div class="tags"><span>ACTION</span><span>PLATFORMER</span><span>ROGUELIKE</span></div></div></a>
+    <a class="cgame" href="community/underrun/" data-tags="shooter action webgl cyberpunk js13k">
+      <img src="community/underrun/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>Underrun</h3><p>Reboot a dying cyberpunk facility one dark, neon-lit room at a time while robot spiders object.</p>
+        <div class="cmeta">by Dominic Szablewski (phoboslab) · MIT</div>
+        <div class="tags"><span>SHOOTER</span><span>ACTION</span><span>WEBGL</span></div></div></a>
+    <a class="cgame" href="community/adarkroom/" data-tags="idle incremental text-adventure rpg single-player long-session">
+      <img src="community/adarkroom/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>A Dark Room</h3><p>It starts with lighting a fire. It does not end with lighting a fire.</p>
+        <div class="cmeta">by Michael Townsend / Doublespeak Games · MPL-2.0</div>
+        <div class="tags"><span>IDLE</span><span>INCREMENTAL</span><span>TEXT-ADVENTURE</span></div></div></a>
+    <a class="cgame" href="community/candybox2/" data-tags="idle rpg ascii incremental single-player">
+      <img src="community/candybox2/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>Candy Box 2</h3><p>It starts with a counter of candies and somehow ends with an ASCII castle, quests, and a lot of jokes.</p>
+        <div class="cmeta">by aniwey (David L.) · Code: GPL-3.0-or-later</div>
+        <div class="tags"><span>IDLE</span><span>RPG</span><span>ASCII</span></div></div></a>
+    <a class="cgame" href="community/evolve/" data-tags="idle incremental strategy text single-player">
+      <img src="community/evolve/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>Evolve (Evolve Idle)</h3><p>Start as a puddle of primordial ooze and click your way to a galactic empire, one RNA strand at a time.</p>
+        <div class="cmeta">by Peter Motschmann (Demagorddon) and contributors · MPL-2.0</div>
+        <div class="tags"><span>IDLE</span><span>INCREMENTAL</span><span>STRATEGY</span></div></div></a>
+    <a class="cgame" href="community/trimps/" data-tags="idle incremental strategy single-player">
+      <img src="community/trimps/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>Trimps</h3><p>Gather, breed, and research your tiny army through hundreds of hours of very satisfying numbers going up.</p>
+        <div class="cmeta">by Greensatellite (Trimps) · GPL-2.0</div>
+        <div class="tags"><span>IDLE</span><span>INCREMENTAL</span><span>STRATEGY</span></div></div></a>
+    <a class="cgame" href="community/untrusted/" data-tags="puzzle coding roguelike javascript single-player educational">
+      <img src="community/untrusted/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>Untrusted</h3><p>The walls are just JavaScript, and you have edit access. Mostly.</p>
+        <div class="cmeta">by Alex Nisnevich and Greg Shuflin · CC BY-NC-SA 3.0</div>
+        <div class="tags"><span>PUZZLE</span><span>CODING</span><span>ROGUELIKE</span></div></div></a>
+    <a class="cgame" href="community/astray/" data-tags="3d maze puzzle physics relaxing keyboard">
+      <img src="community/astray/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>Astray</h3><p>Roll a brass ball through a glowing 3D brick maze that gets bigger every time you escape.</p>
+        <div class="cmeta">by Rye Terrell (wwwtyro) · Public domain</div>
+        <div class="tags"><span>3D</span><span>MAZE</span><span>PUZZLE</span></div></div></a>
+    <a class="cgame" href="community/coil/" data-tags="arcade reflex mouse touch score-attack">
+      <img src="community/coil/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>Coil</h3><p>Lasso the glowing orbs with your trail before they blow up, and trap several at once for a big combo.</p>
+        <div class="cmeta">by Hakim El Hattab · MIT</div>
+        <div class="tags"><span>ARCADE</span><span>REFLEX</span><span>MOUSE</span></div></div></a>
+    <a class="cgame" href="community/onoff/" data-tags="platformer puzzle js13k minimalist">
+      <img src="community/onoff/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>OnOff</h3><p>Flip the world between light and dark and hope a floor shows up under your feet.</p>
+        <div class="cmeta">by Daniel Marino and Brad Dunbar · MIT</div>
+        <div class="tags"><span>PLATFORMER</span><span>PUZZLE</span><span>JS13K</span></div></div></a>
+    <a class="cgame" href="community/swap/" data-tags="puzzle logic tile-based keyboard levels">
+      <img src="community/swap/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>Swap</h3><p>Swap control between characters with minds of their own and steer everyone around the lava to the green goal.</p>
+        <div class="cmeta">by Noah Moroze (nmoroze) and Michael Yang (themicha · CC BY-SA 4.0 for the game. M</div>
+        <div class="tags"><span>PUZZLE</span><span>LOGIC</span><span>TILE-BASED</span></div></div></a>
+    <a class="cgame" href="community/coup-ahoo/" data-tags="strategy dice pirates js13k single-player mouse">
+      <img src="community/coup-ahoo/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>Coup Ahoo</h3><p>Roll dice, stack cargo, and out-bluff rival pirates in a tiny tactical sea battle.</p>
+        <div class="cmeta">by Antti Haavikko · MIT. All graphics are drawn </div>
+        <div class="tags"><span>STRATEGY</span><span>DICE</span><span>PIRATES</span></div></div></a>
+    <a class="cgame" href="community/fluid-table-tennis/" data-tags="sports physics 2-player local-multiplayer keyboard">
+      <img src="community/fluid-table-tennis/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>Fluid Table Tennis</h3><p>Pong, except you shove the ball around with a swirling rainbow of real-time fluid.</p>
+        <div class="cmeta">by Anirudh Joshi (fluid solver by Oliver Hunt and M · MIT</div>
+        <div class="tags"><span>SPORTS</span><span>PHYSICS</span><span>2-PLAYER</span></div></div></a>
+    <a class="cgame" href="community/captain-rogers/" data-tags="arcade endless space one-button touch-friendly">
+      <img src="community/captain-rogers/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>Captain Rogers: Asteroid Belt of Sirius</h3><p>Hold to climb, let go to drop, and try not to make an asteroid your new hood ornament.</p>
+        <div class="cmeta">by Andrzej Mazur (Enclave Games), graphics by Black · CC BY-NC 4.0 for the whole g</div>
+        <div class="tags"><span>ARCADE</span><span>ENDLESS</span><span>SPACE</span></div></div></a>
+    <a class="cgame" href="community/tinydefence2/" data-tags="tower-defense pixel-art phaser strategy single-player">
+      <img src="community/tinydefence2/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>TinyDefence 2</h3><p>Pixel-art crabs storm a beach that literally spells BEACH, and only your tiny cannons stand in the way.</p>
+        <div class="cmeta">by Nick Müller (Milchreis) · GPL-3.0</div>
+        <div class="tags"><span>TOWER-DEFENSE</span><span>PIXEL-ART</span><span>PHASER</span></div></div></a>
+    <a class="cgame" href="community/html5-tower-defense/" data-tags="tower-defense strategy canvas single-player">
+      <img src="community/html5-tower-defense/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>HTML5 Tower Defense</h3><p>A no-frills canvas tower defense where every turret is a circle and every circle means business.</p>
+        <div class="cmeta">by oldj · MIT</div>
+        <div class="tags"><span>TOWER-DEFENSE</span><span>STRATEGY</span><span>CANVAS</span></div></div></a>
+    <a class="cgame" href="community/particle-clicker/" data-tags="incremental clicker idle educational physics science">
+      <img src="community/particle-clicker/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>Particle Clicker</h3><p>Smash particles at CERN, hire grad students, and click your way to the Higgs boson.</p>
+        <div class="cmeta">by Igor Babuschkin, Kevin Dungs, Tadej Novak, Gabor · MIT</div>
+        <div class="tags"><span>INCREMENTAL</span><span>CLICKER</span><span>IDLE</span></div></div></a>
+    <a class="cgame" href="community/elevatorsaga/" data-tags="programming puzzle education javascript">
+      <img src="community/elevatorsaga/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>Elevator Saga</h3><p>Write JavaScript to run the elevators, then watch your code get roasted by an impatient crowd.</p>
+        <div class="cmeta">by Magnus Wolffelt and contributors · MIT</div>
+        <div class="tags"><span>PROGRAMMING</span><span>PUZZLE</span><span>EDUCATION</span></div></div></a>
+    <a class="cgame" href="community/learn-git-branching/" data-tags="educational puzzle coding git computer-science">
+      <img src="community/learn-git-branching/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>Learn Git Branching</h3><p>Type real git commands and watch the commit tree grow, merge and rebase before your eyes.</p>
+        <div class="cmeta">by Peter Cottle and contributors · MIT</div>
+        <div class="tags"><span>EDUCATIONAL</span><span>PUZZLE</span><span>CODING</span></div></div></a>
+    <a class="cgame" href="community/css-diner/" data-tags="educational puzzle coding css web-dev">
+      <img src="community/css-diner/thumb.png" alt="" loading="lazy" width="640" height="400">
+      <div class="cinfo"><h3>CSS Diner</h3><p>Order up: learn CSS selectors by picking apples, pickles and bento boxes off a very picky table.</p>
+        <div class="cmeta">by Luke Pacholski (flukeout) · MPL-2.0</div>
+        <div class="tags"><span>EDUCATIONAL</span><span>PUZZLE</span><span>CODING</span></div></div></a>
+  </div>
+  <footer id="foot">Harbor Arcade</footer>
 <script>
   // a card lights up as soon as its game folder exists
   document.querySelectorAll('.game.soon').forEach(a => fetch(a.dataset.slug + '/', { method: 'HEAD' }).then(r => { if (r.ok) a.classList.add('ready'); }, () => {}));
+  const made = document.querySelectorAll('.grid .game').length, comm = document.querySelectorAll('.cgame').length;
+  document.getElementById('mcount').textContent = made + ' games';
+  document.getElementById('ccount').textContent = comm + ' games';
+  document.getElementById('foot').textContent = 'Harbor Arcade · ' + made + ' made here · ' + comm + ' community picks';
+  const MAP = { 'all':[], 'puzzle':['puzzle','logic','maze'], 'idle':['idle','incremental','clicker'], 'arcade':['arcade','shooter','reflex','endless','one-button'], 'action':['action','platformer','roguelike','shooter'], 'racing':['racing'], 'strategy':['strategy','tower-defense'], 'coding':['coding','programming','javascript','css','git','educational'], '2-player':['2-player','local-multiplayer'] };
+  document.getElementById('filters').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#filters button').forEach(x => x.classList.toggle('on', x === b));
+    const want = MAP[b.dataset.f] || [];
+    document.querySelectorAll('.cgame').forEach(c => { const t = c.dataset.tags.split(' '); c.classList.toggle('hide', want.length > 0 && !want.some(w => t.includes(w))); });
+  });
 </script>
 </div>
 </body>

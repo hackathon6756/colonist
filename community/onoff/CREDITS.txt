@@ -1,0 +1,11 @@
+OnOff (ONOFF) - js13kGames 2018 entry
+Authors: Daniel Marino and Brad Dunbar
+Source: https://github.com/js13kGames/onoff (commit af08496166fd0cfd198630ba197a4008b6468834)
+        original repo: https://github.com/starzonmyarmz/js13k-2018
+License: MIT (see LICENSE). All graphics are inline SVG; music and sound effects are
+generated in code with TinyMusic by Kevin Ennis (MIT, src/tinymusic.js).
+
+Hosted on Harbor Arcade unmodified except for:
+- Added <html lang>, <title> and viewport meta tags to index.html.
+- Added a small "Harbor Arcade" back link in the corner of index.html.
+- Left out the refs/ design-source folder, the level-editor standalone page and build tooling.

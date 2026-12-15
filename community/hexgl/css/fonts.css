@@ -1,0 +1,9 @@
+/* Bebas Neue (SIL Open Font License 1.1, see BebasNeue-OFL.txt), from @fontsource/bebas-neue.
+   Replaces the original 2012 Font Squirrel webfont kit. Family name kept so the game CSS/canvas still match. */
+@font-face {
+    font-family: 'BebasNeueRegular';
+    src: url('bebas-neue-latin-400-normal.woff2') format('woff2'),
+         url('bebas-neue-latin-400-normal.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+}

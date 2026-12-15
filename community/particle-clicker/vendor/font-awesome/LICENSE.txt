@@ -1,0 +1,8 @@
+Font Awesome 4.2.0 by Dave Gandy - http://fontawesome.io
+(copied from the font-awesome@4.2.0 npm package)
+
+- The Font Awesome font (fonts/) is licensed under the SIL Open Font License 1.1:
+  http://scripts.sil.org/OFL
+- The Font Awesome CSS files (css/) are licensed under the MIT License:
+  http://opensource.org/licenses/mit-license.html
+- Full details: http://fontawesome.io/license

@@ -1,0 +1,26 @@
+Space Huggers
+=============
+Author:   Frank Force (KilledByAPixel)
+Source:   https://github.com/KilledByAPixel/SpaceHuggers (commit c31a5aaa116842bed4b7385921eaef54dea9681d)
+License:  GNU General Public License v3.0 (code and the tiles.png art) - see LICENSE in this folder.
+          "Copyright 2021 Frank Force, released under the GNU GPL v3.0" (README.md).
+Full source code: https://github.com/KilledByAPixel/SpaceHuggers (the complete upstream source,
+          including the LittleJS engine and the JS13K build scripts). Every file served here is
+          also its own readable source (plain, unminified JavaScript); our changes are listed
+          below and are under GPL-3.0 too.
+
+Made for js13kGames 2021. Built on an early version of LittleJS by Frank Force.
+
+Changes from upstream:
+- engine/engineDebug.js: set debug = 0 and showWatermark = 0, matching the official
+  JS13K release build (engine/build/engineBuild.js). This hides the FPS watermark and
+  turns off the developer debug keys (including a god-mode toggle on the 3 key).
+- index.html: added a small "Harbor Arcade" back link in the bottom-left corner.
+- README.md is kept as-is (it holds the upstream copyright notice).
+- Did not copy screenshot.png or the engine/build/ folder (Windows build scripts
+  for the 13 KB zip), which are not needed to play.
+The game makes no network requests; nothing else needed removing.
+
+Controls: WASD or arrow keys to move, jump and climb; Z or left click to shoot;
+X or middle click to roll; C or right click to throw a grenade; R restarts.
+Up to 4 Xbox/SNES-style gamepads for local co-op.

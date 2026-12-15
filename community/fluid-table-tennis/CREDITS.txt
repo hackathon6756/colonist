@@ -1,0 +1,16 @@
+Fluid Table Tennis
+==================
+Author:   Anirudh Joshi. The fluid solver is based on work by Oliver Hunt and Memo Akten, after
+          Jos Stam's "Real-Time Fluid Dynamics for Games". Inspired by Plasma Pong (Steve Taylor).
+Source:   https://github.com/anirudhjoshi/fluid_table_tennis
+          (built files from the gh-pages branch, commit cd5addf3d22b1c6d4db0ce23b7503927ca04e30e;
+          LICENSE from master, commit 2a7e2a8e509a215f48d30d34bc257bbfd765863b)
+License:  MIT - see LICENSE in this folder. There are no image or audio assets; everything is drawn in code.
+
+Controls: Player 1 uses W/A/S/D and Player 2 uses I/J/K/L. Press "Begin Multiplayer" for 2 players.
+
+Hosted unmodified (f.js, f.css, favicon.ico) except for these changes to index.html:
+- Removed Google Analytics, the Twitter/Facebook/Google+ share widgets and their scripts,
+  the Google Play badge (external image), and the "Fork me on GitHub" ribbon (external image).
+- Turned the external links (Twitter, YouTube, Chrome Web Store, reference sites) into plain text.
+- Added a small "Harbor Arcade" back link in the bottom-left corner.

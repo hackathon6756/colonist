@@ -1,0 +1,25 @@
+HTML5 Tower Defense
+===================
+Author:   oldj (https://github.com/oldj)
+Source:   https://github.com/oldj/html5-tower-defense (commit e3e009c7673121e98d6ff02c85fb442c774b6391)
+License:  MIT License - see License.md in this folder. Copyright (c) 2017 oldj.
+          The game has no image or audio assets: everything is drawn with
+          canvas code.
+
+Files here come from the upstream build/ folder (td.html, td-pkg-en-min.js and
+its source map, favicon.ico). The readable source is in src/ of the upstream
+repository.
+
+Changes from upstream (no trackers or CDNs were present):
+- Uses the English build (td-pkg-en-min.js) instead of the Chinese one, and
+  translated the page title, heading, loading text and footer of td.html
+  (saved as index.html) into English.
+- Translated 11 leftover Chinese strings inside td-pkg-en-min.js (the default
+  building name, the monster descriptions and a full stop) into English.
+- Replaced the footer links to the author's blog with a source-code link and
+  a link to this file.
+- Added a small "Harbor Arcade" back link in the bottom-right corner.
+
+Controls: mouse. Click a tower in the right-hand panel, then click a free grid
+cell to build it. Click a built tower to upgrade or sell it. Stop the monsters
+from reaching the exit.

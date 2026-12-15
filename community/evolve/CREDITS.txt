@@ -1,0 +1,51 @@
+Evolve (Evolve Idle)
+====================
+Author:   Peter Motschmann ("Demagorddon", https://github.com/pmotschmann) and
+          the Evolve contributors (translations, code, wiki).
+Source:   https://github.com/pmotschmann/Evolve (commit 3436358dcd03d9f9e071d51ea071e0a78c0322e4, game v1.4.10)
+License:  Mozilla Public License 2.0 - see LICENSE in this folder. It covers the
+          game code, the string/translation files and the images in the repo.
+Full source code: https://github.com/pmotschmann/Evolve (src/ holds the
+          readable source that evolve/main.js and wiki/wiki.js are built from).
+          The files modified here stay under MPL-2.0.
+
+Files here are the same set the upstream "deploy" script publishes (*.html,
+*.ico, LICENSE, evolve/, lib/, font/, strings/, wiki/), minus unused libraries,
+plus the CDN libraries vendored locally.
+
+Bundled third-party files:
+- Weather Icons by Erik Flowers (font/, lib/weather-icons*.css) - font under
+  SIL OFL 1.1, CSS under MIT (notice inside the CSS files).
+- Buefy 0.9.22 CSS (lib/) and JS (vendor/) - MIT.
+- lz-string (lib/lz-string.min.js) by Pieroxy - WTFPL.
+- crypto-js (lib/cryptojs.min.js, used by the wiki) - MIT,
+  vendor/licenses/crypto-js-LICENSE.txt.
+- Vendored from npm (byte-identical to the unpkg.com files upstream loads;
+  the original SRI integrity hashes are kept and still match):
+  jQuery 3.6.3, Vue 2.7.14, Buefy 0.9.22, @popperjs/core 2.9.2,
+  SortableJS 1.10.2, Chart.js 3.8.2 - all MIT, see vendor/licenses/.
+- Lato font, regular weight (vendor/fonts/, from @fontsource/lato) by Lukasz
+  Dziedzic - SIL OFL 1.1, vendor/fonts/LICENSE-Lato-OFL.txt.
+
+Changes from upstream (removing external trackers/CDNs):
+- index.html, wiki.html, save.html: removed the Google Analytics (gtag.js /
+  googletagmanager.com) snippet; replaced the six unpkg.com <script> tags with
+  local copies in vendor/; replaced the Google Fonts Lato stylesheet with a
+  local copy (vendor/lato.css).
+- evolve/main.js: the 15-minute "new version available" check now reads the
+  local package.json (upstream's, included here) instead of
+  pmotschmann.github.io, so the game makes no third-party requests.
+- evolve/evolve.css: fixed the background noise image path (/lib/noise.png ->
+  ../lib/noise.png) so it works from a subfolder.
+- index.html: added a small "Harbor Arcade" back link at the bottom center
+  (re-added by a tiny script because the game clears the page when it starts).
+- Not copied: src/ (see upstream), build scripts, Dockerfile, the unused
+  lib/less.3.9.min.js and lib/html5sortable.min.js, strings/*.py helper scripts.
+The footer links (Wiki, Reddit, Discord, GitHub, Patreon, Donate) are kept as
+plain links to credit the author; nothing is loaded from them.
+
+Saves are kept in your browser's localStorage for this site (Settings has
+export/import).
+
+How to play: click RNA to gather it, form DNA, then buy evolution upgrades.
+Eventually pick a species, found a civilization and grow it into a space empire.

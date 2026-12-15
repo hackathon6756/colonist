@@ -1,0 +1,8 @@
+/* Local copies of the Exo 2 (SIL OFL 1.1) and Satisfy (Apache 2.0) fonts from the @fontsource npm packages, replacing Google Fonts. Added for Harbor Arcade. */
+@font-face{font-family:"Exo 2";font-style:normal;font-weight:200;font-display:swap;src:url(../fonts/exo-2-latin-200-normal.woff2) format("woff2");}
+@font-face{font-family:"Exo 2";font-style:normal;font-weight:300;font-display:swap;src:url(../fonts/exo-2-latin-300-normal.woff2) format("woff2");}
+@font-face{font-family:"Exo 2";font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/exo-2-latin-400-normal.woff2) format("woff2");}
+@font-face{font-family:"Exo 2";font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/exo-2-latin-600-normal.woff2) format("woff2");}
+@font-face{font-family:"Exo 2";font-style:italic;font-weight:400;font-display:swap;src:url(../fonts/exo-2-latin-400-italic.woff2) format("woff2");}
+@font-face{font-family:"Exo 2";font-style:italic;font-weight:600;font-display:swap;src:url(../fonts/exo-2-latin-600-italic.woff2) format("woff2");}
+@font-face{font-family:"Satisfy";font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/satisfy-latin-400-normal.woff2) format("woff2");}
