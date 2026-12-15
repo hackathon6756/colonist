@@ -1,0 +1,1381 @@
+[
+{
+"n": "United States|USA|US|United States of America|America",
+"c": "North America",
+"cap": "Washington, D.C.|Washington|District of Columbia",
+"ll": false,
+"isl": false
+},
+{
+"n": "Canada",
+"c": "North America",
+"cap": "Ottawa",
+"ll": false,
+"isl": false
+},
+{
+"n": "Mexico",
+"c": "North America",
+"cap": "Mexico City|Ciudad de Mexico",
+"ll": false,
+"isl": false
+},
+{
+"n": "China|People's Republic of China|PRC",
+"c": "Asia",
+"cap": "Beijing|Peking",
+"ll": false,
+"isl": false
+},
+{
+"n": "Japan",
+"c": "Asia",
+"cap": "Tokyo",
+"ll": false,
+"isl": true
+},
+{
+"n": "Russia|Russian Federation",
+"c": "Europe",
+"cap": "Moscow",
+"ll": false,
+"isl": false
+},
+{
+"n": "France",
+"c": "Europe",
+"cap": "Paris",
+"ll": false,
+"isl": false
+},
+{
+"n": "Germany",
+"c": "Europe",
+"cap": "Berlin",
+"ll": false,
+"isl": false
+},
+{
+"n": "United Kingdom|UK|Great Britain|Britain|England|Scotland|Wales|Northern Ireland",
+"c": "Europe",
+"cap": "London",
+"ll": false,
+"isl": true
+},
+{
+"n": "Italy",
+"c": "Europe",
+"cap": "Rome",
+"ll": false,
+"isl": false
+},
+{
+"n": "Spain",
+"c": "Europe",
+"cap": "Madrid",
+"ll": false,
+"isl": false
+},
+{
+"n": "Brazil",
+"c": "South America",
+"cap": "Brasilia",
+"ll": false,
+"isl": false
+},
+{
+"n": "Australia",
+"c": "Oceania",
+"cap": "Canberra",
+"ll": false,
+"isl": true
+},
+{
+"n": "India",
+"c": "Asia",
+"cap": "New Delhi|Delhi",
+"ll": false,
+"isl": false
+},
+{
+"n": "Egypt",
+"c": "Africa",
+"cap": "Cairo",
+"ll": false,
+"isl": false
+},
+{
+"n": "South Africa",
+"c": "Africa",
+"cap": "Pretoria|Cape Town|Bloemfontein|Tshwane",
+"ll": false,
+"isl": false
+},
+{
+"n": "Ireland|Republic of Ireland|Eire",
+"c": "Europe",
+"cap": "Dublin",
+"ll": false,
+"isl": true
+},
+{
+"n": "Greece",
+"c": "Europe",
+"cap": "Athens",
+"ll": false,
+"isl": false
+},
+{
+"n": "Argentina",
+"c": "South America",
+"cap": "Buenos Aires",
+"ll": false,
+"isl": false
+},
+{
+"n": "South Korea|Korea|Republic of Korea",
+"c": "Asia",
+"cap": "Seoul",
+"ll": false,
+"isl": false
+},
+{
+"n": "North Korea|DPRK|Democratic People's Republic of Korea",
+"c": "Asia",
+"cap": "Pyongyang",
+"ll": false,
+"isl": false
+},
+{
+"n": "Israel",
+"c": "Asia",
+"cap": "Jerusalem",
+"ll": false,
+"isl": false
+},
+{
+"n": "Iraq",
+"c": "Asia",
+"cap": "Baghdad",
+"ll": false,
+"isl": false
+},
+{
+"n": "Iran|Persia",
+"c": "Asia",
+"cap": "Tehran|Teheran",
+"ll": false,
+"isl": false
+},
+{
+"n": "Afghanistan",
+"c": "Asia",
+"cap": "Kabul",
+"ll": true,
+"isl": false
+},
+{
+"n": "Ukraine",
+"c": "Europe",
+"cap": "Kyiv|Kiev",
+"ll": false,
+"isl": false
+},
+{
+"n": "Poland",
+"c": "Europe",
+"cap": "Warsaw|Warszawa",
+"ll": false,
+"isl": false
+},
+{
+"n": "Sweden",
+"c": "Europe",
+"cap": "Stockholm",
+"ll": false,
+"isl": false
+},
+{
+"n": "Norway",
+"c": "Europe",
+"cap": "Oslo",
+"ll": false,
+"isl": false
+},
+{
+"n": "Switzerland",
+"c": "Europe",
+"cap": "Bern|Berne",
+"ll": true,
+"isl": false
+},
+{
+"n": "Netherlands|Holland|The Netherlands",
+"c": "Europe",
+"cap": "Amsterdam|The Hague",
+"ll": false,
+"isl": false
+},
+{
+"n": "Portugal",
+"c": "Europe",
+"cap": "Lisbon|Lisboa",
+"ll": false,
+"isl": false
+},
+{
+"n": "Cuba",
+"c": "North America",
+"cap": "Havana|La Habana",
+"ll": false,
+"isl": true
+},
+{
+"n": "Jamaica",
+"c": "North America",
+"cap": "Kingston",
+"ll": false,
+"isl": true
+},
+{
+"n": "Nigeria",
+"c": "Africa",
+"cap": "Abuja",
+"ll": false,
+"isl": false
+},
+{
+"n": "Kenya",
+"c": "Africa",
+"cap": "Nairobi",
+"ll": false,
+"isl": false
+},
+{
+"n": "Peru",
+"c": "South America",
+"cap": "Lima",
+"ll": false,
+"isl": false
+},
+{
+"n": "Chile",
+"c": "South America",
+"cap": "Santiago",
+"ll": false,
+"isl": false
+},
+{
+"n": "Colombia",
+"c": "South America",
+"cap": "Bogota",
+"ll": false,
+"isl": false
+},
+{
+"n": "Vietnam|Viet Nam",
+"c": "Asia",
+"cap": "Hanoi",
+"ll": false,
+"isl": false
+},
+{
+"n": "Thailand|Siam",
+"c": "Asia",
+"cap": "Bangkok",
+"ll": false,
+"isl": false
+},
+{
+"n": "Philippines",
+"c": "Asia",
+"cap": "Manila",
+"ll": false,
+"isl": true
+},
+{
+"n": "Turkey|Turkiye",
+"c": "Asia",
+"cap": "Ankara",
+"ll": false,
+"isl": false
+},
+{
+"n": "Saudi Arabia",
+"c": "Asia",
+"cap": "Riyadh",
+"ll": false,
+"isl": false
+},
+{
+"n": "Pakistan",
+"c": "Asia",
+"cap": "Islamabad",
+"ll": false,
+"isl": false
+},
+{
+"n": "New Zealand",
+"c": "Oceania",
+"cap": "Wellington",
+"ll": false,
+"isl": true
+},
+{
+"n": "Finland",
+"c": "Europe",
+"cap": "Helsinki",
+"ll": false,
+"isl": false
+},
+{
+"n": "Denmark",
+"c": "Europe",
+"cap": "Copenhagen",
+"ll": false,
+"isl": false
+},
+{
+"n": "Iceland",
+"c": "Europe",
+"cap": "Reykjavik",
+"ll": false,
+"isl": true
+},
+{
+"n": "Austria",
+"c": "Europe",
+"cap": "Vienna|Wien",
+"ll": true,
+"isl": false
+},
+{
+"n": "Belgium",
+"c": "Europe",
+"cap": "Brussels",
+"ll": false,
+"isl": false
+},
+{
+"n": "Morocco",
+"c": "Africa",
+"cap": "Rabat",
+"ll": false,
+"isl": false
+},
+{
+"n": "Ethiopia",
+"c": "Africa",
+"cap": "Addis Ababa",
+"ll": true,
+"isl": false
+},
+{
+"n": "Venezuela",
+"c": "South America",
+"cap": "Caracas",
+"ll": false,
+"isl": false
+},
+{
+"n": "Ecuador",
+"c": "South America",
+"cap": "Quito",
+"ll": false,
+"isl": false
+},
+{
+"n": "Bolivia",
+"c": "South America",
+"cap": "Sucre|La Paz",
+"ll": true,
+"isl": false
+},
+{
+"n": "Indonesia",
+"c": "Asia",
+"cap": "Jakarta|Nusantara",
+"ll": false,
+"isl": true
+},
+{
+"n": "Haiti",
+"c": "North America",
+"cap": "Port-au-Prince",
+"ll": false,
+"isl": true
+},
+{
+"n": "Dominican Republic",
+"c": "North America",
+"cap": "Santo Domingo",
+"ll": false,
+"isl": true
+},
+{
+"n": "Bahamas|The Bahamas",
+"c": "North America",
+"cap": "Nassau",
+"ll": false,
+"isl": true
+},
+{
+"n": "Costa Rica",
+"c": "North America",
+"cap": "San Jose",
+"ll": false,
+"isl": false
+},
+{
+"n": "Panama",
+"c": "North America",
+"cap": "Panama City",
+"ll": false,
+"isl": false
+},
+{
+"n": "Guatemala",
+"c": "North America",
+"cap": "Guatemala City",
+"ll": false,
+"isl": false
+},
+{
+"n": "Honduras",
+"c": "North America",
+"cap": "Tegucigalpa",
+"ll": false,
+"isl": false
+},
+{
+"n": "El Salvador",
+"c": "North America",
+"cap": "San Salvador",
+"ll": false,
+"isl": false
+},
+{
+"n": "Nicaragua",
+"c": "North America",
+"cap": "Managua",
+"ll": false,
+"isl": false
+},
+{
+"n": "Belize",
+"c": "North America",
+"cap": "Belmopan",
+"ll": false,
+"isl": false
+},
+{
+"n": "Uruguay",
+"c": "South America",
+"cap": "Montevideo",
+"ll": false,
+"isl": false
+},
+{
+"n": "Paraguay",
+"c": "South America",
+"cap": "Asuncion",
+"ll": true,
+"isl": false
+},
+{
+"n": "Syria",
+"c": "Asia",
+"cap": "Damascus",
+"ll": false,
+"isl": false
+},
+{
+"n": "Lebanon",
+"c": "Asia",
+"cap": "Beirut",
+"ll": false,
+"isl": false
+},
+{
+"n": "Jordan",
+"c": "Asia",
+"cap": "Amman",
+"ll": false,
+"isl": false
+},
+{
+"n": "Kuwait",
+"c": "Asia",
+"cap": "Kuwait City",
+"ll": false,
+"isl": false
+},
+{
+"n": "Qatar",
+"c": "Asia",
+"cap": "Doha",
+"ll": false,
+"isl": false
+},
+{
+"n": "United Arab Emirates|UAE|Emirates",
+"c": "Asia",
+"cap": "Abu Dhabi",
+"ll": false,
+"isl": false
+},
+{
+"n": "Ghana",
+"c": "Africa",
+"cap": "Accra",
+"ll": false,
+"isl": false
+},
+{
+"n": "Somalia",
+"c": "Africa",
+"cap": "Mogadishu",
+"ll": false,
+"isl": false
+},
+{
+"n": "Sudan",
+"c": "Africa",
+"cap": "Khartoum",
+"ll": false,
+"isl": false
+},
+{
+"n": "Libya",
+"c": "Africa",
+"cap": "Tripoli",
+"ll": false,
+"isl": false
+},
+{
+"n": "Algeria",
+"c": "Africa",
+"cap": "Algiers",
+"ll": false,
+"isl": false
+},
+{
+"n": "Madagascar",
+"c": "Africa",
+"cap": "Antananarivo",
+"ll": false,
+"isl": true
+},
+{
+"n": "Uganda",
+"c": "Africa",
+"cap": "Kampala",
+"ll": true,
+"isl": false
+},
+{
+"n": "Rwanda",
+"c": "Africa",
+"cap": "Kigali",
+"ll": true,
+"isl": false
+},
+{
+"n": "Zimbabwe",
+"c": "Africa",
+"cap": "Harare",
+"ll": true,
+"isl": false
+},
+{
+"n": "Democratic Republic of the Congo|DR Congo|DRC|Congo-Kinshasa|Zaire",
+"c": "Africa",
+"cap": "Kinshasa",
+"ll": false,
+"isl": false
+},
+{
+"n": "Tanzania",
+"c": "Africa",
+"cap": "Dodoma|Dar es Salaam",
+"ll": false,
+"isl": false
+},
+{
+"n": "Tunisia",
+"c": "Africa",
+"cap": "Tunis",
+"ll": false,
+"isl": false
+},
+{
+"n": "Nepal",
+"c": "Asia",
+"cap": "Kathmandu",
+"ll": true,
+"isl": false
+},
+{
+"n": "Bangladesh",
+"c": "Asia",
+"cap": "Dhaka|Dacca",
+"ll": false,
+"isl": false
+},
+{
+"n": "Sri Lanka|Ceylon",
+"c": "Asia",
+"cap": "Sri Jayawardenepura Kotte|Kotte|Colombo",
+"ll": false,
+"isl": true
+},
+{
+"n": "Singapore",
+"c": "Asia",
+"cap": "Singapore",
+"ll": false,
+"isl": true
+},
+{
+"n": "Malaysia",
+"c": "Asia",
+"cap": "Kuala Lumpur|Putrajaya",
+"ll": false,
+"isl": false
+},
+{
+"n": "Taiwan|Republic of China",
+"c": "Asia",
+"cap": "Taipei",
+"ll": false,
+"isl": true
+},
+{
+"n": "Mongolia",
+"c": "Asia",
+"cap": "Ulaanbaatar|Ulan Bator",
+"ll": true,
+"isl": false
+},
+{
+"n": "Czechia|Czech Republic",
+"c": "Europe",
+"cap": "Prague|Praha",
+"ll": true,
+"isl": false
+},
+{
+"n": "Hungary",
+"c": "Europe",
+"cap": "Budapest",
+"ll": true,
+"isl": false
+},
+{
+"n": "Romania",
+"c": "Europe",
+"cap": "Bucharest",
+"ll": false,
+"isl": false
+},
+{
+"n": "Bulgaria",
+"c": "Europe",
+"cap": "Sofia",
+"ll": false,
+"isl": false
+},
+{
+"n": "Croatia",
+"c": "Europe",
+"cap": "Zagreb",
+"ll": false,
+"isl": false
+},
+{
+"n": "Serbia",
+"c": "Europe",
+"cap": "Belgrade",
+"ll": true,
+"isl": false
+},
+{
+"n": "Monaco",
+"c": "Europe",
+"cap": "Monaco",
+"ll": false,
+"isl": false
+},
+{
+"n": "Vatican City|Vatican|Holy See",
+"c": "Europe",
+"cap": "Vatican City",
+"ll": true,
+"isl": false
+},
+{
+"n": "Luxembourg",
+"c": "Europe",
+"cap": "Luxembourg|Luxembourg City",
+"ll": true,
+"isl": false
+},
+{
+"n": "Bosnia and Herzegovina|Bosnia",
+"c": "Europe",
+"cap": "Sarajevo",
+"ll": false,
+"isl": false
+},
+{
+"n": "Albania",
+"c": "Europe",
+"cap": "Tirana",
+"ll": false,
+"isl": false
+},
+{
+"n": "Slovakia",
+"c": "Europe",
+"cap": "Bratislava",
+"ll": true,
+"isl": false
+},
+{
+"n": "Slovenia",
+"c": "Europe",
+"cap": "Ljubljana",
+"ll": false,
+"isl": false
+},
+{
+"n": "Lithuania",
+"c": "Europe",
+"cap": "Vilnius",
+"ll": false,
+"isl": false
+},
+{
+"n": "Latvia",
+"c": "Europe",
+"cap": "Riga",
+"ll": false,
+"isl": false
+},
+{
+"n": "Estonia",
+"c": "Europe",
+"cap": "Tallinn",
+"ll": false,
+"isl": false
+},
+{
+"n": "Belarus",
+"c": "Europe",
+"cap": "Minsk",
+"ll": true,
+"isl": false
+},
+{
+"n": "Georgia",
+"c": "Asia",
+"cap": "Tbilisi",
+"ll": false,
+"isl": false
+},
+{
+"n": "Kazakhstan",
+"c": "Asia",
+"cap": "Astana|Nur-Sultan",
+"ll": true,
+"isl": false
+},
+{
+"n": "Uzbekistan",
+"c": "Asia",
+"cap": "Tashkent",
+"ll": true,
+"isl": false
+},
+{
+"n": "Senegal",
+"c": "Africa",
+"cap": "Dakar",
+"ll": false,
+"isl": false
+},
+{
+"n": "Ivory Coast|Cote d'Ivoire",
+"c": "Africa",
+"cap": "Yamoussoukro|Abidjan",
+"ll": false,
+"isl": false
+},
+{
+"n": "Cameroon",
+"c": "Africa",
+"cap": "Yaounde",
+"ll": false,
+"isl": false
+},
+{
+"n": "Angola",
+"c": "Africa",
+"cap": "Luanda",
+"ll": false,
+"isl": false
+},
+{
+"n": "Namibia",
+"c": "Africa",
+"cap": "Windhoek",
+"ll": false,
+"isl": false
+},
+{
+"n": "Botswana",
+"c": "Africa",
+"cap": "Gaborone",
+"ll": true,
+"isl": false
+},
+{
+"n": "Liberia",
+"c": "Africa",
+"cap": "Monrovia",
+"ll": false,
+"isl": false
+},
+{
+"n": "Sierra Leone",
+"c": "Africa",
+"cap": "Freetown",
+"ll": false,
+"isl": false
+},
+{
+"n": "Mali",
+"c": "Africa",
+"cap": "Bamako",
+"ll": true,
+"isl": false
+},
+{
+"n": "Niger",
+"c": "Africa",
+"cap": "Niamey",
+"ll": true,
+"isl": false
+},
+{
+"n": "Chad",
+"c": "Africa",
+"cap": "N'Djamena",
+"ll": true,
+"isl": false
+},
+{
+"n": "Mozambique",
+"c": "Africa",
+"cap": "Maputo",
+"ll": false,
+"isl": false
+},
+{
+"n": "Zambia",
+"c": "Africa",
+"cap": "Lusaka",
+"ll": true,
+"isl": false
+},
+{
+"n": "South Sudan",
+"c": "Africa",
+"cap": "Juba",
+"ll": true,
+"isl": false
+},
+{
+"n": "Republic of the Congo|Congo|Congo-Brazzaville|Congo Republic",
+"c": "Africa",
+"cap": "Brazzaville",
+"ll": false,
+"isl": false
+},
+{
+"n": "Cambodia",
+"c": "Asia",
+"cap": "Phnom Penh",
+"ll": false,
+"isl": false
+},
+{
+"n": "Laos",
+"c": "Asia",
+"cap": "Vientiane",
+"ll": true,
+"isl": false
+},
+{
+"n": "Myanmar|Burma",
+"c": "Asia",
+"cap": "Naypyidaw|Nay Pyi Taw|Naypyitaw",
+"ll": false,
+"isl": false
+},
+{
+"n": "Yemen",
+"c": "Asia",
+"cap": "Sanaa",
+"ll": false,
+"isl": false
+},
+{
+"n": "Oman",
+"c": "Asia",
+"cap": "Muscat",
+"ll": false,
+"isl": false
+},
+{
+"n": "Bahrain",
+"c": "Asia",
+"cap": "Manama",
+"ll": false,
+"isl": true
+},
+{
+"n": "Armenia",
+"c": "Asia",
+"cap": "Yerevan",
+"ll": true,
+"isl": false
+},
+{
+"n": "Azerbaijan",
+"c": "Asia",
+"cap": "Baku",
+"ll": true,
+"isl": false
+},
+{
+"n": "Cyprus",
+"c": "Europe",
+"cap": "Nicosia",
+"ll": false,
+"isl": true
+},
+{
+"n": "Malta",
+"c": "Europe",
+"cap": "Valletta",
+"ll": false,
+"isl": true
+},
+{
+"n": "Fiji",
+"c": "Oceania",
+"cap": "Suva",
+"ll": false,
+"isl": true
+},
+{
+"n": "Papua New Guinea|PNG",
+"c": "Oceania",
+"cap": "Port Moresby",
+"ll": false,
+"isl": true
+},
+{
+"n": "Samoa",
+"c": "Oceania",
+"cap": "Apia",
+"ll": false,
+"isl": true
+},
+{
+"n": "Tonga",
+"c": "Oceania",
+"cap": "Nuku'alofa",
+"ll": false,
+"isl": true
+},
+{
+"n": "Maldives",
+"c": "Asia",
+"cap": "Male",
+"ll": false,
+"isl": true
+},
+{
+"n": "Bhutan",
+"c": "Asia",
+"cap": "Thimphu",
+"ll": true,
+"isl": false
+},
+{
+"n": "Trinidad and Tobago|Trinidad",
+"c": "North America",
+"cap": "Port of Spain",
+"ll": false,
+"isl": true
+},
+{
+"n": "Barbados",
+"c": "North America",
+"cap": "Bridgetown",
+"ll": false,
+"isl": true
+},
+{
+"n": "Guyana",
+"c": "South America",
+"cap": "Georgetown",
+"ll": false,
+"isl": false
+},
+{
+"n": "Suriname",
+"c": "South America",
+"cap": "Paramaribo",
+"ll": false,
+"isl": false
+},
+{
+"n": "Palestine|State of Palestine|Palestinian Territories",
+"c": "Asia",
+"cap": "East Jerusalem|Ramallah",
+"ll": false,
+"isl": false
+},
+{
+"n": "Kosovo",
+"c": "Europe",
+"cap": "Pristina",
+"ll": true,
+"isl": false
+},
+{
+"n": "North Macedonia|Macedonia",
+"c": "Europe",
+"cap": "Skopje",
+"ll": true,
+"isl": false
+},
+{
+"n": "Montenegro",
+"c": "Europe",
+"cap": "Podgorica",
+"ll": false,
+"isl": false
+},
+{
+"n": "Moldova",
+"c": "Europe",
+"cap": "Chisinau",
+"ll": true,
+"isl": false
+},
+{
+"n": "Liechtenstein",
+"c": "Europe",
+"cap": "Vaduz",
+"ll": true,
+"isl": false
+},
+{
+"n": "Andorra",
+"c": "Europe",
+"cap": "Andorra la Vella",
+"ll": true,
+"isl": false
+},
+{
+"n": "San Marino",
+"c": "Europe",
+"cap": "San Marino",
+"ll": true,
+"isl": false
+},
+{
+"n": "Kyrgyzstan|Kyrgyz Republic",
+"c": "Asia",
+"cap": "Bishkek",
+"ll": true,
+"isl": false
+},
+{
+"n": "Tajikistan",
+"c": "Asia",
+"cap": "Dushanbe",
+"ll": true,
+"isl": false
+},
+{
+"n": "Turkmenistan",
+"c": "Asia",
+"cap": "Ashgabat",
+"ll": true,
+"isl": false
+},
+{
+"n": "Brunei|Brunei Darussalam",
+"c": "Asia",
+"cap": "Bandar Seri Begawan",
+"ll": false,
+"isl": false
+},
+{
+"n": "Timor-Leste|East Timor",
+"c": "Asia",
+"cap": "Dili",
+"ll": false,
+"isl": true
+},
+{
+"n": "Eritrea",
+"c": "Africa",
+"cap": "Asmara",
+"ll": false,
+"isl": false
+},
+{
+"n": "Malawi",
+"c": "Africa",
+"cap": "Lilongwe",
+"ll": true,
+"isl": false
+},
+{
+"n": "Gambia|The Gambia",
+"c": "Africa",
+"cap": "Banjul",
+"ll": false,
+"isl": false
+},
+{
+"n": "Guinea",
+"c": "Africa",
+"cap": "Conakry",
+"ll": false,
+"isl": false
+},
+{
+"n": "Burkina Faso",
+"c": "Africa",
+"cap": "Ouagadougou",
+"ll": true,
+"isl": false
+},
+{
+"n": "Mauritania",
+"c": "Africa",
+"cap": "Nouakchott",
+"ll": false,
+"isl": false
+},
+{
+"n": "Gabon",
+"c": "Africa",
+"cap": "Libreville",
+"ll": false,
+"isl": false
+},
+{
+"n": "Togo",
+"c": "Africa",
+"cap": "Lome",
+"ll": false,
+"isl": false
+},
+{
+"n": "Benin",
+"c": "Africa",
+"cap": "Porto-Novo|Cotonou",
+"ll": false,
+"isl": false
+},
+{
+"n": "Central African Republic|CAR",
+"c": "Africa",
+"cap": "Bangui",
+"ll": true,
+"isl": false
+},
+{
+"n": "Lesotho",
+"c": "Africa",
+"cap": "Maseru",
+"ll": true,
+"isl": false
+},
+{
+"n": "Eswatini|Swaziland",
+"c": "Africa",
+"cap": "Mbabane|Lobamba",
+"ll": true,
+"isl": false
+},
+{
+"n": "Djibouti",
+"c": "Africa",
+"cap": "Djibouti|Djibouti City",
+"ll": false,
+"isl": false
+},
+{
+"n": "Burundi",
+"c": "Africa",
+"cap": "Gitega|Bujumbura",
+"ll": true,
+"isl": false
+},
+{
+"n": "Equatorial Guinea",
+"c": "Africa",
+"cap": "Malabo",
+"ll": false,
+"isl": false
+},
+{
+"n": "Guinea-Bissau",
+"c": "Africa",
+"cap": "Bissau",
+"ll": false,
+"isl": false
+},
+{
+"n": "Mauritius",
+"c": "Africa",
+"cap": "Port Louis",
+"ll": false,
+"isl": true
+},
+{
+"n": "Seychelles",
+"c": "Africa",
+"cap": "Victoria",
+"ll": false,
+"isl": true
+},
+{
+"n": "Cape Verde|Cabo Verde",
+"c": "Africa",
+"cap": "Praia",
+"ll": false,
+"isl": true
+},
+{
+"n": "Comoros",
+"c": "Africa",
+"cap": "Moroni",
+"ll": false,
+"isl": true
+},
+{
+"n": "Sao Tome and Principe|Sao Tome",
+"c": "Africa",
+"cap": "Sao Tome",
+"ll": false,
+"isl": true
+},
+{
+"n": "Saint Lucia|St Lucia",
+"c": "North America",
+"cap": "Castries",
+"ll": false,
+"isl": true
+},
+{
+"n": "Grenada",
+"c": "North America",
+"cap": "St. George's|Saint George's",
+"ll": false,
+"isl": true
+},
+{
+"n": "Antigua and Barbuda|Antigua",
+"c": "North America",
+"cap": "St. John's|Saint John's",
+"ll": false,
+"isl": true
+},
+{
+"n": "Dominica",
+"c": "North America",
+"cap": "Roseau",
+"ll": false,
+"isl": true
+},
+{
+"n": "Saint Kitts and Nevis|St Kitts and Nevis|Saint Kitts|St Kitts|Saint Christopher and Nevis",
+"c": "North America",
+"cap": "Basseterre",
+"ll": false,
+"isl": true
+},
+{
+"n": "Saint Vincent and the Grenadines|St Vincent and the Grenadines|Saint Vincent|St Vincent",
+"c": "North America",
+"cap": "Kingstown",
+"ll": false,
+"isl": true
+},
+{
+"n": "Solomon Islands",
+"c": "Oceania",
+"cap": "Honiara",
+"ll": false,
+"isl": true
+},
+{
+"n": "Vanuatu",
+"c": "Oceania",
+"cap": "Port Vila",
+"ll": false,
+"isl": true
+},
+{
+"n": "Kiribati",
+"c": "Oceania",
+"cap": "Tarawa|South Tarawa",
+"ll": false,
+"isl": true
+},
+{
+"n": "Micronesia|Federated States of Micronesia",
+"c": "Oceania",
+"cap": "Palikir",
+"ll": false,
+"isl": true
+},
+{
+"n": "Marshall Islands",
+"c": "Oceania",
+"cap": "Majuro",
+"ll": false,
+"isl": true
+},
+{
+"n": "Palau",
+"c": "Oceania",
+"cap": "Ngerulmud",
+"ll": false,
+"isl": true
+},
+{
+"n": "Tuvalu",
+"c": "Oceania",
+"cap": "Funafuti",
+"ll": false,
+"isl": true
+},
+{
+"n": "Nauru",
+"c": "Oceania",
+"cap": "Yaren",
+"ll": false,
+"isl": true
+}
+]
