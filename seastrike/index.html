@@ -60,7 +60,38 @@ input.code{font:inherit;font-weight:800;letter-spacing:2px;text-transform:upperc
 .chip{font-size:14px;font-weight:800;padding:6px 12px;border-radius:20px;background:rgba(5,25,42,.55)}
 .boards{display:flex;gap:28px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
 .bwrap{display:flex;flex-direction:column;align-items:center}
-.bwrap h3{margin:0 0 4px;font-size:17px;letter-spacing:.5px;display:flex;align-items:center;gap:8px}
+.bwrap h3{margin:0 0 10px;font-size:17px;letter-spacing:.5px;display:flex;align-items:center;gap:8px;line-height:1.2;min-height:24px}
+.cnt{font-size:12px;font-weight:800;padding:3px 9px;border-radius:10px;background:rgba(5,25,42,.6);color:var(--foam);letter-spacing:0}
+.bwrap .bframe{transition:opacity .3s,filter .3s,box-shadow .3s}
+.bwrap.idle .bframe{opacity:.72;filter:saturate(.6)}
+.placing #myList,.placing #call,.placing #myCnt{display:none}
+@media (max-width:779px){.placing #status{min-height:0;margin-bottom:6px}.placing #turn{font-size:15px;padding:6px 14px}.placing .bwrap h3{margin-bottom:6px}#placeHint{font-size:12px}#rulesNote{display:none}#readyBtn{padding:10px;font-size:17px}}
+#enemyWrap.active .bframe{box-shadow:0 0 0 3px var(--mint),0 0 22px rgba(95,227,161,.45),0 8px 0 rgba(5,25,42,.6)}
+#mineWrap.active .bframe{box-shadow:0 0 0 3px var(--coral),0 0 22px rgba(255,106,77,.4),0 8px 0 rgba(5,25,42,.6)}
+.mrow{display:flex;gap:12px;align-items:flex-start}
+#mineSide{display:none}
+#game.compact #mineSide{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
+#game.compact .boards{flex-direction:column;align-items:stretch;gap:10px}
+#game.compact .bwrap{align-items:center}
+#game.compact #mineWrap{align-items:stretch}
+#game.compact #mineWrap h3,#game.compact #shotChip{display:none!important}
+@media (max-width:779px){body.ingame a.games{display:none}}
+#game.compact .fleetlist{grid-template-columns:1fr;max-width:none;margin-top:0;gap:1px;padding:4px 8px}
+#game.compact .fs{font-size:11px;gap:4px;line-height:1.1}
+#game.compact #mineSide{gap:6px}#game.compact .fs svg{display:none}
+#game.compact .fs .pips i{width:7px;height:7px}
+#game.compact .fhead{font-size:10px}
+#game.compact #enemyWrap h3{margin-bottom:6px}
+#game.compact #status{margin:0 0 4px;min-height:0}
+#game.compact #turn{font-size:15px;padding:6px 14px}
+#game.compact .chip{font-size:12px;padding:4px 10px}
+#call{text-align:center;min-height:22px;font-weight:800;font-size:15px;margin:0 0 10px;color:var(--foam);display:flex;gap:6px 18px;justify-content:center;flex-wrap:wrap}
+#call span{opacity:.75}#call span.new{opacity:1;animation:callIn .35s ease-out}
+#call b.hit{color:#ffb347}#call b.sunk{color:var(--sun)}#call b.miss{color:#bfe3f5}
+@keyframes callIn{from{transform:translateY(-6px);opacity:0}}
+#game.compact #roomBar{display:none}
+#game.compact #call{font-size:13px;min-height:18px;margin-bottom:6px}
+#call span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bwrap h3 .tag{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--coral)}
 .bframe{padding:calc(var(--c)*.62) 6px 6px calc(var(--c)*.62);background:#0b3654;border-radius:16px;border:3px solid #2d7fae;box-shadow:0 8px 0 rgba(5,25,42,.6)}
 #enemyWrap .bframe{border-color:#e9895f;background:#3a1e2a}
@@ -69,6 +100,7 @@ input.code{font:inherit;font-weight:800;letter-spacing:2px;text-transform:upperc
 #enemy{background:linear-gradient(160deg,#2f98c9,#155f8f)}
 .cell{position:relative;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.22);background-image:radial-gradient(circle at 50% 125%,transparent 38%,rgba(255,255,255,.16) 41%,transparent 47%);background-size:100% 100%}
 #enemy.armed .cell:not(.shot){cursor:crosshair}
+.placing #mine .cell{cursor:pointer}
 #enemy.armed .cell:not(.shot):hover::after{content:"";position:absolute;inset:3px;border:3px solid var(--sun);border-radius:50%;box-shadow:0 0 10px var(--sun);background:radial-gradient(circle,var(--sun) 0 10%,transparent 12%)}
 .lbl{position:absolute;font-size:calc(var(--c)*.36);font-weight:800;color:#9cd3ee;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .layer{position:absolute;inset:0;pointer-events:none}
@@ -104,6 +136,14 @@ input.code{font:inherit;font-weight:800;letter-spacing:2px;text-transform:upperc
 @keyframes smoke{from{transform:translate(0,0) scale(.5);opacity:.85}to{transform:translate(35%,-170%) scale(1.7);opacity:0}}
 .mk.hit.sunkc{background:radial-gradient(circle,rgba(40,20,20,.45),transparent 70%)}
 .mk.hit.sunkc .flame{opacity:.55;scale:.6;translate:0 25%}
+.mk.last{z-index:4}
+.mk.last::before{content:"";position:absolute;inset:1px;border-radius:5px;border:2px solid var(--sun);box-shadow:0 0 8px var(--sun),inset 0 0 6px rgba(255,210,63,.5);animation:lastp 1.2s ease-in-out infinite}
+.mk.miss.last::before{inset:1px;border-radius:5px;border:2px solid var(--sun);background:none}
+@keyframes lastp{50%{opacity:.45}}
+.mk.auto::after{content:"";position:absolute;inset:44%;border-radius:50%;background:rgba(230,248,255,.5)}
+.mk.auto{background:rgba(5,25,42,.18)}
+.ship.preview{opacity:.6;pointer-events:none}
+.ship.preview.bad .hull{filter:drop-shadow(0 0 4px #ff2a2a) saturate(.3)}
 .mk.aim{border:3px solid var(--sun);border-radius:50%;box-shadow:0 0 12px var(--sun);animation:aim .6s ease-in-out infinite alternate;z-index:4}
 .mk.aim::after{content:"";position:absolute;left:50%;top:-20%;bottom:-20%;border-left:2px solid var(--sun)}
 .mk.aim::before{content:"";position:absolute;top:50%;left:-20%;right:-20%;border-top:2px solid var(--sun)}
@@ -127,19 +167,42 @@ input.code{font:inherit;font-weight:800;letter-spacing:2px;text-transform:upperc
 .bub{width:calc(var(--c)*.22);height:calc(var(--c)*.22);border-radius:50%;border:2px solid rgba(230,250,255,.9);animation:bubup 1.4s ease-in forwards}
 @keyframes bubup{from{transform:translate(-50%,-50%);opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(-50% - var(--c)*1.6));opacity:0}}
 .pop{font-weight:900;font-size:calc(var(--c)*.62);white-space:nowrap;color:#fff;-webkit-text-stroke:1.5px var(--navy);text-shadow:0 3px 0 var(--navy);animation:pop 1s ease-out forwards;z-index:9}
+.pop.dn{animation-name:popdn}
+@keyframes popdn{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}20%{transform:translate(-50%,-10%) scale(1.25);opacity:1}70%{transform:translate(-50%,20%) scale(1);opacity:1}100%{transform:translate(-50%,50%) scale(.9);opacity:0}}
 @keyframes pop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}20%{transform:translate(-50%,-90%) scale(1.25);opacity:1}70%{transform:translate(-50%,-120%) scale(1);opacity:1}100%{transform:translate(-50%,-160%) scale(.9);opacity:0}}
 .radarbox{position:absolute;inset:0;overflow:hidden;border-radius:6px;pointer-events:none;z-index:1;opacity:.25;transition:opacity .4s}
 #enemy.armed .radarbox{opacity:1}
 .radar{position:absolute;left:-22%;top:-22%;width:144%;height:144%;border-radius:50%;background:conic-gradient(from 0deg,rgba(140,255,190,0) 0deg,rgba(140,255,190,0) 290deg,rgba(140,255,190,.32) 358deg,rgba(220,255,230,.7) 360deg);animation:spin 3.2s linear infinite}
 .radarbox::after{content:"";position:absolute;inset:0;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 calc(var(--c)*1.6 - 1px),rgba(160,255,200,.18) calc(var(--c)*1.6 - 1px) calc(var(--c)*1.6));}
 @keyframes spin{to{transform:rotate(360deg)}}
-.fleetlist{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px;max-width:calc(var(--c)*10.6)}
-.fl{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:800;padding:3px 8px 3px 4px;border-radius:10px;background:rgba(5,25,42,.5)}
-.fl svg{height:14px;width:auto}
-.fl.dead{opacity:.45;text-decoration:line-through}
-#placeBar,#waitBar{display:none;flex-direction:column;align-items:center;gap:10px;margin-top:14px}
+.fleetlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 10px;margin-top:10px;width:100%;max-width:calc(var(--c)*10.62 + 18px);background:rgba(5,25,42,.45);border-radius:12px;padding:7px 10px}
+.fhead{grid-column:1/-1;font-size:12px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between}
+.fhead b{color:var(--ink)}
+.fs{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;min-width:0}
+.fs svg{height:12px;flex:none}
+.fs .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs .pips{display:flex;gap:2px;flex:none}
+.fs .pips i{width:9px;height:9px;border-radius:2px;background:rgba(217,246,255,.22);border:1px solid rgba(217,246,255,.45)}
+.fs .pips i.h{background:#ff5a1a;border-color:#ffb347;box-shadow:0 0 4px #ff7a1a}
+.fs.dead{opacity:.42}.fs.dead .nm{text-decoration:line-through}
+.fs.dead .pips i{background:#2a3c4c;border-color:#2a3c4c;box-shadow:none}
+#placeBar{display:none;flex-direction:column;align-items:stretch;gap:12px;width:330px;max-width:100%;background:linear-gradient(180deg,rgba(23,75,110,.92),rgba(12,50,78,.92));border:3px solid #2d7fae;border-radius:18px;padding:16px;box-shadow:0 8px 0 rgba(5,25,42,.6);align-self:center}
+#placeBar h3{margin:0;font-size:19px}
+#placeBar .small{margin:0}
 .placing #placeBar{display:flex}
 .placing #enemyWrap{display:none}
+#dock{display:flex;flex-direction:column;gap:6px}
+#dock button{display:flex;align-items:center;gap:8px;padding:7px 10px;font-size:14px;background:#0c3553;box-shadow:0 3px 0 #05192a;text-align:left}
+#dock button svg{height:16px;flex:none}
+#dock button .ln{margin-left:auto;font-size:12px;color:var(--muted)}
+#dock button.done{opacity:.6}
+#dock button.done .ln::before{content:"✓ ";color:var(--mint)}
+#dock button.on{background:#1d5c86;box-shadow:0 0 0 3px var(--sun),0 3px 0 #05192a;opacity:1}
+#placeBar .row{flex-wrap:nowrap}
+#placeBar .row button{flex:1;padding:9px 6px;font-size:13px;white-space:nowrap}
+#readyBtn{font-size:18px;padding:12px}
+#waitMsg{display:none;text-align:center;font-weight:800}
+@media (max-width:779px){#placeBar{width:100%;max-width:440px;padding:12px;gap:9px}#placeBar h3{display:none}#dock{flex-direction:row;flex-wrap:wrap;gap:5px}#dock button{padding:5px 8px;font-size:12px;gap:5px}#dock button svg{height:11px}#dock button .ln{display:none}}
 #roomBar{display:none;justify-content:center;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
 #roomBar.on{display:flex}
 .code-big{font-weight:900;letter-spacing:3px;font-size:20px;color:var(--sun);background:rgba(5,25,42,.6);padding:5px 12px;border-radius:12px}
@@ -156,13 +219,17 @@ input.code{font:inherit;font-weight:800;letter-spacing:2px;text-transform:upperc
 .modal ul{padding-left:20px;margin:6px 0 14px;line-height:1.5}
 .modal .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 table.stats{width:100%;border-collapse:collapse;margin-top:8px;font-weight:700}
-table.stats th,table.stats td{padding:7px 8px;text-align:center;border-bottom:2px solid rgba(255,255,255,.12)}
+table.stats th,table.stats td{white-space:nowrap;padding:7px 8px;text-align:center;border-bottom:2px solid rgba(255,255,255,.12)}
 table.stats th:first-child,table.stats td:first-child{text-align:left;color:var(--muted)}
 #toast{position:fixed;left:50%;top:14px;transform:translateX(-50%) translateY(-120px);z-index:50;background:var(--sun);color:var(--navy);font-weight:900;padding:10px 18px;border-radius:14px;box-shadow:0 5px 0 #b88f10;transition:transform .3s cubic-bezier(.2,1.4,.5,1);text-align:center;max-width:90vw}
 #toast.on{transform:translateX(-50%) translateY(0)}
 .bubbleUp{position:fixed;bottom:-40px;border-radius:50%;border:3px solid rgba(200,240,255,.8);background:rgba(200,240,255,.12);z-index:45;pointer-events:none;animation:rise linear forwards}
 @keyframes rise{to{transform:translateY(-115vh) translateX(var(--sx))}}
-@media (max-width:640px){.logo span{display:none}.hero h1{font-size:46px}#turn{font-size:17px}.boards{gap:14px}}
+@media (max-width:640px){.logo span{display:none}.hero h1{font-size:46px}#turn{font-size:17px}.boards{gap:14px}header{padding:2px 0 4px}.tools button{padding:6px 10px;font-size:14px}}
+.rules .seg button{font-size:14px;padding:9px 4px}
+.rules .toggle{margin-top:10px;font-size:15px}
+.rules .toggle .sw{width:46px;height:26px}.rules .toggle .sw::after{width:16px;height:16px}.rules .toggle.on .sw::after{left:23px}
+#ruleDesc{min-height:38px}
 </style>
 </head>
 <body>
@@ -192,11 +259,13 @@ table.stats th:first-child,table.stats td:first-child{text-align:left;color:var(
         <div class="row"><input class="code" id="joinCode" maxlength="12" placeholder="SS12345" aria-label="Room code"><button id="joinBtn">Join</button></div>
         <div class="small" id="onlineMsg" style="margin-top:8px"></div>
       </div>
-      <div class="card">
-        <h2>💥 Salvo Mode</h2>
-        <p>One shot per ship still afloat. Every loss costs you firepower.</p>
-        <div class="toggle" id="salvoTog"><div class="sw"></div><span id="salvoTxt">Salvo off</span></div>
-        <p class="small" style="margin-top:12px">For online rooms, the room maker's setting is used.</p>
+      <div class="card rules">
+        <h2>📜 House Rules</h2>
+        <div class="seg" id="ruleSeg"><button data-r="classic">Classic</button><button data-r="bonus">Hit = Again</button><button data-r="salvo">Salvo</button></div>
+        <p class="small" id="ruleDesc"></p>
+        <div class="toggle" id="touchTog"><div class="sw"></div><span>Ships can't touch</span></div>
+        <div class="toggle" id="callTog"><div class="sw"></div><span>Name the ship on every hit</span></div>
+        <p class="small" style="margin-top:12px;margin-bottom:0">Online rooms use the host's rules.</p>
       </div>
     </div>
   </section>
@@ -204,13 +273,19 @@ table.stats th:first-child,table.stats td:first-child{text-align:left;color:var(
   <section class="screen" id="game">
     <div id="roomBar"><span>Room</span><span class="code-big" id="roomCode"></span><button id="copyLink">📋 Copy invite link</button><span class="chip" id="friendChip"></span></div>
     <div id="status"><div id="turn">Place your fleet</div><span class="chip" id="shotChip"></span></div>
+    <div id="call" aria-live="polite"></div>
     <div class="boards">
-      <div class="bwrap" id="mineWrap"><h3>🛟 Your Fleet</h3><div class="bframe"><div class="board" id="mine"></div></div><div class="fleetlist" id="myList"></div></div>
-      <div class="bwrap" id="enemyWrap"><h3>🎯 Enemy Waters <span class="tag" id="salvoTag" style="display:none">SALVO</span></h3><div class="bframe"><div class="board" id="enemy"></div></div><div class="fleetlist" id="enList"></div></div>
-    </div>
-    <div id="placeBar">
-      <div class="small" id="placeHint">Drag boats to move them. Tap a boat or press R to rotate.</div>
-      <div class="row" style="justify-content:center"><button id="rotBtn">🔄 Rotate</button><button id="shufBtn">🎲 Shuffle</button><button class="hot" id="readyBtn">✅ Ready!</button></div>
+      <div class="bwrap" id="mineWrap"><h3>🛟 Your Fleet <span class="cnt" id="myCnt"></span></h3><div class="mrow"><div class="bframe"><div class="board" id="mine"></div></div><div id="mineSide"></div></div><div class="fleetlist" id="myList"></div></div>
+      <div class="bwrap" id="enemyWrap"><h3>🎯 Enemy Waters <span class="cnt" id="enCnt"></span><span class="tag" id="rulesTag" style="display:none"></span></h3><div class="bframe"><div class="board" id="enemy"></div></div><div class="fleetlist" id="enList"></div></div>
+      <div id="placeBar">
+        <h3>Deploy your fleet</h3>
+        <p class="small" id="placeHint"></p>
+        <div id="dock"></div>
+        <div class="row" id="placeTools"><button id="rotBtn" title="Rotate (R)">🔄 Rotate</button><button id="shufBtn">🎲 Randomize</button><button id="clearBtn">🧹 Clear</button></div>
+        <p class="small" id="rulesNote"></p>
+        <div id="waitMsg">⏳ Fleet locked in. Waiting for your opponent to finish hiding theirs.</div>
+        <button class="hot" id="readyBtn">✅ Ready</button>
+      </div>
     </div>
   </section>
 </div>
@@ -228,7 +303,8 @@ const rnd = n => Math.floor(Math.random() * n);
 const pick = a => a[rnd(a.length)];
 const FLEET = [
   { id:'flag', name:'Flagship', len:5 }, { id:'cruiser', name:'Cruiser', len:4 },
-  { id:'sub', name:'Sub', len:3 }, { id:'patrol', name:'Patrol', len:3 }, { id:'dinghy', name:'Dinghy', len:2 }];
+  { id:'sub', name:'Submarine', len:3 }, { id:'patrol', name:'Frigate', len:3 }, { id:'dinghy', name:'Dinghy', len:2 }];
+const coord = i => COLS[i % 10] + (Math.floor(i / 10) + 1);
 const COLS = 'ABCDEFGHIJ';
 
 /* ================= sound ================= */
@@ -318,7 +394,7 @@ function shipSVG(id, len) {
 })();
 
 /* ================= core model ================= */
-function cellsOf(s) { const out = []; for (let k = 0; k < s.len; k++) out.push(s.h ? s.r * 10 + s.c + k : (s.r + k) * 10 + s.c); return out; }
+function cellsOf(s) { const out = []; if (s.r < 0) return out; for (let k = 0; k < s.len; k++) out.push(s.h ? s.r * 10 + s.c + k : (s.r + k) * 10 + s.c); return out; }
 function inBounds(s) { return s.r >= 0 && s.c >= 0 && (s.h ? (s.c + s.len <= 10 && s.r < 10) : (s.r + s.len <= 10 && s.c < 10)); }
 function fits(fleet, s, noTouch) {
   if (!inBounds(s)) return false;
@@ -329,14 +405,14 @@ function fits(fleet, s, noTouch) {
   }
   return mine.every(x => !occ.has(x));
 }
-function randomFleet() {
+function randomFleet(strict) {
   for (let attempt = 0; attempt < 50; attempt++) {
     const fleet = []; let ok = true;
     for (const f of FLEET) {
       let placed = false;
       for (let t = 0; t < 300 && !placed; t++) {
         const s = { id: f.id, name: f.name, len: f.len, h: Math.random() < 0.5, r: rnd(10), c: rnd(10) };
-        if (fits(fleet, s, t < 200)) { fleet.push(s); placed = true; }
+        if (fits(fleet, s, strict || t < 200)) { fleet.push(s); placed = true; }
       }
       if (!placed) { ok = false; break; }
     }
@@ -344,10 +420,24 @@ function randomFleet() {
   }
   throw new Error('fleet');
 }
+function around(cells) { const set = new Set(cells), out = new Set(); for (const x of cells) { const r = Math.floor(x / 10), c = x % 10; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, cc = c + dc; if (rr >= 0 && rr < 10 && cc >= 0 && cc < 10 && !set.has(rr * 10 + cc)) out.add(rr * 10 + cc); } } return out; }
+/* cells known to be empty because a sunk ship can't have neighbours (no-touch rule) */
+function autoCells(p, upto) {
+  const out = new Set(); if (!G || !G.noTouch) return out;
+  const f = G.fleets[1 - p]; if (!f) return out;
+  const sh = G.shots[p].slice(0, upto === undefined ? G.shots[p].length : upto), set = new Set(sh);
+  sunkSet(f, sh).forEach(i => around(cellsOf(f[i])).forEach(x => { if (!set.has(x)) out.add(x); }));
+  return out;
+}
 function shipAt(fleet, idx) { for (let i = 0; i < fleet.length; i++) if (cellsOf(fleet[i]).includes(idx)) return i; return -1; }
 function sunkSet(fleet, shots) { const set = new Set(shots); const out = new Set(); fleet.forEach((s, i) => { if (cellsOf(s).every(x => set.has(x))) out.add(i); }); return out; }
 function aliveCount(p) { const f = G.fleets[p]; if (!f) return 5; return f.length - sunkSet(f, G.shots[1 - p]).size; }
-function shotsAllowed(p) { return G.salvo ? Math.max(1, aliveCount(p)) : 1; }
+function shotsAllowed(p) {
+  if (!G.salvo) return 1;
+  const shot = new Set(G.shots[p]), auto = autoCells(p); let free = 0;
+  for (let i = 0; i < 100; i++) if (!shot.has(i) && !auto.has(i)) free++;
+  return Math.max(1, Math.min(aliveCount(p), free));
+}
 function allSunk(p, shots) { return sunkSet(G.fleets[p], shots).size === G.fleets[p].length; }
 function stats(p) { const sh = G.shots[p], f = G.fleets[1 - p] || []; const hits = sh.filter(x => shipAt(f, x) >= 0).length; return { shots: sh.length, hits, acc: sh.length ? Math.round(hits * 100 / sh.length) : 0, sunk: sunkSet(f, sh).size }; }
 
@@ -357,6 +447,7 @@ function aiKnow(p) {
   const sunk = sunkSet(fleet, shots);
   for (const x of shots) k[x] = shipAt(fleet, x) >= 0 ? 2 : 1;
   sunk.forEach(i => cellsOf(fleet[i]).forEach(x => k[x] = 3));
+  autoCells(p).forEach(x => { if (!k[x]) k[x] = 1; });
   return { k, rem: fleet.filter((s, i) => !sunk.has(i)).map(s => s.len) };
 }
 const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]];
@@ -376,7 +467,9 @@ function aiNormal(K, ex) {
     if (!cand.length) for (const h of hits) for (const d of DIRS) { const x = nb(h, d); if (x >= 0 && !k[x] && !ex.has(x)) cand.push(x); }
     if (cand.length) return pick(cand);
   }
-  const par = []; for (let i = 0; i < 100; i++) if (!k[i] && !ex.has(i) && (Math.floor(i / 10) + i % 10) % 2 === 0) par.push(i);
+  // hunt mode: parity grid spaced by the smallest ship still afloat
+  const m = Math.max(2, Math.min(...K.rem)), off = G.par || 0;
+  const par = []; for (let i = 0; i < 100; i++) if (!k[i] && !ex.has(i) && (Math.floor(i / 10) + i % 10 + off) % m === 0) par.push(i);
   return par.length ? pick(par) : aiEasy(K, ex);
 }
 function aiHard(K, ex) {
@@ -401,8 +494,18 @@ function aiPick(p, n) {
 /* ================= state ================= */
 let G = null, sel = null, drag = null, fxChain = Promise.resolve();
 let diffPref = localStorage.getItem('ss_diff') || 'normal';
-let salvoPref = localStorage.getItem('ss_salvo') === '1';
-function newGame(mode) { return { mode, diff: diffPref, salvo: salvoPref, me: 0, fleets: [null, null], shots: [[], []], turn: 0, phase: 'place', winner: -1, seen: [0, 0], pending: [], busy: false, ready: false, endShown: false, round: 1 }; }
+let rulePref = localStorage.getItem('ss_rule') || (localStorage.getItem('ss_salvo') === '1' ? 'salvo' : 'classic');
+let touchPref = localStorage.getItem('ss_notouch') === '1';
+let callPref = localStorage.getItem('ss_callhits') === '1';
+function newGame(mode) { return { mode, diff: diffPref, salvo: rulePref === 'salvo', bonus: rulePref === 'bonus', noTouch: touchPref, callHits: callPref, par: rnd(5), me: 0, fleets: [null, null], shots: [[], []], lastVol: [0, 0], turn: 0, phase: 'place', winner: -1, seen: [0, 0], pending: [], busy: false, ready: false, endShown: false, round: 1 }; }
+function applyRules(g, r) { g.salvo = !!r.salvo; g.bonus = !!r.bonus && !r.salvo; g.noTouch = !!r.noTouch; g.callHits = !!r.callHits; }
+function rulesText(g) {
+  const a = [g.salvo ? 'Salvo (one shot per ship afloat)' : g.bonus ? 'Hit = fire again' : 'Classic (one shot per turn)'];
+  a.push(g.noTouch ? "ships can't touch" : 'ships may touch');
+  if (g.callHits) a.push('hits name the ship');
+  return a.join(' · ');
+}
+const themName = () => G.mode === 'ai' ? 'Computer' : 'Opponent';
 const opp = () => 1 - G.me;
 
 /* ================= boards ================= */
@@ -435,12 +538,28 @@ function drawShips() {
   const myL = myB.querySelector('.ships'); myL.innerHTML = '';
   const mf = G.fleets[G.me] || [];
   const mySunk = sunkSet(mf, G.shots[opp()].slice(0, G.seen[opp()]));
-  mf.forEach((s, i) => { const e = shipEl(s, mySunk.has(i) ? 'wreck' : ''); if (s.id === sel && G.phase === 'place') e.classList.add('sel'); myL.appendChild(e); if (G.phase === 'place' && !G.ready) e.addEventListener('pointerdown', onShipDown); });
+  mf.forEach((s, i) => { if (s.r < 0) return; const e = shipEl(s, mySunk.has(i) ? 'wreck' : ''); if (s.id === sel && G.phase === 'place') e.classList.add('sel'); myL.appendChild(e); if (G.phase === 'place' && !G.ready) e.addEventListener('pointerdown', onShipDown); });
   const enL = enB.querySelector('.ships'); enL.innerHTML = '';
   const ef = G.fleets[opp()];
   if (ef) {
     const enSunk = sunkSet(ef, G.shots[G.me].slice(0, G.seen[G.me]));
     ef.forEach((s, i) => { if (enSunk.has(i)) enL.appendChild(shipEl(s, 'wreck')); else if (G.phase === 'over' && G.endShown) enL.appendChild(shipEl(s, 'ghost')); });
+  }
+  if (G.phase === 'place') drawDock();
+}
+function drawAuto() {
+  for (const p of [0, 1]) {
+    const board = 1 - p === G.me ? myB : enB;
+    autoCells(p, G.seen[p]).forEach(x => { if (!board.querySelector(`.marks [data-i="${x}"]`)) setMark(board, x, 'auto'); });
+  }
+}
+/* gold frame on the most recent shot (or salvo) on each board */
+function markLast() {
+  for (const p of [0, 1]) {
+    const board = 1 - p === G.me ? myB : enB;
+    board.querySelectorAll('.mk.last').forEach(m => m.classList.remove('last'));
+    const sh = G.shots[p], from = Math.max(0, sh.length - (G.lastVol[p] || 1));
+    for (let k = from; k < Math.min(G.seen[p], sh.length); k++) { const m = board.querySelector(`.marks [data-i="${sh[k]}"]`); if (m) m.classList.add('last'); }
   }
 }
 function drawAll() {
@@ -451,16 +570,40 @@ function drawAll() {
     const sh = G.shots[p].slice(0, G.seen[p]), sunk = sunkSet(f, sh), board = tgt === G.me ? myB : enB;
     for (const x of sh) { const si = shipAt(f, x); setMark(board, x, si < 0 ? 'miss' : (sunk.has(si) ? 'hit sunkc' : 'hit')); }
   }
+  drawAuto(); markLast();
   G.pending.forEach(x => setMark(enB, x, 'aim'));
   drawLists();
 }
 function drawLists() {
-  for (const [p, el] of [[G.me, '#myList'], [opp(), '#enList']]) {
+  for (const [p, el, cnt, title] of [[G.me, '#myList', '#myCnt', 'Your fleet'], [opp(), '#enList', '#enCnt', 'Enemy fleet']]) {
     const f = G.fleets[p] || FLEET.map(s => ({ ...s, r: 0, c: 0, h: true }));
-    const sunk = G.fleets[p] ? sunkSet(f, G.shots[1 - p].slice(0, G.seen[1 - p])) : new Set();
-    $(el).innerHTML = f.map((s, i) => `<span class="fl ${sunk.has(i) ? 'dead' : ''}">${shipSVG(s.id, s.len).replace('<svg', `<svg style="width:${s.len * 14}px"`)}${s.name}</span>`).join('');
+    const seen = G.shots[1 - p].slice(0, G.seen[1 - p]), set = new Set(seen);
+    const sunk = G.fleets[p] ? sunkSet(f, seen) : new Set();
+    const showHits = p === G.me || G.callHits;
+    const afloat = f.length - sunk.size;
+    $(cnt).textContent = `${afloat}/${f.length} afloat`;
+    $(el).innerHTML = `<div class="fhead"><span>${title}</span><b>${afloat} left</b></div>` + f.map((s, i) => {
+      const cs = cellsOf(s), hits = G.fleets[p] ? cs.filter(x => set.has(x)).length : 0;
+      const pips = Array.from({ length: s.len }, (_, j) => `<i class="${sunk.has(i) || (showHits && j < hits) ? 'h' : ''}"></i>`).join('');
+      return `<div class="fs ${sunk.has(i) ? 'dead' : ''}">${shipSVG(s.id, s.len).replace('<svg', `<svg style="width:${s.len * 9}px"`)}<span class="nm">${s.name}</span><span class="pips">${pips}</span></div>`;
+    }).join('');
   }
 }
+/* the "call" line: what the last shots were, like calling hit / miss across the table */
+let calls = [];
+function announce(p, idx, kind, ship, k) {
+  const who = p === G.me ? 'You' : themName();
+  let txt;
+  if (kind === 'miss') txt = '<b class="miss">miss</b>';
+  else if (kind === 'sunk') txt = p === G.me ? `<b class="sunk">sank their ${ship.name}</b>` : `<b class="sunk">sank your ${ship.name}</b>`;
+  else txt = p === G.me ? `<b class="hit">hit${G.callHits ? ' (' + ship.name + ')' : ''}</b>` : `<b class="hit">hit your ${ship.name}</b>`;
+  // a salvo is called as one line: "You: B4 miss, C4 hit, D9 miss"
+  const vs = G.shots[p].length - (G.lastVol[p] || 1), prev = calls.find(c => c.p === p);
+  const html = prev && G.salvo && k > vs && prev.vs === vs ? `${prev.html}, ${coord(idx)} ${txt}` : `${who}: ${coord(idx)} ${txt}`;
+  calls = calls.filter(c => c.p !== p); calls.push({ p, vs, html });
+  $('#call').innerHTML = calls.map((c, i) => `<span class="${i === calls.length - 1 ? 'new' : ''}">${c.html}</span>`).join('');
+}
+function clearCalls() { calls = []; $('#call').innerHTML = ''; }
 function fxAt(board, idx, cls, style = {}, life = 1200) {
   const e = document.createElement('div'); e.className = cls;
   const r = Math.floor(idx / 10), c = idx % 10;
@@ -468,7 +611,7 @@ function fxAt(board, idx, cls, style = {}, life = 1200) {
   Object.entries(style).forEach(([k, v]) => e.style.setProperty(k, v));
   board.querySelector('.fx').appendChild(e); setTimeout(() => e.remove(), life); return e;
 }
-function popText(board, idx, txt, color) { const e = fxAt(board, idx, 'pop', {}, 1100); e.textContent = txt; if (color) e.style.color = color; }
+function popText(board, idx, txt, color) { const e = fxAt(board, idx, Math.floor(idx / 10) < 2 ? 'pop dn' : 'pop', {}, 1100); e.textContent = txt; if (color) e.style.color = color; }
 function shake() { document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake'); setTimeout(() => document.body.classList.remove('shake'), 520); }
 let toastT = 0;
 function toast(msg, ms = 1800) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
@@ -485,7 +628,8 @@ async function animShot(p, k) {
     fxAt(board, idx, 'ripple', {}, 900); fxAt(board, idx, 'column', {}, 700);
     for (let i = 0; i < 7; i++) { const a = Math.random() * Math.PI * 2; fxAt(board, idx, 'drop', { '--dx': `calc(var(--c)*${(Math.cos(a) * 0.9).toFixed(2)})`, '--dy': `calc(var(--c)*${(-0.6 - Math.random() * 0.9).toFixed(2)})` }, 800); }
     setMark(board, idx, 'miss fresh');
-    if (k % 2 === 0 || !G.salvo) popText(board, idx, 'Splash', '#bff1ff');
+    if (k % 2 === 0 || !G.salvo) popText(board, idx, 'Miss', '#bff1ff');
+    announce(p, idx, 'miss', null, k);
   } else {
     sfx.boom();
     fxAt(board, idx, 'flash', {}, 600);
@@ -503,12 +647,15 @@ async function animShot(p, k) {
       if (board === enB) { layer.appendChild(shipEl(ship, 'reveal')); }
       else { const e = layer.querySelector(`[data-id="${ship.id}"]`); if (e) e.classList.add('sinkme'); }
       popText(board, cellsOf(ship)[Math.floor(ship.len / 2)], 'SUNK!', '#ffd23f');
-      toast(p === G.me ? `💥 You sank their ${ship.name}!` : `🫧 Your ${ship.name} was sunk!`);
+      toast(p === G.me ? `💥 You sank their ${ship.name} (${ship.len})` : `🫧 They sank your ${ship.name} (${ship.len})`);
+      announce(p, idx, 'sunk', ship, k);
+      drawAuto();
       drawLists();
       await wait(900);
-    } else popText(board, idx, 'BOOM!', '#ffb347');
+    } else { popText(board, idx, (G.callHits || board === myB) && !(board === myB && $('#game').classList.contains('compact')) ? 'HIT ' + ship.name : 'HIT!', '#ffb347'); announce(p, idx, 'hit', ship, k); }
   }
   G.seen[p] = k + 1;
+  markLast(); drawLists();
   updateHud();
   await wait(G.salvo ? 180 : 260);
 }
@@ -534,44 +681,92 @@ function updateHud() {
   const t = $('#turn'); t.className = '';
   const gameEl = $('#game');
   gameEl.classList.toggle('placing', G.phase === 'place');
-  $('#salvoTag').style.display = G.salvo ? '' : 'none';
+  const tag = G.salvo ? 'SALVO' : G.bonus ? 'HIT = AGAIN' : '';
+  $('#rulesTag').style.display = tag ? '' : 'none'; $('#rulesTag').textContent = tag;
   enB.classList.toggle('armed', !!canFire());
+  const battle = G.phase === 'battle';
+  $('#enemyWrap').classList.toggle('active', battle && G.turn === G.me);
+  $('#enemyWrap').classList.toggle('idle', battle && G.turn !== G.me);
+  $('#mineWrap').classList.toggle('active', battle && G.turn !== G.me);
+  $('#mineWrap').classList.toggle('idle', battle && G.turn === G.me);
   if (G.phase === 'place') {
-    if (G.ready) { t.textContent = '⏳ Waiting for your friend to hide their fleet...'; $('#placeBar').style.display = 'none'; }
-    else { t.textContent = '🛠 Place your fleet'; $('#placeBar').style.display = ''; }
+    const all = myFleet().every(s => s.r >= 0);
+    $('#readyBtn').disabled = !all;
+    $('#rulesNote').textContent = 'Rules: ' + rulesText(G) + '.';
+    $('#placeHint').textContent = all ? 'Drag a ship to move it. Tap it (or press R) to rotate. Happy with it? Hit Ready.' : 'Pick a ship from the list, then tap a square to drop it there. R or Rotate flips it first.';
+    for (const id of ['#dock', '#placeTools', '#readyBtn', '#placeHint']) $(id).style.display = G.ready ? 'none' : '';
+    $('#waitMsg').style.display = G.ready ? 'block' : 'none';
+    t.textContent = G.ready ? '⏳ Waiting for your opponent' : '🛠 Place your fleet';
     $('#shotChip').style.display = 'none';
   } else {
-    $('#placeBar').style.display = '';
     $('#shotChip').style.display = '';
     const s = stats(G.me); $('#shotChip').textContent = `🎯 Shots ${s.shots} · Hits ${s.hits}`;
-    if (G.phase === 'over') t.textContent = G.winner === G.me ? '🏆 You win!' : '🌊 Fleet lost!';
+    if (G.phase === 'over') t.textContent = G.winner === G.me ? '🏆 You win!' : '🌊 Fleet lost';
     else if (G.turn === G.me) {
       t.className = 'mine';
       const n = shotsAllowed(G.me);
-      t.textContent = G.salvo ? `🎯 Your salvo! Pick ${n} target${n > 1 ? 's' : ''} (${G.pending.length}/${n})` : '🎯 Your turn: pick a target';
-    } else { t.className = 'theirs'; t.textContent = G.mode === 'ai' ? '🤖 Enemy admiral is aiming...' : '⏳ Friend is aiming...'; }
+      t.textContent = G.salvo ? `🎯 Your salvo: pick ${n} target${n > 1 ? 's' : ''} (${G.pending.length}/${n})` : '🎯 Your turn: fire at Enemy Waters';
+    } else { t.className = 'theirs'; t.textContent = G.mode === 'ai' ? '🤖 Computer is aiming...' : '⏳ Opponent is aiming...'; }
   }
   if (G.mode === 'online' && S) {
     const other = S.players.find(p => p.id !== PID);
-    $('#friendChip').textContent = !other ? '👀 Waiting for a friend to join' : (other.ships ? '✅ Friend ready' : '🛠 Friend is placing ships');
-    if (G.phase !== 'place') $('#friendChip').textContent = '🤝 Friend connected';
+    $('#friendChip').textContent = !other ? '👀 Waiting for someone to join' : (other.ships ? '✅ Opponent ready' : '🛠 Opponent is placing ships');
+    if (G.phase !== 'place') $('#friendChip').textContent = '🤝 Opponent connected';
   }
   layout();
 }
 function layout() {
   if (!G) return;
-  const w = innerWidth, h = innerHeight; let cm, ce;
-  if (G.phase === 'place') cm = ce = Math.min(46, (w - 50) / 10.9, Math.max(26, (h - 270) / 10.9));
-  else if (w >= 780) cm = ce = Math.min(44, (w - 120) / 22, Math.max(24, (h - 250) / 10.9));
-  else { ce = Math.min(38, (w - 46) / 10.9); cm = Math.min(28, ce * 0.72); }
+  const w = innerWidth, h = innerHeight, narrow = w < 780, compact = narrow && G.phase !== 'place'; let cm, ce;
+  $('#game').classList.toggle('compact', compact);
+  const hdr = $('header').offsetHeight + ($('#roomBar').classList.contains('on') && !compact ? $('#roomBar').offsetHeight + 8 : 0);
+  if (G.phase === 'place') cm = ce = narrow ? Math.min(40, (w - 50) / 10.9, Math.max(24, (h - hdr - 310) / 10.9)) : Math.min(46, (w - 430) / 10.9, Math.max(26, (h - hdr - 110) / 10.9));
+  else if (!narrow) cm = ce = Math.min(44, (w - 120) / 22, Math.max(24, (h - hdr - 260) / 10.9));
+  else { cm = Math.max(13, Math.min(w >= 600 ? 30 : 22, (w * 0.5 - 24) / 10.7)); ce = Math.min(40, (w - 40) / 10.7, Math.max(25, (h - hdr - 150 - (G.salvo ? 30 : 0) - cm * 10.7) / 10.7)); }
   $('#mineWrap').style.setProperty('--c', Math.floor(cm) + 'px'); $('#enemyWrap').style.setProperty('--c', Math.floor(ce) + 'px');
   $('#myList').style.setProperty('--c', Math.floor(Math.max(cm, 30)) + 'px'); $('#enList').style.setProperty('--c', Math.floor(Math.max(ce, 30)) + 'px');
-  $('#enemyWrap').style.order = w < 780 ? -1 : 0;
+  $('#enemyWrap').style.order = narrow ? -1 : 0;
+  // phone: enemy board on top, your mini board below with both fleet trackers beside it
+  const side = $('#mineSide'), en = $('#enList'), my = $('#myList');
+  if (compact && en.parentNode !== side) side.append(en, my);
+  else if (!compact && en.parentNode === side) { $('#enemyWrap').appendChild(en); $('#mineWrap').appendChild(my); }
 }
 addEventListener('resize', layout);
 
 /* ================= placement ================= */
 function myFleet() { return G.fleets[G.me]; }
+function drawDock() {
+  const f = myFleet(); if (!f) return;
+  $('#dock').innerHTML = f.map(s => `<button data-id="${s.id}" class="${s.r >= 0 ? 'done' : ''} ${s.id === sel ? 'on' : ''}">${shipSVG(s.id, s.len).replace('<svg', `<svg style="width:${s.len * 11}px"`)}<span>${s.name}</span><span class="ln">${s.len} squares</span></button>`).join('');
+  $('#dock').querySelectorAll('button').forEach(b => b.onclick = () => { if (!G || G.ready) return; sel = b.dataset.id; sfx.click(); drawShips(); });
+}
+function nextUnplaced() { const u = myFleet().find(s => s.r < 0); return u ? u.id : null; }
+function anchorFor(sh, idx, h) {
+  let r = Math.floor(idx / 10), c = idx % 10;
+  if (h) c = Math.min(c, 10 - sh.len); else r = Math.min(r, 10 - sh.len);
+  return { ...sh, r, c, h };
+}
+let preview = null;
+function clearPreview() { if (preview) { preview.remove(); preview = null; } }
+myB.addEventListener('pointermove', e => {
+  if (!G || G.phase !== 'place' || G.ready || drag || e.pointerType === 'touch') return;
+  const sh = myFleet().find(s => s.id === sel); const cell = e.target.closest('.cell');
+  if (!sh || sh.r >= 0 || !cell) { clearPreview(); return; }
+  const cand = anchorFor(sh, +cell.dataset.i, sh.h);
+  clearPreview(); preview = shipEl(cand, 'preview' + (fits(myFleet(), cand, G.noTouch) ? '' : ' bad')); myB.querySelector('.ships').appendChild(preview);
+});
+myB.addEventListener('pointerleave', clearPreview);
+myB.addEventListener('click', e => {
+  if (!G || G.phase !== 'place' || G.ready) return;
+  const cell = e.target.closest('.cell'); if (!cell) return;
+  const sh = myFleet().find(s => s.id === sel);
+  if (!sh || sh.r >= 0) { const u = nextUnplaced(); if (!u) return; sel = u; }
+  const ship = myFleet().find(s => s.id === sel), cand = anchorFor(ship, +cell.dataset.i, ship.h);
+  clearPreview();
+  if (fits(myFleet(), cand, G.noTouch)) { Object.assign(ship, cand); sfx.place(); sel = nextUnplaced() || ship.id; }
+  else { sfx.bad(); toast(G.noTouch ? "Doesn't fit there (ships can't touch)" : "Doesn't fit there"); }
+  drawShips(); updateHud();
+});
 function onShipDown(e) {
   if (!G || G.phase !== 'place' || G.ready) return;
   const el = e.currentTarget, sh = myFleet().find(s => s.id === el.dataset.id);
@@ -588,7 +783,7 @@ function dragPlace(px, py) {
   let r = Math.round(pr - d.offR), c = Math.round(pc - d.offC);
   if (d.h) { r = Math.max(0, Math.min(9, r)); c = Math.max(0, Math.min(10 - L, c)); } else { r = Math.max(0, Math.min(10 - L, r)); c = Math.max(0, Math.min(9, c)); }
   d.r = r; d.c = c; pos(d.el, r, c); d.el.classList.toggle('v', !d.h);
-  d.el.classList.toggle('bad', !fits(myFleet(), { ...d.sh, r, c, h: d.h }));
+  d.el.classList.toggle('bad', !fits(myFleet(), { ...d.sh, r, c, h: d.h }, G.noTouch));
   d.px = px; d.py = py;
 }
 function onShipMove(e) {
@@ -601,14 +796,15 @@ function onShipUp() {
   d.el.removeEventListener('pointermove', onShipMove); d.el.removeEventListener('pointerup', onShipUp); d.el.removeEventListener('pointercancel', onShipUp);
   if (!d.moved) { rotateShip(d.sh); return; }
   const cand = { ...d.sh, r: d.r, c: d.c, h: d.h };
-  if (fits(myFleet(), cand)) { Object.assign(d.sh, cand); sfx.place(); } else sfx.bad();
+  if (fits(myFleet(), cand, G.noTouch)) { Object.assign(d.sh, cand); sfx.place(); } else sfx.bad();
   drawShips();
 }
 function rotateShip(sh) {
   if (!sh) { sfx.bad(); toast('Select a ship first, then rotate'); return; }
+  if (sh.r < 0) { sh.h = !sh.h; sfx.click(); toast(sh.h ? '↔ Horizontal' : '↕ Vertical', 900); return; }
   const cand = { ...sh, h: !sh.h };
   if (cand.h) cand.c = Math.min(cand.c, 10 - cand.len); else cand.r = Math.min(cand.r, 10 - cand.len);
-  if (fits(myFleet(), cand)) { Object.assign(sh, cand); sfx.place(); drawShips(); }
+  if (fits(myFleet(), cand, G.noTouch)) { Object.assign(sh, cand); sfx.place(); drawShips(); }
   else { sfx.bad(); drawShips(); const e = myB.querySelector(`.ship[data-id="${sh.id}"]`); if (e) e.classList.add('wiggle'); }
 }
 addEventListener('keydown', e => {
@@ -618,11 +814,18 @@ addEventListener('keydown', e => {
   rotateShip(myFleet().find(s => s.id === sel));
 });
 $('#rotBtn').onclick = () => rotateShip(G && myFleet().find(s => s.id === sel));
-$('#shufBtn').onclick = () => { if (!G || G.ready) return; G.fleets[G.me] = randomFleet(); sfx.place(); drawShips(); };
+$('#shufBtn').onclick = () => { if (!G || G.ready) return; G.fleets[G.me] = randomFleet(G.noTouch); sel = null; sfx.place(); drawShips(); updateHud(); };
+$('#clearBtn').onclick = () => { if (!G || G.ready) return; myFleet().forEach(s => { s.r = -1; s.c = -1; s.h = true; }); sel = myFleet()[0].id; sfx.click(); drawShips(); updateHud(); };
 $('#readyBtn').onclick = async () => {
   if (!G || G.phase !== 'place' || G.ready) return;
-  sfx.ping(); sel = null;
-  if (G.mode === 'ai') { G.ready = true; G.phase = 'battle'; G.turn = 0; drawAll(); updateHud(); toast('⚓ Battle stations! You fire first.'); return; }
+  if (myFleet().some(s => s.r < 0)) { sfx.bad(); toast('Place all 5 ships first'); return; }
+  sfx.ping(); sel = null; clearPreview();
+  if (G.mode === 'ai') {
+    G.ready = true; G.phase = 'battle'; G.turn = rnd(2); drawAll(); updateHud();
+    toast(G.turn === 0 ? '🪙 Coin toss: you fire first' : '🪙 Coin toss: the computer fires first', 2200);
+    if (G.turn === 1) aiTurn();
+    return;
+  }
   G.ready = true; updateHud(); drawShips();
   const mine = myFleet().map(s => ({ id: s.id, name: s.name, len: s.len, r: s.r, c: s.c, h: s.h }));
   const ok = await act(s => { const i = s.players.findIndex(p => p.id === PID); if (i < 0 || s.phase !== 'place') return false; s.players[i].ships = mine; if (s.players.length === 2 && s.players.every(p => p.ships)) { s.phase = 'battle'; s.turn = s.starter; } return true; });
@@ -634,7 +837,7 @@ enB.addEventListener('click', e => {
   const cell = e.target.closest('.cell'); if (!cell) return;
   const idx = +cell.dataset.i;
   if (!canFire()) { if (G && G.phase === 'battle') sfx.bad(); return; }
-  if (G.shots[G.me].includes(idx)) { sfx.bad(); return; }
+  if (G.shots[G.me].includes(idx) || autoCells(G.me).has(idx)) { sfx.bad(); return; }
   const pi = G.pending.indexOf(idx);
   if (pi >= 0) { G.pending.splice(pi, 1); const m = enB.querySelector(`.marks [data-i="${idx}"]`); if (m) m.remove(); enB.querySelector(`.cell[data-i="${idx}"]`).classList.remove('shot'); updateHud(); return; }
   G.pending.push(idx); setMark(enB, idx, 'aim'); sfx.click();
@@ -646,11 +849,13 @@ async function fire() {
   updateHud();
   if (G.mode === 'ai') {
     const g = G;
-    G.shots[G.me].push(...cells);
-    if (allSunk(opp(), G.shots[G.me])) { G.phase = 'over'; G.winner = G.me; } else G.turn = opp();
+    G.shots[G.me].push(...cells); G.lastVol[G.me] = cells.length;
+    const hit = cells.some(x => shipAt(G.fleets[opp()], x) >= 0);
+    if (allSunk(opp(), G.shots[G.me])) { G.phase = 'over'; G.winner = G.me; } else G.turn = G.bonus && hit ? G.me : opp();
     await queueFx(); if (G !== g) return;
     G.busy = false;
-    if (G.phase === 'battle') aiTurn();
+    if (G.phase === 'battle' && G.turn !== G.me) aiTurn();
+    else if (G.phase === 'battle' && hit && G.bonus) toast('🎯 Hit! Fire again', 1100);
     updateHud();
   } else {
     const ok = await act(s => {
@@ -658,8 +863,10 @@ async function fire() {
       if (s.phase !== 'battle' || s.turn !== i) return false;
       const fresh = cells.filter(x => !s.shots[i].includes(x)); if (!fresh.length) return false;
       s.shots[i].push(...fresh);
+      s.lastVol = s.lastVol || [1, 1]; s.lastVol[i] = fresh.length;
       const of = s.players[1 - i].ships, set = new Set(s.shots[i]);
-      if (of.every(sh => cellsOf(sh).every(x => set.has(x)))) { s.phase = 'over'; s.winner = i; } else s.turn = 1 - i;
+      const hit = fresh.some(x => of.some(sh => cellsOf(sh).includes(x)));
+      if (of.every(sh => cellsOf(sh).every(x => set.has(x)))) { s.phase = 'over'; s.winner = i; } else s.turn = s.bonus && !s.salvo && hit ? i : 1 - i;
       return true;
     });
     G.busy = false;
@@ -673,11 +880,13 @@ async function aiTurn() {
   await wait(650 + Math.random() * 400);
   if (G !== g || G.phase !== 'battle') return;
   const cells = aiPick(1, shotsAllowed(1));
-  G.shots[1].push(...cells);
-  if (allSunk(0, G.shots[1])) { G.phase = 'over'; G.winner = 1; } else G.turn = 0;
+  G.shots[1].push(...cells); G.lastVol[1] = cells.length;
+  const hit = cells.some(x => shipAt(G.fleets[0], x) >= 0);
+  if (allSunk(0, G.shots[1])) { G.phase = 'over'; G.winner = 1; } else G.turn = G.bonus && hit ? 1 : 0;
   await queueFx(); if (G !== g) return;
-  if (G.phase === 'battle') { sfx.ping(); }
   updateHud();
+  if (G.phase === 'battle' && G.turn === 1) return aiTurn();
+  if (G.phase === 'battle') { sfx.ping(); }
 }
 
 /* ================= end screen ================= */
@@ -685,9 +894,9 @@ function showEnd() {
   if (!G) return;
   const win = G.winner === G.me, a = stats(G.me), b = stats(opp());
   drawShips();
-  const them = G.mode === 'ai' ? `Computer (${G.diff})` : 'Friend';
+  const them = G.mode === 'ai' ? `Computer (${G.diff})` : 'Opponent';
   openModal(`<h2 class="${win ? 'win' : 'lose'}">${win ? '🏆 Victory!' : '🫧 Sunk!'}</h2>
-    <p style="text-align:center;margin:0 0 6px">${win ? 'Clean sweep. Their whole fleet is now a reef.' : 'They found every last boat. Run it back?'}</p>
+    <p style="text-align:center;margin:0 0 6px">${win ? 'Clean sweep. Their whole fleet is now an artificial reef.' : 'They found every last ship. Run it back?'}</p>
     <table class="stats"><tr><th></th><th>You</th><th>${them}</th></tr>
     <tr><td>Shots fired</td><td>${a.shots}</td><td>${b.shots}</td></tr>
     <tr><td>Hits</td><td>${a.hits}</td><td>${b.hits}</td></tr>
@@ -696,7 +905,7 @@ function showEnd() {
     <div class="btns">${G.mode === 'ai' ? '<button class="hot" id="againBtn">🔁 Play again</button>' : '<button class="hot" id="rematchBtn">🔁 Rematch</button>'}<button id="menuBtn">🏠 Menu</button></div>`);
   if (win) { sfx.win(); confetti(); } else { sfx.lose(); bubbles(); }
   const ag = $('#againBtn'); if (ag) ag.onclick = () => { closeModal(); startAi(); };
-  const rm = $('#rematchBtn'); if (rm) rm.onclick = async () => { closeModal(); await act(s => { if (s.phase !== 'over') return false; s.phase = 'place'; s.players.forEach(p => p.ships = null); s.shots = [[], []]; s.starter = 1 - s.starter; s.winner = -1; s.round++; return true; }); };
+  const rm = $('#rematchBtn'); if (rm) rm.onclick = async () => { closeModal(); await act(s => { if (s.phase !== 'over') return false; s.phase = 'place'; s.players.forEach(p => p.ships = null); s.shots = [[], []]; s.lastVol = [1, 1]; s.starter = 1 - s.starter; s.winner = -1; s.round++; return true; }); };
   $('#menuBtn').onclick = () => { closeModal(); goMenu(); };
 }
 function confetti() {
@@ -726,29 +935,35 @@ function closeModal() { $('#ov').classList.remove('on'); }
 $('#ov').addEventListener('click', e => { if (e.target.id === 'ov' && !(G && G.phase === 'over')) closeModal(); });
 function showHelp() {
   openModal(`<h2>How to play</h2><ul>
-    <li><b>Hide your fleet:</b> drag your 5 boats onto your grid. Tap a boat (or press <b>R</b>) to turn it. <b>Shuffle</b> places them for you.</li>
-    <li><b>Take turns firing:</b> tap a square in <b>Enemy Waters</b>. A white dot is a splash (miss). Fire means a hit!</li>
-    <li>Hit every square of a boat to <b>sink</b> it. Sink all 5 enemy boats to win.</li>
-    <li><b>Salvo mode:</b> you get one shot per boat still floating, so protect your fleet.</li>
-    <li>Your fleet: Flagship (5), Cruiser (4), Sub (3), Patrol (3), Dinghy (2).</li></ul>
-    <p class="small">Tip: once you get a hit, try the squares next to it to find which way the boat points.</p>
-    <div class="btns"><button class="hot" id="okHelp">Got it!</button></div>`);
+    <li><b>The grid:</b> 10 by 10, columns A to J, rows 1 to 10. Ships sit in a straight line, horizontal or vertical, never diagonal, and can't overlap.</li>
+    <li><b>Your fleet:</b> Flagship (5), Cruiser (4), Submarine (3), Frigate (3), Dinghy (2). 17 squares total.</li>
+    <li><b>Setup:</b> your fleet starts in a random layout. Drag ships to move them, tap one or press <b>R</b> to rotate, or <b>Clear</b> the board and place each ship by hand. Hit <b>Ready</b> when you're done.</li>
+    <li><b>Battle:</b> a coin toss decides who opens. On your turn, fire one shot into <b>Enemy Waters</b> (right side, or the top board on a phone). Every shot is called: <b>miss</b>, <b>hit</b>, or <b>sunk</b> with the ship's name.</li>
+    <li><b>Win:</b> sink all five enemy ships before they sink yours.</li>
+    <li><b>House rules</b> (menu): <b>Hit = Again</b> lets you keep firing after a hit. <b>Salvo</b> gives one shot per ship you still have afloat. <b>Ships can't touch</b> keeps a one-square gap around every ship and auto-marks the water around a wreck.</li></ul>
+    <p class="small">The gold frame marks the most recent shot on each board. Pro move: after a hit, probe the four neighbors to find which way the ship runs, and hunt in a checkerboard until then.</p>
+    <div class="btns"><button class="hot" id="okHelp">Let's play</button></div>`);
   $('#okHelp').onclick = closeModal;
 }
 $('#helpBtn').onclick = showHelp;
+const RULE_DESC = { classic: 'The tabletop rule: one shot per turn, then it passes.', bonus: 'Popular online twist: land a hit and you fire again. Miss and the turn passes.', salvo: 'One shot per ship you still have afloat. Every loss costs you firepower.' };
 function drawMenuPrefs() {
   document.querySelectorAll('#diffSeg button').forEach(b => b.classList.toggle('on', b.dataset.d === diffPref));
-  $('#salvoTog').classList.toggle('on', salvoPref); $('#salvoTxt').textContent = salvoPref ? 'Salvo on' : 'Salvo off';
+  document.querySelectorAll('#ruleSeg button').forEach(b => b.classList.toggle('on', b.dataset.r === rulePref));
+  $('#ruleDesc').textContent = RULE_DESC[rulePref];
+  $('#touchTog').classList.toggle('on', touchPref); $('#callTog').classList.toggle('on', callPref);
 }
 document.querySelectorAll('#diffSeg button').forEach(b => b.onclick = () => { diffPref = b.dataset.d; localStorage.setItem('ss_diff', diffPref); sfx.click(); drawMenuPrefs(); });
-$('#salvoTog').onclick = () => { salvoPref = !salvoPref; localStorage.setItem('ss_salvo', salvoPref ? '1' : '0'); sfx.click(); drawMenuPrefs(); };
+document.querySelectorAll('#ruleSeg button').forEach(b => b.onclick = () => { rulePref = b.dataset.r; localStorage.setItem('ss_rule', rulePref); sfx.click(); drawMenuPrefs(); });
+$('#touchTog').onclick = () => { touchPref = !touchPref; localStorage.setItem('ss_notouch', touchPref ? '1' : '0'); sfx.click(); drawMenuPrefs(); };
+$('#callTog').onclick = () => { callPref = !callPref; localStorage.setItem('ss_callhits', callPref ? '1' : '0'); sfx.click(); drawMenuPrefs(); };
 drawMenuPrefs();
-function showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+function showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); document.body.classList.toggle('ingame', id === 'game'); }
 function goMenu() { stopOnline(); G = null; if (location.hash) history.replaceState(null, '', location.pathname + location.search); showScreen('menu'); $('#roomBar').classList.remove('on'); }
 $('#logo').onclick = () => { if (!G || G.phase === 'place' || G.phase === 'over' || confirm('Leave this battle?')) { closeModal(); goMenu(); } };
 function startAi() {
   stopOnline(); closeModal();
-  G = newGame('ai'); G.fleets[0] = randomFleet(); G.fleets[1] = randomFleet(); sel = null;
+  G = newGame('ai'); G.fleets[0] = randomFleet(G.noTouch); G.fleets[1] = randomFleet(G.noTouch); sel = null; clearCalls();
   $('#roomBar').classList.remove('on');
   showScreen('game'); drawAll(); updateHud(); sfx.click();
 }
@@ -788,9 +1003,10 @@ function applyRemote(s, v) {
   const me = S.players.findIndex(p => p.id === PID); if (me < 0) return;
   let fresh = false;
   if (!G || G.mode !== 'online' || G.round !== S.round) {
-    G = newGame('online'); G.me = me; G.round = S.round; G.fleets[me] = randomFleet(); sel = null; fresh = true;
+    if (G && G.mode === 'online' && G.round < S.round) { closeModal(); toast('🔁 Rematch on. Hide your fleet again.', 2200); }
+    G = newGame('online'); G.me = me; G.round = S.round; applyRules(G, S); G.fleets[me] = randomFleet(G.noTouch); sel = null; fresh = true; clearCalls();
   }
-  G.salvo = !!S.salvo;
+  applyRules(G, S); G.lastVol = (S.lastVol || [1, 1]).slice();
   const wasPlace = G.phase === 'place';
   if (S.players[me].ships) { G.fleets[me] = S.players[me].ships.map(x => ({ ...x })); G.ready = true; }
   const o = S.players[1 - me]; G.fleets[1 - me] = o && o.ships ? o.ships.map(x => ({ ...x })) : null;
@@ -798,7 +1014,7 @@ function applyRemote(s, v) {
   G.phase = S.phase === 'place' ? 'place' : S.phase;
   showScreen('game');
   if (fresh && G.phase !== 'place') { G.seen = [G.shots[0].length, G.shots[1].length]; if (G.phase === 'over') G.endShown = true; drawAll(); }
-  else if (fresh || (wasPlace && G.phase !== 'place')) { drawAll(); if (!fresh) { sfx.ping(); toast(G.turn === G.me ? '⚓ Battle stations! You fire first.' : '⚓ Battle stations! Your friend fires first.'); } }
+  else if (fresh || (wasPlace && G.phase !== 'place')) { drawAll(); if (!fresh) { sfx.ping(); toast(G.turn === G.me ? '⚓ Battle stations. You fire first.' : '⚓ Battle stations. Your opponent fires first.'); } }
   updateHud();
   queueFx();
 }
@@ -814,7 +1030,7 @@ async function enterRoom(code) {
   const msg = $('#onlineMsg'); msg.textContent = 'Connecting...';
   try {
     let d = await store.get(code);
-    if (!d) { msg.textContent = `No room called ${code}. Check the code!`; goMenu(); return; }
+    if (!d) { msg.textContent = `No room called ${code}. Double-check the code.`; goMenu(); return; }
     if (!d.state.players.some(p => p.id === PID)) {
       if (d.state.players.length >= 2) { msg.textContent = 'That room is already full.'; goMenu(); return; }
       const ok = await act(s => { if (s.players.some(p => p.id === PID)) return true; if (s.players.length >= 2) return false; s.players.push({ id: PID, ships: null }); return true; });
@@ -830,9 +1046,9 @@ $('#createRoom').onclick = async () => {
   const code = 'SS' + Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[rnd(32)]).join('');
   $('#onlineMsg').textContent = 'Making room...'; sfx.click();
   try {
-    await store.create(code, { g: 'seastrike', salvo: salvoPref, phase: 'place', players: [{ id: PID, ships: null }], shots: [[], []], turn: 0, starter: 0, winner: -1, round: 1 });
+    await store.create(code, { g: 'seastrike', salvo: rulePref === 'salvo', bonus: rulePref === 'bonus', noTouch: touchPref, callHits: callPref, lastVol: [1, 1], phase: 'place', players: [{ id: PID, ships: null }], shots: [[], []], turn: 0, starter: rnd(2), winner: -1, round: 1 });
     history.replaceState(null, '', '#' + code); await enterRoom(code);
-    toast('Room made! Send the invite link to a friend.', 2600);
+    toast('Room is live. Send the invite link.', 2600);
   } catch (e) { console.warn(e); $('#onlineMsg').textContent = 'Could not make a room: ' + (e.message || e); }
 };
 $('#joinBtn').onclick = () => {
@@ -847,7 +1063,7 @@ $('#copyLink').onclick = async () => {
 };
 addEventListener('hashchange', () => { const c = location.hash.slice(1).toUpperCase(); if (/^[A-Z0-9]{4,12}$/.test(c) && c !== ROOM) enterRoom(c); });
 
-window.__ss = { get G() { return G; }, get S() { return S; }, canFire, aiPick, randomFleet, stats };
+window.__ss = { get G() { return G; }, get S() { return S; }, canFire, aiPick, randomFleet, stats, autoCells };
 (function boot() {
   const c = location.hash.slice(1).toUpperCase();
   if (/^[A-Z0-9]{4,12}$/.test(c)) enterRoom(c);
