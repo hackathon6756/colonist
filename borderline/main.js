@@ -313,7 +313,7 @@ function drawDivisions(now, dt) {
 const ptrs = new Map(); let pinch = null;
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
-  SFX.unlock(); cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  SFX.unlock(); if (e.pointerType === 'mouse' || e.pointerType === 'touch') KB = false; cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   camAnim = null;
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: cam.z, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; drag = null; return; }
   const st = stackAt(e.clientX, e.clientY);
@@ -376,8 +376,38 @@ function orderMove(p) {
   if (!BL.canEnter(ME, p)) { const c = S.P[p].c; toast(`You are not at war with ${cn(c)}. Justify and declare first.`, true); selProv = p; viewC = c; openRight(); refreshUI(true); return; }
   cmd('move', ids, p).then(r => { if (!r) { SFX.order(); ringAt(p, '#ffb43a'); } });
 }
+// keyboard play: a crosshair in the middle of the visible map stands in for the pointer
+let KB = false, kbIdx = -1;
+function kbPoint() { return viewCenter(); }
+function kbHover() { const [x, y] = kbPoint(); hoverP = pickProv(x, y); showHover(hoverP, x, y + 26); }
+function drawReticle() {
+  if (!KB || !S) return; const [x, y] = kbPoint();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.55)';
+  ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.stroke();
+  ctx.lineWidth = 2; ctx.strokeStyle = '#ffbe46'; ctx.beginPath(); ctx.arc(x, y, 13, 0, 7);
+  for (const [a, b, c, d] of [[-21, 0, -7, 0], [7, 0, 21, 0], [0, -21, 0, -7], [0, 7, 0, 21]]) { ctx.moveTo(x + a, y + b); ctx.lineTo(x + c, y + d); }
+  ctx.stroke();
+}
+function kbNextArmy(dir) {
+  if (!S || ME < 0 || PHASE !== 'play') return;
+  const ps = [...new Set(S.D.filter(d => d.o === ME).map(d => d.p))].sort((a, b) => a - b); if (!ps.length) { toast('You have no armies right now', true); return; }
+  kbIdx = ((kbIdx + dir) % ps.length + ps.length) % ps.length; const p = ps[kbIdx];
+  SEL.clear(); S.D.forEach(d => { if (d.o === ME && d.p === p) SEL.add(d.id); });
+  KB = true; flyTo(p, Math.max(cam.z, 6)); SFX.select(); selProv = -1; if (W >= 760 || TAB === 'army') openTab('army'); refreshUI(true);
+}
 window.addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT') return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
+  const pan = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (pan && S) { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); camAnim = null; KB = true; const st = (e.repeat ? 70 : 55) / cam.z; cam.x += pan[0] * st; cam.y += pan[1] * st; clampCam(); kbHover(); return; }
+  if ((e.key === '+' || e.key === '=') && S) { const [x, y] = kbPoint(); KB = true; camAnim = null; zoomAt(x, y, 1.3); kbHover(); return; }
+  if ((e.key === '-' || e.key === '_') && S) { const [x, y] = kbPoint(); KB = true; camAnim = null; zoomAt(x, y, 1 / 1.3); kbHover(); return; }
+  if (e.key === 'Enter' && S && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') { e.preventDefault(); if (!KB) { KB = true; kbHover(); return; } const [x, y] = kbPoint(); const [wx, wy] = toW(x, y); SFX.unlock(); clickAt(x, y, e.shiftKey);
+    // panels may open and shift the crosshair: keep it over the same spot of the map
+    const [nx, ny] = kbPoint(); if (!camAnim && (nx !== x || ny !== y)) { cam.x = wx - (nx - W / 2) / cam.z; cam.y = wy - (ny - H / 2) / cam.z; clampCam(); }
+    kbHover(); return; }
+  if (e.key === 'Tab' && S && ME >= 0 && PHASE === 'play' && !$('ov').innerHTML) { e.preventDefault(); kbNextArmy(e.shiftKey ? -1 : 1); return; }
+  if ((e.key === 'a' || e.key === 'A') && S && ME >= 0 && PHASE === 'play') { SEL.clear(); S.D.forEach(d => { if (d.o === ME) SEL.add(d.id); }); SFX.select(); KB = true; if (W >= 760 || TAB === 'army') openTab('army'); refreshUI(true); return; }
+  if ((e.key === 'h' || e.key === 'H') && S && ME >= 0) { KB = true; flyTo(S.C[ME].cap, homeZoom(ME)); return; }
   if (e.code === 'Space') { e.preventDefault(); setSpeed(S && S.pa ? (S.spd || 1) : 0); }
   else if (e.key === '1' || e.key === '2' || e.key === '3') setSpeed(+e.key);
   else if (e.key === 'Escape') { SEL.clear(); selProv = -1; viewC = -1; closeRight(); closeOv(true); refreshUI(true); }
@@ -672,6 +702,7 @@ const HELP = `<div class="how">
     <li><b>Win:</b> hold the target share of the world, or have the top score when time runs out (score = land, factories, tech, army, kills; land you conquer is worth more than land you started with).</li>
   </ul>
   <p><b>Controls:</b> drag to pan, wheel or pinch to zoom, <kbd>Space</kbd> pause, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> speed, <kbd>Esc</kbd> deselect, 🗺 cycles political, faction and terrain maps.</p>
+  <p><b>No mouse? No problem:</b> arrow keys pan the map under the gold crosshair, <kbd>+</kbd> <kbd>-</kbd> zoom, <kbd>Enter</kbd> clicks whatever is under the crosshair (pick a country, select an army, send selected troops there). <kbd>Tab</kbd> jumps to your next army and selects it, <kbd>A</kbd> selects every army, <kbd>H</kbd> flies home.</p>
   <p class="muted">Map: real borders from Natural Earth (public domain). Provinces are carved around real cities. History not included.</p></div>`;
 function showHelp() { showOv(`<div class="box"><h2>How to play</h2>${HELP}<button class="btn amber wide" id="bOk">Got it</button></div>`, 'help'); $('bOk').onclick = () => { closeOv(); if (PHASE === 'menu') showMenu(); }; }
 function showMenu() {
@@ -809,7 +840,7 @@ const net = (() => {
     closeOv(); PHASE = 'play'; overShown = false; NEWS.length = 0; SEL.clear(); ctrlKey = ''; viewC = -1; pickC = -1;
     if (st.snap) { BL.setState(BL.decode(st.snap)); S = BL.S; }
     HOST = st.host === PID;
-    if (HOST) becomeHost(false); else { lastQ = -1; need(true); }
+    if (HOST) { if (st.ph === 'play' && S && S.day > 0) { pullUntil = performance.now() + 3000; pullDay = S.day; pullParts.clear(); setTimeout(() => send('pull', { pid: PID }), 300); setTimeout(() => send('pull', { pid: PID }), 1200); } becomeHost(false); } else { lastQ = -1; need(true); }
     ME = S ? S.C.findIndex(c => c.hum === PID && c.al) : -1;
     if (ME >= 0) { flyTo(S.C[ME].cap, homeZoom(ME)); banner(cn(ME).toUpperCase(), 'Online. Your friends are watching.', CTRY[ME].col); SFX.war(); }
     else showSpectate();
@@ -818,12 +849,12 @@ const net = (() => {
   function becomeHost(announce) {
     HOST = true; tracker = BL.makeTracker(); seq = Math.max(seq, lastQ) + 1;
     BL.setAbsent(pid => presSynced && !pres.has(pid));
-    fullSend(); if (announce) toast('The host bailed. You are running the world now.');
+    fullSend(); if (announce) toast('Host left. You are now running the world.');
   }
   function hostChanged(h) {
     if (h === PID) { if (!HOST) becomeHost(true); }
     else if (HOST) { HOST = false; toast('Someone else is hosting now'); need(true); }
-    else need(true);
+    else { const p = ROW && (ROW.pl || []).find(x => x.pid === h); if (p) toast(`Host left. ${p.name} is now running the world.`); need(true); }
     hostGone = 0;
   }
   function fullSend() {
@@ -840,9 +871,25 @@ const net = (() => {
     if (e.got === e.n) { parts.delete(p.id); try { const o = JSON.parse(e.a.join('')); BL.setState(BL.decode(o.s)); S = BL.S; lastQ = o.q; ctrlKey = ''; if (PHASE === 'joining') PHASE = 'play'; refreshUI(true); } catch (err) { console.warn('bad full', err); } }
     if (parts.size > 6) parts.clear();
   }
+  // a host that refreshed asks the table for the live world, peers answer with what they hold
+  let pullUntil = 0, pullDay = 0; const pullParts = new Map();
+  function onPull() {
+    if (HOST || !S || lastQ < 0) return;
+    const s = JSON.stringify({ day: S.day, s: BL.encode() }), id = Math.random().toString(36).slice(2, 8), N = 40000, n = Math.ceil(s.length / N);
+    for (let i = 0; i < n; i++) send('pf', { id, i, n, s: s.slice(i * N, (i + 1) * N) });
+  }
+  function onPullFull(p) {
+    if (!HOST || performance.now() > pullUntil) return;
+    let e = pullParts.get(p.id); if (!e) { e = { n: p.n, got: 0, a: [] }; pullParts.set(p.id, e); }
+    if (!e.a[p.i]) { e.a[p.i] = p.s; e.got++; }
+    if (e.got < e.n) return;
+    pullParts.delete(p.id);
+    try { const o = JSON.parse(e.a.join('')); if (S && o.day >= pullDay) { pullUntil = 0; BL.setState(BL.decode(o.s)); S = BL.S; BL.setAbsent(pid => presSynced && !pres.has(pid)); ctrlKey = ''; ME = S.C.findIndex(c => c.hum === PID && c.al); lastFull = 0; fullSend(); refreshUI(true); } } catch (err) { console.warn('bad pull', err); }
+  }
   function onDelta(d) {
     if (HOST || !S) return;
-    if (lastQ < 0 || d.q !== lastQ + 1) { if (d.q > lastQ) need(); return; }
+    // a gap means we missed packets; a step back means the host restarted its counter (refresh): either way ask for a full world
+    if (lastQ < 0 || d.q !== lastQ + 1) { if (d.q !== lastQ) need(); return; }
     BL.applyDelta(S, d); BL.rel(); lastQ = d.q;
     if (d.ev) d.ev.forEach(onEvent);
     dirty = true;
@@ -858,7 +905,7 @@ const net = (() => {
   function onRes(p) { if (p.pid !== PID) return; const f = pendingRes.get(p.r); if (f) { pendingRes.delete(p.r); f(p.e); } afterCmd(p.e); }
   function pump(now) {
     if (!HOST || !chan || !S) return;
-    if (needQ) fullSend();
+    if (needQ && now >= pullUntil) fullSend();
     if (now - lastSend > 250) {
       lastSend = now; const d = BL.delta(tracker, false); d.q = ++seq;
       if (evq.length) d.ev = evq.splice(0, 80);
@@ -912,11 +959,13 @@ const net = (() => {
         .on('broadcast', { event: 'f' }, ({ payload }) => onFull(payload))
         .on('broadcast', { event: 'c' }, ({ payload }) => onCmd(payload))
         .on('broadcast', { event: 'r' }, ({ payload }) => onRes(payload))
-        .on('broadcast', { event: 'need' }, () => { if (HOST) fullSend(); })
+        .on('broadcast', { event: 'need' }, () => { if (HOST) { if (performance.now() < pullUntil) needQ = true; else fullSend(); } })
+        .on('broadcast', { event: 'pull' }, () => onPull())
+        .on('broadcast', { event: 'pf' }, ({ payload }) => onPullFull(payload))
         .on('presence', { event: 'sync' }, onPresence)
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'hex_games', filter: 'room=eq.' + code }, payload => { const n = payload.new; if (n && n.version > VER && room === code) { if (n.state && n.state.ph) applyRow(n.state, n.version); } })
         
-        .subscribe(status => { subd = status === 'SUBSCRIBED'; if (status === 'SUBSCRIBED') { joinedAt = performance.now(); chan.track({ pid: PID, name: NAME }); if (!HOST && ROW && ROW.ph !== 'lobby') need(true); } });
+        .subscribe(status => { subd = status === 'SUBSCRIBED'; if (status === 'SUBSCRIBED') { joinedAt = performance.now(); chan.track({ pid: PID, name: NAME }); if (!HOST && ROW && ROW.ph !== 'lobby') need(true); if (HOST && performance.now() < pullUntil) { pullUntil = Math.max(pullUntil, performance.now() + 1500); send('pull', { pid: PID }); } } });
       applyRow(cur.state, cur.version);
       if (cur.state.ph === 'lobby' && !cur.state.pl.some(p => p.pid === PID)) rowAct(st => { if (st.pl.some(p => p.pid === PID)) return false; if (st.pl.length >= 8) { toast('Room is full', true); return false; } st.pl.push({ pid: PID, name: NAME || 'Player', c: -1 }); }).catch(e => console.warn(e));
       poll = setInterval(checkHost, 3000);
@@ -963,7 +1012,7 @@ const net = (() => {
     if (ROW.pl.some(p => p.c === c && p.pid !== PID)) { toast(`${cn(c)} is taken`, true); return; }
     rowAct(st => { if (st.pl.some(p => p.c === c && p.pid !== PID)) { toast('Taken, pick another', true); return false; } const m = st.pl.find(p => p.pid === PID); if (!m) return false; m.c = c; }).then(ok => { if (ok) SFX.select(); });
   }
-  return { join, leave, createRoom, send, pump, queueEv, claim, drawLobby, get room() { return room; }, get row() { return ROW; } };
+  return { join, leave, createRoom, send, pump, queueEv, claim, drawLobby, get room() { return room; }, get row() { return ROW; }, get holding() { return HOST && performance.now() < pullUntil; } };
 })();
 function copyLink() { const link = location.href.split('#')[0] + '#room=' + net.room; (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => toast('Invite link copied!')).catch(() => prompt('Copy this link:', link)); }
 function showOnline() {
@@ -996,7 +1045,7 @@ let acc = 0, lastF = performance.now();
 function frame(now) {
   const dt = Math.min(0.25, (now - lastF) / 1000); lastF = now;
   try {
-    if (S && HOST && MODE && PHASE === 'play' && !S.over && !S.pa) {
+    if (S && HOST && MODE && PHASE === 'play' && !S.over && !S.pa && !(MODE === 'online' && net.holding)) {
       acc += dt * DPS[S.spd || 1]; let n = 0;
       while (acc >= 1 && n < 6) { BL.tick(); acc -= 1; n++; }
       if (acc > 3) acc = 0; if (n) dirty = true;
@@ -1004,7 +1053,7 @@ function frame(now) {
     if (HOST) drainEvents();
     if (MODE === 'online') net.pump(now);
     if (S && PHASE !== 'menu') rebuildOwners(); else if (S && !ctrlKey) rebuildOwners();
-    render(now); uiTick(now);
+    render(now); drawReticle(); uiTick(now);
   } catch (e) { console.error(e); }
   requestAnimationFrame(frame);
 }
@@ -1022,6 +1071,6 @@ function boot() {
   requestAnimationFrame(frame);
 }
 // tiny debug hook for automated tests
-window.BLUI = { get S() { return S; }, get selProv() { return selProv; }, get cam() { return cam; }, get ME() { return ME; }, get PHASE() { return PHASE; }, get HOST() { return HOST; }, toS, SEL, cmd, flyTo, pickProv, get STACKS() { return STACKS; }, net, clickAt };
+window.BLUI = { get S() { return S; }, get selProv() { return selProv; }, get cam() { return cam; }, get ME() { return ME; }, get PHASE() { return PHASE; }, get HOST() { return HOST; }, toS, SEL, cmd, flyTo, pickProv, get STACKS() { return STACKS; }, net, clickAt, kbPoint };
 boot();
 })();

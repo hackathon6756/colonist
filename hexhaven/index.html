@@ -304,6 +304,37 @@
     .floatp ~ .status { display:none; }
     body.game .toast { top:96px; font-size:13px; }
   }
+  .away { font-size:11px; font-weight:700; color:#8a5a00; background:#f6e3b4; border-radius:8px; padding:0 5px; margin-left:3px; }
+  .pmod { max-height:88vh; overflow:auto; }
+  .pmod .sec { margin-top:10px; font-weight:700; font-size:13px; }
+  .pmod .cards { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+  .pmod .tcard { opacity:.6; }
+  .pmod .tcard.sel { opacity:1; }
+  .pmod .tcard:disabled { opacity:.22; filter:grayscale(1); }
+  .pmod .who { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .pmod .who button { display:flex; align-items:center; gap:6px; }
+  .pmod .who button.on { outline:3px solid #f2b134; font-weight:700; }
+  .pmod .who button .dot { width:12px; height:12px; border-radius:50%; display:inline-block; }
+  .pmod .pcd { border:2px solid var(--c) !important; border-radius:8px; padding:6px 10px; font-weight:700; }
+  .pmod .pcd.on { background:var(--c) !important; color:#fff !important; }
+  .pmod .hrow { display:flex; align-items:center; gap:8px; margin-top:6px; flex-wrap:wrap; }
+  .pmod .hrow b { min-width:90px; }
+  .pmod .dpick { display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; }
+  .pmod .dpick button { padding:0; border:none !important; background:none !important; opacity:.45; }
+  .pmod .dpick button.on { opacity:1; transform:translateY(-2px); }
+  .pmod .dpick .bd { width:34px; height:34px; padding:5px; } .pmod .dpick .bd i { width:6px; height:6px; }
+  .pmod .sum { font-weight:800; margin-top:8px; }
+  .choosep .row button { min-width:90px; }
+  .kbh { font-size:11px; font-weight:600; opacity:.7; white-space:nowrap; }
+  @media (pointer:coarse) { .kbh { display:none; } }
+  @media (max-width: 900px) {
+    .away .awt { display:none; }
+    /* phones: a tapped knight's actions pop up over the board instead of hiding in the log drawer */
+    body.ksel:not(.showlog) .right > .realm { display:block; position:fixed; left:8px; right:8px; bottom:150px; z-index:25; padding:4px 8px; box-shadow:0 6px 24px rgba(0,0,0,.35); }
+    body.ksel:not(.showlog) .right > .realm > :not(.kpanel) { display:none; }
+  }
+  button:focus-visible, .tile:focus-visible { outline:3px solid #36e0ff; outline-offset:2px; }
+  .tile:focus-visible .tip { opacity:1; transform:translateX(-50%); }
 </style>
 </head>
 <body>
@@ -366,20 +397,20 @@ const PROG = {
   inventor:  { track:'science',  name:'Tinkerer',      need:'aim',    text:'Swap two number tokens (not 2, 12, 6 or 8).' },
   bishop:    { track:'politics', name:'Bishop',        need:'none',   text:'Move the bandit and steal 1 card from everyone touching its tile.' },
   warlord:   { track:'politics', name:'Warlord',       need:'none',   text:'Activate all your knights for free.' },
-  saboteur:  { track:'politics', name:'Saboteur',      need:'none',   text:'Everyone with at least your points discards half their hand.' },
-  wedding:   { track:'politics', name:'Wedding',       need:'none',   text:'Everyone with more points than you gives you 2 cards.' },
+  saboteur:  { track:'politics', name:'Saboteur',      need:'none',   text:'Everyone with at least your points discards half their hand (their pick).' },
+  wedding:   { track:'politics', name:'Wedding',       need:'none',   text:'Everyone with more points than you gives you 2 cards of their choice.' },
   ambush:    { track:'politics', name:'Ambush',        need:'player', text:'Deactivate all of one player\'s knights.' },
   founding:  { track:'politics', name:'Founding Charter', vp:true,    text:'+1 victory point.' },
   spy:       { track:'politics', name:'Spy',           need:'player', text:'Look at a player\'s progress cards and take one.' },
-  deserter:  { track:'politics', name:'Turncoat',      need:'player', text:'A player loses their weakest knight. You place one of the same rank for free.' },
+  deserter:  { track:'politics', name:'Turncoat',      need:'player', text:'A rival removes one of their knights (their pick). You place one of the same rank for free.' },
   diplomat:  { track:'politics', name:'Diplomat',      need:'aim',    text:'Remove an open road. If it was yours, rebuild it for free.' },
   intrigue:  { track:'politics', name:'Intrigue',      need:'aim',    text:'Bump a rival knight that touches your road.' },
   fleet:     { track:'trade',    name:'Merchant Fleet', need:'all',   text:'Pick one resource or commodity: trade it 2:1 with the bank this turn.' },
   resmono:   { track:'trade',    name:'Resource Monopoly', need:'res', text:'Name a resource. Everyone else gives you up to 2 of it.' },
   trademono: { track:'trade',    name:'Trade Monopoly', need:'com',   text:'Name a commodity. Everyone else gives you 1 of it.' },
-  master:    { track:'trade',    name:'Master Merchant', need:'player', text:'Take 2 random cards from a player with more points than you.' },
+  master:    { track:'trade',    name:'Master Merchant', need:'player', text:'Look at the hand of a player with more points than you and take any 2 cards.' },
   merchant:  { track:'trade',    name:'Trader',        need:'aim',    text:'Park the trader on a tile next to your building: 2:1 for its resource and +1 point while it stays yours.' },
-  harbor:    { track:'trade',    name:'Harbor Deal',   need:'none',   text:'Every rival with a commodity swaps one with you for one of your resources.' },
+  harbor:    { track:'trade',    name:'Harbor Deal',   need:'harbor', text:'Hand each rival 1 resource of your choice. Each one must give you a commodity of their choice back.' },
 };
 const MODES = {
   classic:{ name:'Classic', max:4, win:10, bank:19, desc:'Standard 19-tile island, 2 to 4 players.' },
@@ -676,7 +707,7 @@ function nextTurn(s) {
   s.sbp = null;
   s.turn = (s.turn + 1) % s.players.length;
   s.rolled = false; s.offer = null; s.freeRoads = 0; s.cardPlayed = false;
-  s.turnN = (s.turnN || 0) + 1; s.fleet = null; s.freeWall = false; s.medicine = false; s.freePromos = 0; s.alchemy = null; s.crane = false; s.freeKnight = 0;
+  s.turnN = (s.turnN || 0) + 1; s.fleet = null; s.freeWall = false; s.medicine = false; s.freePromos = 0; s.alchemy = null; s.crane = false; s.freeKnight = 0; s.freeKnightOn = false;
   s.clock = Date.now(); s.newShips = []; s.shipMoved = false;
   const pl = s.players[s.turn]; pl.cards.push(...pl.fresh); pl.fresh = [];
   checkWin(s);
@@ -702,13 +733,36 @@ function knightReach(s, from, p, bump) {
   return out;
 }
 // a knight that gets bumped rides to a free corner along its owner's roads, or leaves the board
+// the owner picks where it goes when there is more than one choice (it must move if it can)
 function displaceKnight(s, v) {
   const k = kn(s)[v]; if (!k) return;
-  const to = knightReach(s, v, k.p)[0];
+  const opts = knightReach(s, v, k.p);
   delete s.knights[v];
-  if (to !== undefined) { s.knights[to] = k; log(s, `${s.players[k.p].name}'s knight was pushed down the road.`); }
-  else log(s, `${s.players[k.p].name}'s knight had nowhere to go and left the board.`);
+  if (!opts.length) { log(s, `${s.players[k.p].name}'s knight had nowhere to go and left the board.`); return; }
+  if (opts.length === 1) { s.knights[opts[0]] = k; log(s, `${s.players[k.p].name}'s knight was pushed down the road.`); return; }
+  s.pending = { type:'displace', need:{ [k.p]:1 }, k, opts, from:+v };
+  log(s, `${s.players[k.p].name}'s knight got bumped and must pick a new corner.`);
 }
+// pending choices that are answered by clicking the board or a button (not a resource picker)
+const CHOICES = ['pillage','reward','desert','displace','metro'];
+const freeCities = (s, p) => Object.keys(s.buildings).map(Number).filter(v => s.buildings[v].p === p && s.buildings[v].k === 'c' && !s.buildings[v].metro);
+function choiceOpts(s, p, pd) {
+  if (!pd) return [];
+  if (pd.type === 'pillage' || pd.type === 'metro') return freeCities(s, p);
+  if (pd.type === 'reward') return Object.keys(TRACKS).filter(t => s.prog[t].length);
+  if (pd.type === 'desert') return Object.keys(kn(s)).map(Number).filter(v => s.knights[v].p === p);
+  if (pd.type === 'displace') return pd.opts.filter(v => !s.buildings[v] && !kn(s)[v]);
+  return [];
+}
+// everyone in pd.need has answered: carry on with whatever was waiting on them
+function finishPending(s, pd) {
+  if (s.pending !== pd) return;
+  if (pd.then === 'produce') { s.pending = null; produce(s); }
+  else if (pd.type === 'discard' && !pd.noMove) s.pending = { type:'move' };
+  else s.pending = null;
+}
+// Turncoat: the knight you place is the same rank (or the best rank you still have room for)
+function desertLevel(s, p, lvl) { while (lvl > 0 && knightCount(s, p, lvl) >= 2) lvl--; return lvl; }
 const openRoad = (s, e) => { const g = geo(s), E = g.edges[e], p = s.roads[e]; if (p === undefined) return false;
   return [E.a, E.b].some(v => !(s.buildings[v]?.p === p) && !g.verts[v].edges.some(e2 => e2 !== +e && s.roads[e2] === p)); };
 const AIMS = ['inventor','diplomat','intrigue','merchant'];
@@ -730,9 +784,13 @@ function drawProg(s, i, track) {
   if (pl.prog.length > 4) log(s, `${pl.name} holds ${pl.prog.length} progress cards and must put one back.`);
 }
 function placeMetro(s, p, track) {
-  const v = Object.keys(s.buildings).find(k => s.buildings[k].p === p && s.buildings[k].k === 'c' && !s.buildings[k].metro);
-  if (v === undefined) { log(s, `${s.players[p].name} has no free city for the ${TRACKS[track].name} metropolis.`); return; }
-  if (s.metro[track]) delete s.buildings[s.metro[track].v]?.metro;
+  const cs = freeCities(s, p);
+  if (!cs.length) { log(s, `${s.players[p].name} has no free city for the ${TRACKS[track].name} metropolis.`); return; }
+  if (s.metro[track]) { const old = s.metro[track]; delete s.buildings[old.v]?.metro; s.metro[track] = null; if (old.p !== p) log(s, `${s.players[old.p].name} loses the ${TRACKS[track].name} metropolis.`); }
+  if (cs.length > 1) { s.pending = { type:'metro', need:{ [p]:1 }, track }; return; }
+  metroAt(s, p, track, cs[0]);
+}
+function metroAt(s, p, track, v) {
   s.buildings[v].metro = track; s.metro[track] = { p, v };
   log(s, `${s.players[p].name} founds the ${TRACKS[track].name} metropolis (+2).`);
 }
@@ -745,22 +803,32 @@ function barbarianAttack(s) {
     const max = Math.max(...str), top = range(str.length).filter(i => str[i] === max && max > 0);
     s.holds = (s.holds || 0) + 1;
     if (top.length === 1) { s.players[top[0]].defender++; log(s, `🛡 ${s.players[top[0]].name} is Defender of the Realm (+1).`); }
-    else top.forEach(i => { const lv = s.players[i].lv, tr = Object.keys(lv).sort((a, b) => lv[b] - lv[a])[0]; drawProg(s, i, tr); });
+    else if (top.length) {
+      // tied defenders each draw a progress card from the deck of their choice
+      const need = {};
+      top.forEach(i => { const opts = Object.keys(TRACKS).filter(t => s.prog[t].length); if (opts.length > 1) need[i] = 1; else if (opts.length) drawProg(s, i, opts[0]); });
+      if (Object.keys(need).length) { s.pending = { type:'reward', need }; log(s, `Tied defenders pick a progress deck: ${Object.keys(need).map(i => s.players[i].name).join(', ')}.`); }
+    }
     log(s, 'The island holds.');
   } else {
     const cand = range(s.players.length).filter(i => Object.values(s.buildings).some(b => b.p === i && b.k === 'c' && !b.metro));
     if (cand.length) {
       const min = Math.min(...cand.map(i => str[i]));
+      const need = {};
       cand.filter(i => str[i] === min).forEach(i => {
-        const list = Object.values(s.buildings).filter(b => b.p === i && b.k === 'c' && !b.metro);
-        const b = list.find(x => !x.wall) || list[0]; b.k = 'o'; delete b.wall;
-        s.cityLosses = (s.cityLosses || 0) + 1;
-        log(s, `🔥 ${s.players[i].name} lost a city to the barbarians.`);
+        const list = freeCities(s, i);
+        if (list.length === 1) pillage(s, i, list[0]); else need[i] = 1;
       });
+      if (Object.keys(need).length) { s.pending = { type:'pillage', need }; log(s, `🔥 ${Object.keys(need).map(i => s.players[i].name).join(', ')} must pick a city to lose.`); }
     }
   }
   Object.values(kn(s)).forEach(k => k.active = false);
   if (!s.firstAttack) { s.firstAttack = true; log(s, 'The bandit is free to roam from now on.'); }
+}
+function pillage(s, i, v) {
+  const b = s.buildings[v]; b.k = 'o'; delete b.wall;
+  s.cityLosses = (s.cityLosses || 0) + 1;
+  log(s, `🔥 ${s.players[i].name} lost a city to the barbarians.`);
 }
 function stealFrom(s, p, v) {
   const pool = ALL.flatMap(r => Array(s.players[v].res[r] || 0).fill(r));
@@ -910,6 +978,58 @@ const A = {
         s.players.forEach((pl, i) => { if (pl.lv[tr] > 0 && b <= pl.lv[tr] + 1) drawProg(s, i, tr); });
       }
     }
+    // the barbarians may leave players a choice to make (which city to lose, which deck to draw): production waits for it
+    if (s.pending) { s.pending.then = 'produce'; return; }
+    produce(s);
+  },
+  pick(s, p, sel) {
+    const pd = s.pending;
+    if (!pd || !['discard','gold','give'].includes(pd.type) || !(p in pd.need)) return 'Nothing to pick.';
+    const keys = pd.type === 'gold' ? RES : pd.type === 'give' && pd.keys === 'com' ? COM : keysOf(s);
+    if (!keys.every(r => Number.isInteger(sel[r]) && sel[r] >= 0) || ALL.some(r => !keys.includes(r) && sel[r]) || total(sel) !== pd.need[p]) return `Pick exactly ${pd.need[p]}.`;
+    const pl = s.players[p];
+    if (pd.type === 'discard') {
+      if (!afford(pl.res, sel)) return 'You don\'t have those.';
+      pay(pl.res, sel); log(s, `${pl.name} discarded ${pd.need[p]}.`);
+    } else if (pd.type === 'give') {
+      if (!afford(pl.res, sel)) return 'You don\'t have those.';
+      const to = s.players[pd.to];
+      keys.forEach(r => { pl.res[r] -= sel[r]; to.res[r] += sel[r]; });
+      const sw = pd.swap?.[p];
+      if (sw) { pl.res[sw]++; log(s, `${pl.name} swapped ${fmtRes(sel)} for ${to.name}'s ${ICON[sw]}.`); }
+      else log(s, `${pl.name} gave ${to.name} ${pd.need[p]} card${pd.need[p] === 1 ? '' : 's'}.`);
+    } else {
+      if (!RES.every(r => sel[r] <= bankHas(s, r))) return 'Bank doesn\'t have that many.';
+      RES.forEach(r => pl.res[r] += sel[r]); log(s, `${pl.name} took ${fmtRes(sel)} from ${pd.why === 'aqueduct' ? 'the aqueduct' : 'a gold field'}.`);
+    }
+    delete pd.need[p];
+    if (!Object.keys(pd.need).length) finishPending(s, pd);
+  },
+  // answer a board/button choice (see CHOICES)
+  choose(s, p, x) {
+    const pd = s.pending;
+    if (!pd || !CHOICES.includes(pd.type) || !pd.need || !(p in pd.need)) return 'Nothing to choose.';
+    if (!choiceOpts(s, p, pd).some(o => o == x)) return 'Not a legal choice.';
+    const pl = s.players[p];
+    if (pd.type === 'pillage') pillage(s, p, +x);
+    else if (pd.type === 'reward') drawProg(s, p, x);
+    else if (pd.type === 'metro') metroAt(s, p, pd.track, +x);
+    else if (pd.type === 'displace') { s.knights[+x] = pd.k; log(s, `${pl.name}'s knight rode off to a new corner.`); updateAwards(s); }
+    else if (pd.type === 'desert') {
+      const k = s.knights[+x]; delete s.knights[+x]; updateAwards(s);
+      const lvl = desertLevel(s, pd.by, k.lvl);
+      log(s, `${pl.name} lost a ${['', 'basic', 'strong', 'mighty'][k.lvl]} knight to the Turncoat.`);
+      if (lvl) { s.freeKnight = lvl; s.freeKnightOn = !!k.active; } else log(s, `${s.players[pd.by].name} has no room for another knight.`);
+    }
+    delete pd.need[p];
+    if (!Object.keys(pd.need).length) finishPending(s, pd);
+    if (s.phase === 'play' && !s.pending) checkWin(s);
+  },
+};
+// second half of a roll: the 7 or the payout
+function produce(s) {
+  const K = s.mode === 'knights', [a, b] = s.dice, sum = a + b;
+  {
     if (sum === 7) {
       const need = {}, robber = !K || s.firstAttack;
       s.players.forEach((pl, i) => { const n = total(pl.res); if (n > handLimit(s, i)) need[i] = Math.floor(n / 2); });
@@ -942,23 +1062,9 @@ const A = {
     let why = 'gold';
     if (K) s.players.forEach((pl, i) => { if (pl.lv.science >= 3 && !total(owed[i])) { gold[i] = 1; why = 'aqueduct'; } });
     if (Object.keys(gold).length) s.pending = { type:'gold', need: gold, why };
-  },
-  pick(s, p, sel) {
-    const pd = s.pending;
-    if (!pd || !['discard','gold'].includes(pd.type) || !(p in pd.need)) return 'Nothing to pick.';
-    const keys = pd.type === 'discard' ? keysOf(s) : RES;
-    if (!keys.every(r => Number.isInteger(sel[r]) && sel[r] >= 0) || ALL.some(r => !keys.includes(r) && sel[r]) || total(sel) !== pd.need[p]) return `Pick exactly ${pd.need[p]}.`;
-    const pl = s.players[p];
-    if (pd.type === 'discard') {
-      if (!afford(pl.res, sel)) return 'You don\'t have those.';
-      pay(pl.res, sel); log(s, `${pl.name} discarded ${pd.need[p]}.`);
-    } else {
-      if (!RES.every(r => sel[r] <= bankHas(s, r))) return 'Bank doesn\'t have that many.';
-      RES.forEach(r => pl.res[r] += sel[r]); log(s, `${pl.name} took ${fmtRes(sel)} from ${pd.why === 'aqueduct' ? 'the aqueduct' : 'a gold field'}.`);
-    }
-    delete pd.need[p];
-    if (!Object.keys(pd.need).length) s.pending = pd.type === 'discard' && !pd.noMove ? { type:'move' } : null;
-  },
+  }
+}
+Object.assign(A, {
   move(s, p, hi) {
     if (s.turn !== p || s.pending?.type !== 'move') return 'Not now.';
     const sea = s.hexes[hi].t === 'sea', g = geo(s);
@@ -1039,17 +1145,18 @@ const A = {
     } else if (pd.type === 'merchant') {
       s.merchant = { p, h: +x }; log(s, `${name} parked the trader on ${TERRAIN[s.hexes[x].t].name} (2:1, +1 point).`);
     }
-    s.pending = null; checkWin(s);
+    if (s.pending === pd) s.pending = null;
+    if (!s.pending) checkWin(s);
   },
   knight(s, p, v) {
     if (s.mode !== 'knights' || !canBuild(s, p)) return 'Not now.';
     if (!validKnight(s, v, p)) return 'Knights go on an empty corner touching your road.';
-    const fk = s.freeKnight && s.turn === p ? s.freeKnight : 0;
+    const fk = s.freeKnight && s.turn === p ? desertLevel(s, p, s.freeKnight) : 0, on = !!(fk && s.freeKnightOn);
     if (!fk && knightCount(s, p, 1) >= 2) return 'You have 2 basic knights already. Promote one first.';
-    if (fk) s.freeKnight = 0;
+    if (fk) { s.freeKnight = 0; s.freeKnightOn = false; }
     else { if (!afford(s.players[p].res, KCOST.knight)) return 'Not enough resources.'; pay(s.players[p].res, KCOST.knight); }
-    s.knights[v] = { p, lvl: fk || 1, active:false, at:-1, acted:-1 };
-    log(s, `${s.players[p].name} raised a knight.`);
+    s.knights[v] = { p, lvl: fk || 1, active:on, at: on ? s.turnN : -1, acted:-1 };
+    log(s, `${s.players[p].name} ${fk ? `placed a free ${['', 'basic', 'strong', 'mighty'][fk]} knight` : 'raised a knight'}.`);
     updateAwards(s);
   },
   promote(s, p, v) {
@@ -1141,8 +1248,18 @@ const A = {
         if (!s.firstAttack) return 'The bandit can\'t move until the barbarians first attack.';
         s.pending = { type:'move', bishop:true }; break;
       case 'warlord': Object.values(s.knights).forEach(k => { if (k.p === p && !k.active) { k.active = true; k.at = s.turnN; } }); break;
-      case 'saboteur': { const my = vp(s, p, false); others.forEach(i => { if (vp(s, i, false) >= my) { const k = Math.floor(total(s.players[i].res) / 2); discardRandom(s.players[i], k); if (k) log(s, `${s.players[i].name} lost ${k} cards.`); } }); break; }
-      case 'wedding': { const my = vp(s, p, false); others.forEach(i => { if (vp(s, i, false) > my) { stealFrom(s, p, i); stealFrom(s, p, i); } }); break; }
+      case 'saboteur': { // victims choose what to throw away
+        const my = vp(s, p, false), need = {};
+        others.forEach(i => { const k = Math.floor(total(s.players[i].res) / 2); if (vp(s, i, false) >= my && k) need[i] = k; });
+        if (Object.keys(need).length) s.pending = { type:'discard', need, noMove:true, why:'saboteur' };
+        note = Object.keys(need).length ? `: ${Object.keys(need).map(i => s.players[i].name).join(', ')} must discard half` : ' but nobody had enough to lose'; break;
+      }
+      case 'wedding': { // each richer player picks the 2 cards they hand over
+        const my = vp(s, p, false), need = {};
+        others.forEach(i => { const k = Math.min(2, total(s.players[i].res)); if (vp(s, i, false) > my && k) need[i] = k; });
+        if (Object.keys(need).length) s.pending = { type:'give', to:p, need, why:'wedding' };
+        note = Object.keys(need).length ? `: gifts due from ${Object.keys(need).map(i => s.players[i].name).join(', ')}` : ' but nobody owed a gift'; break;
+      }
       case 'ambush':
         if (!others.includes(arg)) return 'Pick a player.';
         Object.values(s.knights).forEach(k => { if (k.p === arg) k.active = false; }); note = ` on ${s.players[arg].name}`; break;
@@ -1157,30 +1274,46 @@ const A = {
         let got = 0; others.forEach(i => { const k = Math.min(1, s.players[i].res[arg] || 0); s.players[i].res[arg] -= k; got += k; });
         pl.res[arg] += got; note = ` on ${LABEL[arg]} and collected ${got}`; break;
       }
-      case 'master':
-        if (!others.includes(arg) || vp(s, arg, false) <= vp(s, p, false)) return 'Pick a player with more points than you.';
-        stealFrom(s, p, arg); stealFrom(s, p, arg); break;
+      case 'master': { // look at their hand and take any 2 cards
+        const [who, cards] = Array.isArray(arg) ? arg : [arg, null];
+        if (!others.includes(who) || vp(s, who, false) <= vp(s, p, false)) return 'Pick a player with more points than you.';
+        const o = s.players[who], k = Math.min(2, total(o.res));
+        if (!k) return 'They have no cards.';
+        let take = cards;
+        if (!Array.isArray(take)) { take = []; const h = { ...o.res }, need = botNeeds(s, p); for (let i = 0; i < k; i++) { const r = best(ALL.filter(x => h[x] > 0), x => (need[x] || 0) + (COM.includes(x) ? 1 : 0) + Math.random() * .1); h[r]--; take.push(r); } }
+        const want = emptyRes(); take.forEach(r => { if (ALL.includes(r)) want[r]++; });
+        if (total(want) !== k) return `Pick ${k} card${k === 1 ? '' : 's'}.`;
+        if (!afford(o.res, want)) return 'They don\'t have those.';
+        ALL.forEach(r => { o.res[r] -= want[r]; pl.res[r] += want[r]; });
+        note = ` on ${o.name} and took ${fmtRes(want)}`; break;
+      }
       case 'crane': s.crane = true; break;
       case 'spy': {
         const [who, pickC] = Array.isArray(arg) ? arg : [arg, null];
         if (!others.includes(who)) return 'Pick a player.';
         const their = s.players[who].prog; if (!their.length) return 'They have no progress cards.';
-        const k = pickC && their.includes(pickC) ? their.indexOf(pickC) : rand(their.length); pl.prog.push(their.splice(k, 1)[0]); note = ` on ${s.players[who].name}`; break;
+        const k = pickC && their.includes(pickC) ? their.indexOf(pickC) : rand(their.length), got = their.splice(k, 1)[0]; pl.prog.push(got); note = ` on ${s.players[who].name} and took ${PROG[got].name}`; break;
       }
       case 'deserter': {
         if (!others.includes(arg)) return 'Pick a player.';
-        const ks = Object.entries(kn(s)).filter(([, k]) => k.p === arg).sort((a, b) => a[1].lvl - b[1].lvl);
+        const ks = Object.keys(kn(s)).map(Number).filter(v => s.knights[v].p === arg);
         if (!ks.length) return 'They have no knights.';
-        const [v, k] = ks[0]; delete s.knights[v]; s.freeKnight = k.lvl; note = `: ${s.players[arg].name} loses a knight`; updateAwards(s); break;
+        note = `: ${s.players[arg].name} must give up a knight`;
+        s.pending = { type:'desert', need:{ [arg]:1 }, by:p }; // resolved below if they only have one
+        break;
       }
-      case 'harbor': {
-        let n = 0;
-        others.forEach(i => {
-          const o = s.players[i], c = COM.filter(r => o.res[r]).sort((a, b) => o.res[b] - o.res[a])[0];
-          const r = RES.filter(x => pl.res[x]).sort((a, b) => pl.res[b] - pl.res[a])[0];
-          if (!c || !r) return; o.res[c]--; pl.res[c]++; pl.res[r]--; o.res[r]++; n++;
-        });
-        note = ` and swapped with ${n} player${n === 1 ? '' : 's'}`; break;
+      case 'harbor': { // arg: { rivalIndex: resource you hand them }. Each rival with a commodity picks which one comes back.
+        const plan = arg && typeof arg === 'object' && !Array.isArray(arg) ? arg : {}, use = emptyRes(), need = {}, swap = {};
+        for (const [i, r] of Object.entries(plan)) { if (!r) continue; if (!others.includes(+i) || !RES.includes(r)) return 'Pick a resource for each rival.'; use[r]++; }
+        if (!total(use)) return 'Hand at least one rival a resource.';
+        if (!afford(pl.res, use)) return 'You don\'t have those resources.';
+        const dry = [];
+        for (const [i, r] of Object.entries(plan)) { if (!r) continue;
+          if (!COM.some(c => s.players[i].res[c] > 0)) { dry.push(s.players[i].name); continue; }
+          pl.res[r]--; need[i] = 1; swap[i] = r; }
+        if (Object.keys(need).length) s.pending = { type:'give', to:p, need, swap, keys:'com', why:'harbor' };
+        note = Object.keys(need).length ? ` with ${Object.keys(need).map(i => s.players[i].name).join(', ')}` : '';
+        if (dry.length) note += `${note ? '. ' : ': '}${dry.join(', ')} had no commodities to swap`; break;
       }
       case 'inventor': case 'diplomat': case 'intrigue': case 'merchant':
         if (!aimSpots(s, p, card).length) return 'Nothing to target right now.';
@@ -1190,6 +1323,7 @@ const A = {
     pl.prog.splice(idx, 1);
     if (s.prog?.[P.track]) s.prog[P.track].unshift(card); // played progress cards go back under their deck
     log(s, `${pl.name} played ${P.name}${note}.`);
+    if (s.pending?.type === 'desert') { const t = +Object.keys(s.pending.need)[0], ks = choiceOpts(s, t, s.pending); if (ks.length === 1) A.choose(s, t, ks[0]); }
     checkWin(s);
   },
   bank(s, p, give, get) {
@@ -1208,6 +1342,8 @@ const A = {
     if (ALL.some(r => give[r] && want[r])) return 'Can\'t give and want the same resource.';
     if (!afford(s.players[p].res, give)) return 'You don\'t have that.';
     s.offer = { from:p, give, want, resp:{}, counter:{}, n:(s.offer?.n || 0) + 1, t:Date.now() };
+    if (s.offerTurn !== s.turnN) { s.offerTurn = s.turnN; s.offerKeys = []; }
+    s.offerKeys.push(dealKey(give, want));
     log(s, `${s.players[p].name} offers ${fmtRes(give)} for ${fmtRes(want)}.`);
   },
   cancelOffer(s, p) { if (s.offer && s.offer.from === p) s.offer = null; },
@@ -1302,7 +1438,7 @@ const A = {
     for (const k of Object.keys(s)) delete s[k];
     Object.assign(s, { phase:'lobby', ...keep, log:['Rematch! Same table, fresh island.'] });
   },
-};
+});
 
 // ================= bots =================
 const BOT_NAMES = ['Brick Jagger', 'Sheep Happens', 'Wood Allen', 'Grain Reynolds', 'Count Clayula', 'Ore-lando Bloom', 'Lord Lumber', 'Baa-rack'];
@@ -1355,24 +1491,162 @@ function botTradeToward(s, p, cost) {
   }
   return null;
 }
-// a bot one card short of something good offers a 1:1 swap to the table
-function botOffer(s, p) {
-  const res = s.players[p].res;
-  for (const c of [COST.city, COST.outpost, s.mode === 'knights' ? KCOST.knight : COST.charter, COST.road]) {
-    if (afford(res, c)) return null;
-    const miss = RES.filter(r => (res[r] || 0) < (c[r] || 0));
-    if (miss.reduce((a, r) => a + c[r] - (res[r] || 0), 0) !== 1) continue;
-    const spare = RES.filter(x => !miss.includes(x) && (res[x] || 0) - (c[x] || 0) >= 1).sort((a, b) => (res[b] - (c[b] || 0)) - (res[a] - (c[a] || 0)))[0];
-    if (spare) return { give: { [spare]: 1 }, want: { [miss[0]]: 1 } };
+// ---- bot economics: how good is a hand of cards for player p right now? ----
+function prodPips(s, p) {
+  const g = geo(s), out = emptyRes();
+  for (const [v, b] of Object.entries(s.buildings)) if (b.p === p) for (const hi of g.verts[v].hexes) {
+    const h = s.hexes[hi], r = TERRAIN[h.t].res; if (!r || hi === s.bandit) continue;
+    const k = b.k === 'c' ? 2 : 1, n = pips(h.n);
+    if (r === 'gold') RES.forEach(x => out[x] += n * k / 5);
+    else if (s.mode === 'knights' && b.k === 'c' && CITY_COM[h.t]) { out[r] += n; out[CITY_COM[h.t]] += n; }
+    else out[r] += n * k;
   }
-  return null;
+  return out;
 }
-// would bot p take this deal (from its side: it gives deal.give, gets deal.want)?
-const botLikes = (s, p, d) => !!d && afford(s.players[p].res, d.give) && total(d.want) >= total(d.give) && RES.some(r => d.want[r] && botNeeds(s, p)[r] > 0);
-function botDiscard(s, p, k) {
-  const res = { ...s.players[p].res }, sel = emptyRes(), keys = keysOf(s);
-  for (let i = 0; i < k; i++) { const r = best(keys.filter(x => res[x] > 0), x => res[x] - (COST.city[x] || 0) * 0.3 + Math.random() * 0.1); res[r]--; sel[r]++; }
+// what p is saving up for, with a weight for how much it matters
+function botGoals(s, p) {
+  const K = s.mode === 'knights', pl = s.players[p], g = geo(s), goals = [];
+  const outs = pieceCount(s, p, 'outpost'), cities = pieceCount(s, p, 'city');
+  const spot = outs < LIMIT.outpost && range(g.verts.length).some(v => validOutpost(s, v, p));
+  if (outs > 0 && cities < LIMIT.city) goals.push([COST.city, 4]);
+  if (outs < LIMIT.outpost) goals.push([COST.outpost, spot ? 3.6 : 1.4]);
+  if (pieceCount(s, p, 'road') < LIMIT.road) goals.push([COST.road, spot ? .7 : 2]);
+  if (s.mode === 'seas' && pieceCount(s, p, 'ship') < LIMIT.ship) goals.push([COST.ship, 1.1]);
+  if (K) {
+    goals.push([KCOST.knight, 1.5]);
+    if (cities) for (const [t, T] of Object.entries(TRACKS)) if (pl.lv[t] < 5) goals.push([{ [T.com]: pl.lv[t] + 1 }, 1.3 + (pl.lv[t] >= 2 ? .8 : 0)]);
+  } else if (s.deck?.length) goals.push([COST.charter, 1.7]);
+  return goals;
+}
+function botCtx(s, p) {
+  const prod = prodPips(s, p), scarce = {};
+  ALL.forEach(r => scarce[r] = 1 + .9 * (1 - Math.min(prod[r], 8) / 8) + (bankHas(s, r) <= 3 ? .3 : 0));
+  return { goals: botGoals(s, p), scarce, limit: handLimit(s, p) };
+}
+const ctxCache = s => { const C = {}; return i => C[i] || (C[i] = botCtx(s, i)); };
+const CLOSE = [1, .5, .25, .1, .04, .015, 0];
+function handScore(s, res, cx) {
+  let sc = 0;
+  for (const [cost, w] of cx.goals) { let miss = 0; for (const r in cost) miss += Math.max(0, cost[r] - (res[r] || 0)); sc += w * (CLOSE[Math.min(miss, 6)]); }
+  for (const r of ALL) { const n = res[r] || 0; if (n > 0) sc += .18 * cx.scarce[r] * Math.sqrt(n); }
+  const over = total(res) - cx.limit; if (over > 0) sc -= .12 * over; // a fat hand is a robber magnet
+  return sc;
+}
+// change in p's hand score if p hands over `give` and receives `get`
+function dealGain(s, p, give, get, cx) {
+  const res = s.players[p].res, after = {};
+  for (const r of ALL) { after[r] = (res[r] || 0) - (give[r] || 0) + (get[r] || 0); if (after[r] < 0) return -99; }
+  return handScore(s, after, cx) - handScore(s, res, cx);
+}
+const nearWin = (s, i) => vp(s, i, false) >= winTarget(s) - 2;
+// how happy p is to give `give` to player o for `get`: own gain, minus a tax for helping someone who is ahead
+function dealScore(s, p, o, give, get, cx) {
+  if (nearWin(s, o) && !nearWin(s, p)) return -99; // never feed the leader on the doorstep of winning
+  const mine = dealGain(s, p, give, get, cx(p)); if (mine <= -99) return -99;
+  const theirs = dealGain(s, o, get, give, cx(o)), lead = vp(s, o, false) - vp(s, p, false);
+  const lop = Math.max(0, total(give) - total(get) - 1); // 3-for-1 and worse: just use the bank instead of feeding a rival
+  return mine - Math.max(0, theirs) * (lead > 0 ? .45 : lead === 0 ? .3 : .15) - .05 * Math.max(0, lead) - .2 * lop;
+}
+const dealKey = (give, want) => ALL.map(r => (give[r] || 0) + '/' + (want[r] || 0)).join(',');
+const asRes = o => ({ ...emptyRes(), ...o });
+const disjoint = (a, b) => !ALL.some(r => a[r] && b[r]);
+// bags of 1 or 2 cards (and a set of 3 of one kind) taken from hand
+function smallBags(res, keys) {
+  const has = keys.filter(r => (res[r] || 0) > 0), out = [];
+  for (const r of has) { out.push({ [r]:1 }); if (res[r] >= 2) out.push({ [r]:2 }); if (res[r] >= 4) out.push({ [r]:3 }); }
+  for (let a = 0; a < has.length; a++) for (let b = a + 1; b < has.length; b++) out.push({ [has[a]]:1, [has[b]]:1 });
+  return out.map(asRes);
+}
+// a bot on its own turn: build a table offer aimed at its next build (1:1, 2:1, 1:2 or mixed)
+function botProposal(s, p) {
+  const pl = s.players[p], keys = keysOf(s), cx = ctxCache(s), mine = cx(p);
+  const used = s.offerTurn === s.turnN ? (s.offerKeys || []) : [];
+  if (used.length >= 2) return null; // two offers a turn, tops
+  const rivals = range(s.players.length).filter(i => i !== p && total(s.players[i].res) > 0 && !nearWin(s, i));
+  if (!rivals.length) return null;
+  const wants = new Map();
+  for (const [cost, w] of mine.goals) {
+    if (w < 1.2) continue;
+    const miss = {}; let m = 0;
+    for (const r in cost) { const d = Math.max(0, cost[r] - (pl.res[r] || 0)); if (d) { miss[r] = d; m += d; } }
+    if (!m || m > 2) continue;
+    wants.set(dealKey({}, miss), asRes(miss));
+    for (const r in miss) wants.set(dealKey({}, { [r]:1 }), asRes({ [r]:1 }));
+  }
+  let top = null, topU = .02;
+  for (const want of wants.values()) for (const give of smallBags(pl.res, keys)) {
+    if (!disjoint(give, want) || used.includes(dealKey(give, want))) continue;
+    const g = dealGain(s, p, give, want, mine); if (g <= .05) continue;
+    let prob = 0;
+    for (const o of rivals) { if (!afford(s.players[o].res, want)) continue; const t = dealScore(s, o, p, want, give, cx); prob = Math.max(prob, 1 / (1 + Math.exp(-(t - .03) * 10))); }
+    const u = g * prob - .01 * total(give);
+    if (u > topU) { topU = u; top = { give, want }; }
+  }
+  return top;
+}
+// p answers the offer on the table: accept, counter, or pass
+function botRespond(s, p) {
+  const o = s.offer, f = o.from, cx = ctxCache(s), me = s.players[p].res;
+  const sc = afford(me, o.want) ? dealScore(s, p, f, o.want, o.give, cx) : -99;
+  if (sc > .03) return ['accept', p];
+  if (sc > -99 || !nearWin(s, f)) { const c = botCounter(s, p, cx); if (c) return ['counter', p, c.give, c.want]; }
+  return ['decline', p];
+}
+// counter-offer: tweak the quantities or swap in a card p can spare, keeping it plausible for the offerer
+function botCounter(s, p, cx) {
+  const o = s.offer, f = o.from, keys = keysOf(s), me = s.players[p].res, them = s.players[f].res;
+  if (nearWin(s, f)) return null;
+  const g0 = asRes(o.want), w0 = asRes(o.give), gives = new Map(), gets = new Map();
+  const addG = x => { if (total(x) && total(x) <= 4 && afford(me, x)) gives.set(dealKey(x, {}), x); };
+  const addW = x => { if (total(x) && total(x) <= 4 && afford(them, x)) gets.set(dealKey({}, x), x); };
+  addG(g0); addW(w0);
+  for (const r of keys) {
+    if (g0[r] && total(g0) > 1) addG({ ...g0, [r]: g0[r] - 1 });
+    if (g0[r]) for (const x of keys) if (x !== r && me[x] > (g0[x] || 0)) addG({ ...g0, [r]: g0[r] - 1, [x]: (g0[x] || 0) + 1 });
+    if (me[r] > 0 && !w0[r]) addG(asRes({ [r]:1 }));
+    addW({ ...w0, [r]: (w0[r] || 0) + 1 });
+    if (w0[r] > 1) addW({ ...w0, [r]: w0[r] - 1 });
+  }
+  const orig = dealKey(g0, w0), humanF = !s.players[f].bot;
+  let top = null, topS = .06;
+  for (const give of gives.values()) for (const want of gets.values()) {
+    if (!disjoint(give, want) || dealKey(give, want) === orig) continue;
+    const sc = dealScore(s, p, f, give, want, cx); if (sc <= topS) continue;
+    const theirs = dealGain(s, f, want, give, cx(f)); if (theirs < (humanF ? -.05 : .03)) continue;
+    topS = sc; top = { give, want };
+  }
+  return top;
+}
+// shed k cards from the allowed kinds, losing as little hand value as possible
+function botShed(s, p, k, keys) {
+  const cx = botCtx(s, p), res = { ...s.players[p].res }, sel = emptyRes();
+  for (let i = 0; i < k; i++) {
+    const r = best(keys.filter(x => res[x] > 0), x => { res[x]--; const v = handScore(s, res, cx); res[x]++; return v + Math.random() * .01; });
+    if (!r) break; res[r]--; sel[r]++;
+  }
   return sel;
+}
+const botDiscard = (s, p, k) => botShed(s, p, k, keysOf(s));
+function botChoose(s, p, pd) {
+  const opts = choiceOpts(s, p, pd), g = geo(s);
+  if (pd.type === 'reward') return best(opts, t => s.players[p].lv[t] + Math.random() * .5);
+  if (pd.type === 'pillage') return best(opts, v => -vertValue(s, v, p) - (s.buildings[v].wall ? 4 : 0));
+  if (pd.type === 'metro') return best(opts, v => vertValue(s, v, p));
+  if (pd.type === 'desert') return best(opts, v => -(s.knights[v].lvl * 10 + (s.knights[v].active ? 3 : 0)));
+  if (pd.type === 'displace') return best(opts, v => vertValue(s, v, p) + (g.verts[v].hexes.includes(s.bandit) ? 2 : 0));
+  return opts[0];
+}
+// Alchemist: pick the roll that pays this bot best (and its rivals least)
+function botAlchemy(s, p) {
+  const g = geo(s); let top = null, topV = 1.9;
+  for (let sum = 2; sum <= 12; sum++) {
+    if (sum === 7) continue;
+    let v = 0;
+    s.hexes.forEach((h, hi) => { if (h.n !== sum || hi === s.bandit) return; for (const u of g.hexv[hi]) { const b = s.buildings[u]; if (b) v += (b.k === 'c' ? 2 : 1) * (b.p === p ? 1 : -.4); } });
+    if (v > topV) { topV = v; top = sum; }
+  }
+  if (top === null) return null;
+  const red = Math.min(6, top - 1); return [top - red, red];
 }
 function botRobber(s, p) {
   const g = geo(s), spots = robberSpots(s, p);
@@ -1396,6 +1670,8 @@ function botPlan(s, p, lazy) {
   }
   if (pd?.need && p in pd.need) {
     if (pd.type === 'discard') return [['pick', p, botDiscard(s, p, pd.need[p])]];
+    if (pd.type === 'give') return [['pick', p, botShed(s, p, pd.need[p], pd.keys === 'com' ? COM : keysOf(s))]];
+    if (CHOICES.includes(pd.type)) return [['choose', p, botChoose(s, p, pd)]];
     const sel = emptyRes(), need = botNeeds(s, p);
     for (let i = 0; i < pd.need[p]; i++) { const r = best(RES.filter(x => bankHas(s, x) > sel[x]), x => need[x] + Math.random()); if (r) sel[r]++; }
     return [['pick', p, sel]];
@@ -1407,17 +1683,17 @@ function botPlan(s, p, lazy) {
     return [];
   }
   if (s.offer && s.offer.from === p && !s.pending) {
-    const o = s.offer, resp = o.resp || {}, others = range(s.players.length).filter(i => i !== p);
-    const plan = [...others.filter(i => resp[i] === 'yes'), ...others.filter(i => resp[i] === 'counter' && botLikes(s, p, o.counter[i]))].map(i => ['confirm', p, i]);
+    const o = s.offer, resp = o.resp || {}, others = range(s.players.length).filter(i => i !== p), cx = ctxCache(s);
+    // take the best deal on the table: plain accepts of our offer, or counters we actually like
+    const deals = others.filter(i => resp[i] === 'yes' || resp[i] === 'counter').map(i => ({ i, d: resp[i] === 'yes' ? o : o.counter[i] }))
+      .filter(x => x.d && afford(pl.res, x.d.give) && afford(s.players[x.i].res, x.d.want))
+      .map(x => ({ ...x, sc: dealScore(s, p, x.i, x.d.give, x.d.want, cx) + (resp[x.i] === 'yes' ? .05 : 0) }))
+      .filter(x => x.sc > .02).sort((a, b) => b.sc - a.sc);
+    const plan = deals.map(x => ['confirm', p, x.i]);
     if (lazy || others.every(i => resp[i]) || Date.now() - (o.t || 0) > 8000) plan.push(['cancelOffer', p]);
     return plan; // empty: still waiting on answers
   }
-  if (s.offer && s.offer.from !== p) {
-    const o = s.offer, res = pl.res;
-    const ok = afford(res, o.want) && total(o.give) >= total(o.want) && vp(s, o.from, false) < winTarget(s) - 2
-      && ALL.every(r => !o.want[r] || res[r] - o.want[r] >= 1) && Math.random() < 0.85;
-    return [[ok ? 'accept' : 'decline', p]];
-  }
+  if (s.offer && s.offer.from !== p) return [botRespond(s, p), ['decline', p]];
   const doneMove = s.sbp ? ['sbpDone', p] : ['end', p];
   if ((pl.prog || []).length > 4 && (s.turn === p || lazy)) return [['dropProg', p, pl.prog[0]]];
   if (lazy) { if (!s.sbp && !s.rolled) return [['roll', p]]; if (s.freeRoads) return [['skipFree', p]]; return [doneMove]; }
@@ -1430,6 +1706,7 @@ function botPlan(s, p, lazy) {
   const K = s.mode === 'knights', myHex = hi => g.hexv[hi].some(v => s.buildings[v]?.p === p);
   if (!s.sbp && !s.rolled) {
     if (!K && canPlayCard(s, p) && pl.cards.includes('warden') && s.bandit >= 0 && myHex(s.bandit)) out.push(['play', p, 'warden']);
+    if (K && pl.prog.includes('alchemy')) { const d = botAlchemy(s, p); if (d) out.push(['progress', p, 'alchemy', d]); }
     out.push(['roll', p]);
     return out;
   }
@@ -1444,10 +1721,25 @@ function botPlan(s, p, lazy) {
   if (K && !s.sbp) for (const c of pl.prog) {
     const P = PROG[c]; if (P.when === 'before') continue;
     const others = range(s.players.length).filter(i => i !== p), rich = best(others, i => vp(s, i, false) * 10 + total(s.players[i].res));
-    if (['irrigation','mining','roadcrew','warlord','wedding','saboteur','harbor','crane','medicine','smith','engineer'].includes(c)) out.push(['progress', p, c]);
-    else if (c === 'resmono') out.push(['progress', p, c, 'ore']);
-    else if (c === 'trademono') out.push(['progress', p, c, 'coin']);
-    else if (c === 'fleet') out.push(['progress', p, c, 'ore']);
+    const myVp = vp(s, p, false), loaded = i => total(s.players[i].res) >= 2;
+    if (['irrigation','mining','roadcrew','warlord','crane','medicine','smith','engineer'].includes(c)) out.push(['progress', p, c]);
+    else if (c === 'wedding') { if (others.some(i => vp(s, i, false) > myVp && loaded(i))) out.push(['progress', p, c]); }
+    else if (c === 'saboteur') { if (others.some(i => vp(s, i, false) >= myVp && total(s.players[i].res) >= 4)) out.push(['progress', p, c]); }
+    else if (c === 'harbor') { // hand each rival with a commodity our least useful resource
+      const plan = {}, left = { ...pl.res }, cx = botCtx(s, p);
+      for (const i of others) { if (!COM.some(x => s.players[i].res[x] > 0)) continue;
+        const r = best(RES.filter(x => left[x] > 0), x => { left[x]--; const v = handScore(s, left, cx); left[x]++; return v; }); if (r) { plan[i] = r; left[r]--; } }
+      if (Object.keys(plan).length) out.push(['progress', p, c, plan]);
+    }
+    else if (c === 'master') { const t = best(others.filter(i => vp(s, i, false) > vp(s, p, false) && total(s.players[i].res)), i => total(s.players[i].res)); if (t !== undefined) out.push(['progress', p, c, [t, null]]); }
+    else if (c === 'spy') { const t = best(others.filter(i => s.players[i].prog.length), i => s.players[i].prog.length + vp(s, i, false) / 10); if (t !== undefined) out.push(['progress', p, c, [t, null]]); }
+    else if (c === 'deserter') { const t = best(others.filter(i => Object.values(kn(s)).some(k => k.p === i)), i => knightStr(s, i) + vp(s, i, false) / 5); if (t !== undefined) out.push(['progress', p, c, t]); }
+    else if (c === 'resmono') { // name the resource that hauls in the most of what we need
+      const need = botNeeds(s, p), haul = r => others.reduce((a, i) => a + Math.min(2, s.players[i].res[r] || 0), 0);
+      const r = best(RES, r => haul(r) * (1 + need[r]) + Math.random() * .1); if (haul(r) >= 2) out.push(['progress', p, c, r]); }
+    else if (c === 'trademono') { const haul = r => others.filter(i => s.players[i].res[r] > 0).length;
+      const r = best(COM, r => haul(r) * (1 + (pl.lv[Object.keys(TRACKS).find(t => TRACKS[t].com === r)] || 0) * .2) + Math.random() * .1); if (haul(r)) out.push(['progress', p, c, r]); }
+    else if (c === 'fleet') { const r = best(ALL, r => (pl.res[r] || 0) + Math.random() * .1); if ((pl.res[r] || 0) >= 2) out.push(['progress', p, c, r]); }
     else if (P.need === 'player') out.push(['progress', p, c, rich]);
     else if (P.need === 'aim') out.push(['progress', p, c]);
     else if (c === 'bishop') out.push(['progress', p, c]);
@@ -1474,7 +1766,7 @@ function botPlan(s, p, lazy) {
   }
   if (!K) out.push(['buyCharter', p]);
   const tk = s.boardId + ':' + s.turnN + ':' + p;
-  if (!s.sbp && !s.offer && !BOT.trades[tk + ':offer'] && s.players.some((x, i) => i !== p && total(x.res))) { const off = botOffer(s, p); if (off) out.push(['offer', p, off.give, off.want, tk + ':offer']); }
+  if (!s.sbp && !s.offer && s.turn === p && s.rolled) { const off = botProposal(s, p); if (off) out.push(['offer', p, off.give, off.want]); }
   if (!s.sbp && (BOT.trades[tk] || 0) < 3) for (const c of [COST.city, COST.outpost, K ? KCOST.knight : COST.charter]) {
     if (afford(pl.res, c)) break;
     const t = botTradeToward(s, p, c); if (t) { t.push(tk); out.push(t); break; }
@@ -1492,11 +1784,32 @@ function actorOf(s) {
   return s.sbp ? s.sbp.cur : s.turn;
 }
 const BOT = { delay: 650, timer: null, queued: false, trades: {} };
+// ---- who runs the table online: a role, not a person ----
+// The host is the lowest human seat whose client is here (Realtime presence). If that client goes quiet for a
+// few seconds the next present human takes over bots, timers and absent seats from the committed state.
+const GRACE = 4500;
+const PRES = { ready: false, ids: new Set(), seen: {}, since: 0, lastHost: undefined, awayKey: '', first: {} };
+function isAway(s, i) {
+  if (HOTSEAT || !PRES.ready || !s) return false;
+  const pl = s.players[i]; if (!pl || pl.bot || pl.id === PID) return false;
+  if (PRES.ids.has(pl.id)) return false;
+  if (!(pl.id in PRES.first)) PRES.first[pl.id] = Date.now(); // someone who just sat down gets the same grace to show up
+  return Date.now() - Math.max(PRES.seen[pl.id] || 0, PRES.since, PRES.first[pl.id]) > GRACE;
+}
+function hostIdx(s) {
+  if (!s) return -1;
+  if (HOTSEAT) return 0;
+  return s.players.findIndex((pl, i) => !pl.bot && (pl.id === PID || !isAway(s, i)));
+}
+const amHost = s => HOTSEAT || (!!s && s.players[hostIdx(s)]?.id === PID);
+// seats a bot plays: real bots, plus humans who left (until they come back with the room link)
+const autoSeat = (s, i) => !!s.players[i] && (s.players[i].bot || isAway(s, i));
 function botJob(s) {
   const a = actorOf(s); if (a === null) return null;
-  const host = HOTSEAT || s.players[0]?.id === PID;
-  if (host && s.offer && !s.pending) { const b = s.players.findIndex((pl, i) => pl.bot && i !== s.offer.from && !(s.offer.resp || {})[i]); if (b >= 0) return { p: b }; }
-  if (host && s.players[a]?.bot) return { p: a };
+  const host = amHost(s);
+  if (host && s.offer && !s.pending) { const b = s.players.findIndex((pl, i) => autoSeat(s, i) && i !== s.offer.from && !(s.offer.resp || {})[i]); if (b >= 0) return { p: b }; }
+  if (host && s.pending?.need) { const k = Object.keys(s.pending.need).map(Number).find(i => autoSeat(s, i)); if (k !== undefined) return { p: k }; }
+  if (host && autoSeat(s, a)) return { p: a };
   const T = OPT(s).timer;
   if (T && s.clock) {
     const over = Date.now() - s.clock - T * 1000;
@@ -1513,7 +1826,7 @@ async function botRun() {
   const job = botJob(S); if (!job) return;
   const plan = botPlan(S, job.p, job.lazy);
   for (let [name, ...args] of plan) {
-    let tk = null; if (name === 'bank' || name === 'offer') tk = args.pop();
+    let tk = null; if (name === 'bank') tk = args.pop();
     const test = structuredClone(S);
     let err; try { err = A[name](test, ...args); } catch { err = 'x'; }
     if (err) continue;
@@ -1531,7 +1844,7 @@ async function commitQuiet(name, args) {
       if (A[name](next, ...args)) return;
       const v = await store.commit(ROOM, V, next);
       if (v) { if (name === 'pick') ui.pick = null; apply(next, v); return; }
-      await refresh(true);
+      await refresh(true); return; // someone else moved first: re-plan from the fresh state instead of replaying
     }
   } catch (e) { /* network hiccup: the poller will retry */ }
   finally { busy = false; }
@@ -1649,7 +1962,7 @@ function landing() {
 }
 
 function lobby() {
-  const me = myIdx(), host = HOTSEAT || S.players[0].id === PID, link = location.href, O = OPT(S);
+  const me = myIdx(), host = amHost(S), hi = hostIdx(S), link = location.href, O = OPT(S);
   app.innerHTML = `
   <div class="center">
     <h1>⬡ ${HOTSEAT ? 'Pass and play' : 'Room ' + esc(ROOM)}</h1>
@@ -1658,7 +1971,7 @@ function lobby() {
     <h3>Mode</h3>
     ${Object.entries(MODES).map(([k, m]) => `<button class="mode ${S.mode === k ? 'on' : ''}" data-setmode="${k}" ${host ? '' : 'disabled'}><b>${m.name}</b> <span class="muted">· up to ${m.max}</span><br><span class="muted">${m.desc}</span></button>`).join('')}
     <h3>Players (${S.players.length}/${M(S).max})</h3>
-    ${S.players.map((p, i) => `<div class="player"><span class="dot" style="background:${p.color}"></span>${p.bot ? '🤖 ' : ''}${esc(p.name)}${i === 0 && !HOTSEAT ? ' <span class="muted">(host)</span>' : ''}${p.bot && host ? `<button class="small" data-kick="${i}" title="Remove bot" style="margin-left:auto">✕</button>` : ''}</div>`).join('')}
+    ${S.players.map((p, i) => `<div class="player"><span class="dot" style="background:${p.color}"></span>${p.bot ? '🤖 ' : ''}${esc(p.name)}${i === hi && !HOTSEAT ? ' <span class="muted">(host)</span>' : ''}${isAway(S, i) ? ' <span class="muted">· away</span>' : ''}${p.bot && host ? `<button class="small" data-kick="${i}" title="Remove bot" style="margin-left:auto">✕</button>` : ''}</div>`).join('')}
     ${HOTSEAT ? `<div class="row"><input id="hsn" maxlength="16" placeholder="Add player name"><button id="hsa">Add</button></div>` : ''}
     ${host ? `<div class="row"><button id="addbot" ${S.players.length >= M(S).max ? 'disabled' : ''}>🤖 Add bot</button></div>` : ''}
     <h3>Room settings</h3>
@@ -1698,6 +2011,7 @@ function targets() {
     return t;
   }
   if (s.phase !== 'play') return t;
+  if (CHOICES.includes(s.pending?.type) && s.pending.type !== 'reward' && s.pending.need && me in s.pending.need) { t.kind = 'choose'; t.verts = choiceOpts(s, me, s.pending); return t; }
   if (s.pending?.type === 'move' && s.turn === me) { t.kind = 'move'; t.hexes = robberSpots(s, me); return t; }
   if (AIMS.includes(s.pending?.type) && s.turn === me) {
     const sp = aimSpots(s, me, s.pending.type); t.kind = 'aim';
@@ -1835,13 +2149,17 @@ function boardSvg(t) {
 
 function pickerBox(me) {
   const pd = S.pending, k = pd.need[me], pl = S.players[me];
-  if (!ui.pick) ui.pick = emptyRes();
+  const pkey = [S.turnN, S.rollN, pd.type, pd.why || '', me, k].join(':'); // a new pick never starts with leftovers from an old one
+  if (!ui.pick || ui.pickKey !== pkey) { ui.pick = emptyRes(); ui.pickKey = pkey; }
   const sel = ui.pick, n = total(sel);
-  const title = pd.type === 'discard' ? `${HOTSEAT ? esc(pl.name) + ': d' : 'D'}iscard ${k} (you have ${total(pl.res)})` : `${HOTSEAT ? esc(pl.name) + ': t' : 'T'}ake ${k} from ${pd.why === 'aqueduct' ? 'the aqueduct' : 'the gold field'}`;
-  const keys = pd.type === 'discard' ? keysOf(S) : RES;
+  const nm = HOTSEAT ? esc(pl.name) + ': ' : '', to = pd.to !== undefined ? esc(S.players[pd.to].name) : '';
+  const title = pd.type === 'discard' ? `${nm}${pd.why === 'saboteur' ? 'Saboteur! ' : ''}Discard ${k} (you have ${total(pl.res)})`
+    : pd.type === 'give' ? (pd.why === 'harbor' ? `${nm}Harbor Deal: ${to} gives you ${ICON[pd.swap[me]]}. Pick the commodity you hand back.` : `${nm}Wedding gift: pick ${k} card${k === 1 ? '' : 's'} for ${to}`)
+    : `${nm}Take ${k} from ${pd.why === 'aqueduct' ? 'the aqueduct' : 'the gold field'}`;
+  const keys = pd.type === 'gold' ? RES : pd.type === 'give' && pd.keys === 'com' ? COM : keysOf(S);
   return `<div class="box"><b>${title}</b>
     <div class="res" style="margin-top:6px">${keys.map(r => `<div>${ICON[r]}<b>${sel[r]}</b>
-      <button class="small" data-pk="${r}" data-d="-1" ${sel[r] ? '' : 'disabled'}>−</button><button class="small" data-pk="${r}" data-d="1" ${n >= k || sel[r] >= (pd.type === 'discard' ? (pl.res[r] || 0) : bankHas(S, r)) ? 'disabled' : ''}>+</button></div>`).join('')}</div>
+      <button class="small" data-pk="${r}" data-d="-1" ${sel[r] ? '' : 'disabled'}>−</button><button class="small" data-pk="${r}" data-d="1" ${n >= k || sel[r] >= (pd.type !== 'gold' ? (pl.res[r] || 0) : bankHas(S, r)) ? 'disabled' : ''}>+</button></div>`).join('')}</div>
     <div class="row"><button class="primary" id="pickok" ${n === k ? '' : 'disabled'}>Confirm ${n}/${k}</button></div></div>`;
 }
 
@@ -1854,16 +2172,19 @@ const RULES = {
     <p><b>Building:</b> roads connect your network; outposts need your road and must be 2 corners away from any building; cities upgrade outposts.</p>
     <p><b>Trading:</b> after rolling, hit Trade. Pick what you give and get, then send it to the players or swap with the bank: 4:1, 3:1 at a 3:1 harbor, 2:1 at a matching harbor. Players accept, decline or counter; you pick whose deal to take.</p>
     <p><b>Bonuses:</b> Longest Route (5+ in a row, cut by rival buildings) is +2.</p>
-    <p><b>Hotkeys:</b> Space roll / end turn · R road · S outpost · C city · D charter · T trade · Esc cancel.</p>`,
+    <p><b>No mouse needed:</b> everything works from the keyboard. <b>Arrow keys</b> move a blue ring over the spots you can pick on the board (corners, roads, tiles, your knights) and <b>Enter</b> picks it. <b>Tab</b> walks through the buttons, <b>Enter</b> presses one, and <b>1</b> to <b>9</b> press the buttons of a pop-up panel (steal from, accept a deal). Touchpad taps work too.</p>
+    <p><b>Hotkeys:</b> Space or Enter roll / end turn · R road · S outpost · C city · D charter · T trade · B bank trade · Y / N accept or decline an offer · X skip free roads · E end turn · ? this help · Esc cancel.</p>`,
   charters: `<p><b>Charters:</b> Warden (move bandit, steal; 3+ gives Largest Guard +2), Roadworks (2 free roads), Bounty (2 resources), Embargo (take everyone's cards of one resource), Monument (+1). One per turn, not the turn you bought it.</p>`,
   big: `<p><b>Big Table:</b> 24 of each resource and a 34-card charter deck. After each turn, every other player gets a build phase in order (build or buy, no trading or playing charters, and nobody wins outside their own turn).</p>`,
-  seas: `<p><b>Open Seas:</b> ships (timber + wool) sail along water edges from your coastal buildings. Roads and ships only join at your own outpost or city. Once per turn you may sail one ship from the open end of a route (not one built this turn). The pirate blocks ships and steals from them. Gold fields pay any resource you choose. Your first outpost on each outer island is +2.</p>`,
+  seas: `<p><b>Open Seas:</b> ships (timber + wool) sail along water edges from your coastal buildings. Roads and ships only join at your own outpost or city. Once per turn you may sail one ship from the open end of a route (not one built this turn). The pirate blocks ships and steals from them. Gold fields pay any resource you choose. Your first outpost on each outer island is +2.</p>
+    <p><b>Keys:</b> H ship · M sail a ship (arrow to the ship, Enter, then arrow to where it goes).</p>`,
   knights: `<p><b>Commodities:</b> cities on forests make paper, on pastures cloth, on mines coin (1 resource + 1 commodity).</p>
     <p><b>Improvements:</b> spend commodities on Trade (cloth), Politics (coin) and Science (paper). Level 3 unlocks an ability; first to level 4 founds a metropolis (+2).</p>
     <p><b>Event die:</b> a ship face moves the barbarians closer; a gate face gives a progress card to anyone whose level in that track is high enough for the red die.</p>
     <p><b>Barbarians:</b> on the 7th ship they attack. If active knight strength across the island is at least the number of cities, the strongest defender gets +1. Otherwise the weakest players lose a city. Then every knight goes inactive.</p>
     <p><b>Knights:</b> build (wool + ore), promote (wool + ore), activate (grain). Active knights can ride along your roads, bump a weaker rival knight, or chase the bandit. City walls (2 clay) raise your hand limit by 2.</p>
-    <p><b>Progress cards:</b> 54 cards across three decks (18 each). Hold up to 4. Played cards go back under their deck. Science: Alchemist, Tinkerer, Crane, Engineer, Irrigation, Mining, Medicine, Road Crew, Smith, Printing Press (+1). Politics: Bishop, Warlord, Saboteur, Wedding, Spy, Turncoat, Diplomat, Intrigue, Founding Charter (+1). Trade: Merchant Fleet, Resource and Trade Monopoly, Master Merchant, Trader, Harbor Deal. Commodities can use 3:1 harbors.</p>`,
+    <p><b>Progress cards:</b> 54 cards across three decks (18 each). Hold up to 4. Played cards go back under their deck. Science: Alchemist, Tinkerer, Crane, Engineer, Irrigation, Mining, Medicine, Road Crew, Smith, Printing Press (+1). Politics: Bishop, Warlord, Saboteur, Wedding, Spy, Turncoat, Diplomat, Intrigue, Founding Charter (+1). Trade: Merchant Fleet, Resource and Trade Monopoly, Master Merchant, Trader, Harbor Deal. Commodities can use 3:1 harbors.</p>
+    <p><b>Keys:</b> K knight · W city wall. Arrow onto one of your knights and press Enter, then Tab to Activate, Promote, Ride or Chase.</p>`,
 };
 function rulesModal() {
   const m = S?.mode || 'classic';
@@ -1881,14 +2202,105 @@ function tickClock() {
   el.textContent = `⏱ ${left}s`; el.classList.toggle('low', left <= 10);
 }
 setInterval(tickClock, 500);
+// ================= keyboard play (touchpad + keyboard laptops: no mouse needed) =================
+// Arrow keys walk a cursor over whatever the board wants clicked right now (legal spots, your knights);
+// Enter or Space picks it. Buttons work with Tab + Enter, and numbers 1-9 press the buttons in the pop-up panel.
+const KB = { on:false, key:null, at:null, focusK:false };
+function kbCands() {
+  const svg = app.querySelector('.boardwrap svg'); if (!svg || !S || !S.hexes) return [];
+  const g = geo(S), out = [], add = (el, key, P) => P && out.push({ el, key, x:P.x, y:P.y });
+  svg.querySelectorAll('[data-vert]').forEach(el => add(el, 'v' + el.dataset.vert, g.verts[+el.dataset.vert]));
+  svg.querySelectorAll('[data-edge]').forEach(el => { const E = g.edges[+el.dataset.edge]; if (E) add(el, 'e' + el.dataset.edge, { x:(g.verts[E.a].x + g.verts[E.b].x) / 2, y:(g.verts[E.a].y + g.verts[E.b].y) / 2 }); });
+  svg.querySelectorAll('[data-hex]').forEach(el => add(el, 'h' + el.dataset.hex, g.hc[+el.dataset.hex]));
+  svg.querySelectorAll('[data-knight]').forEach(el => add(el, 'k' + el.dataset.knight, g.verts[+el.dataset.knight]));
+  return out;
+}
+function kbPaint() {
+  const svg = app.querySelector('.boardwrap svg'); if (!svg) return;
+  svg.querySelectorAll('.kbcur').forEach(el => el.remove());
+  if (!KB.on) return;
+  const c = kbCands(); if (!c.length) return;
+  let cur = c.find(x => x.key === KB.key);
+  if (!cur) { // the spot we were on is gone (we built there): hop to the closest new one
+    const at = KB.at || { x: c.reduce((a, x) => a + x.x, 0) / c.length, y: c.reduce((a, x) => a + x.y, 0) / c.length };
+    cur = best(c, x => -Math.hypot(x.x - at.x, x.y - at.y)); KB.key = cur.key;
+  }
+  KB.at = { x:cur.x, y:cur.y };
+  const NS = 'http://www.w3.org/2000/svg', r = { h:34, e:15, v:15, k:21 }[cur.key[0]];
+  for (const [w, col] of [[7, '#0b1d33'], [3.5, '#36e0ff']]) {
+    const el = document.createElementNS(NS, 'circle');
+    Object.entries({ cx:cur.x, cy:cur.y, r, fill:'none', stroke:col, 'stroke-width':w, 'pointer-events':'none', class:'kbcur' }).forEach(([k, v]) => el.setAttribute(k, v));
+    svg.appendChild(el);
+  }
+}
+function kbMove(dx, dy) {
+  const c = kbCands(); if (!c.length) return false;
+  const cur = KB.on && c.find(x => x.key === KB.key);
+  if (!cur) { KB.on = true; KB.key = null; kbPaint(); return true; }
+  let top = null, topS = Infinity;
+  for (const o of c) {
+    if (o === cur) continue;
+    const vx = o.x - cur.x, vy = o.y - cur.y, d = Math.hypot(vx, vy) || 1, along = (vx * dx + vy * dy) / d;
+    if (along < .3) continue;
+    const sc = d * (1 + 2.2 * (1 - along)); if (sc < topS) { topS = sc; top = o; }
+  }
+  if (top) { KB.key = top.key; kbPaint(); }
+  return true;
+}
+function kbPick() {
+  if (!KB.on) return false;
+  const cur = kbCands().find(x => x.key === KB.key); if (!cur) return false;
+  if (cur.key[0] === 'k') KB.focusK = true;
+  cur.el.dispatchEvent(new MouseEvent('click', { bubbles:true }));
+  return true;
+}
+// rebuilding the page every update would drop keyboard focus; find the same control again afterwards
+function focusSel(el) {
+  if (!el || el === document.body) return null;
+  if (el.id) return '#' + CSS.escape(el.id);
+  const d = Object.entries(el.dataset || {}); if (!d.length) return null;
+  return el.tagName.toLowerCase() + d.map(([k, v]) => `[data-${k.replace(/[A-Z]/g, m => '-' + m.toLowerCase())}="${CSS.escape(v)}"]`).join('');
+}
+function restoreFocus(root, sel) {
+  if (!sel) return false;
+  let el = root.querySelector(sel); if (!el) return false;
+  if (el.disabled) { // it just ran out (e.g. no more of that card): move to the next live button of the same panel instead of dropping focus
+    const box = el.closest('.floatp, .kpanel, .realm, .modal, .handc, .tiles'); if (!box) return false; // never wander off to Leave & co.
+    const bs = [...box.querySelectorAll('button')], i = bs.indexOf(el);
+    el = bs.slice(i + 1).find(b => !b.disabled) || bs.slice(0, i).reverse().find(b => !b.disabled); if (!el) return false;
+  }
+  el.focus({ preventScroll:true }); return true;
+}
 document.addEventListener('keydown', e => {
-  if (!S || S.phase !== 'play' || e.ctrlKey || e.metaKey || e.altKey || ['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
+  if (!S || !ROOM || S.phase === 'lobby' || e.ctrlKey || e.metaKey || e.altKey || ['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
   const k = e.key.toLowerCase(), click = id => { const el = typeof id === 'string' && id[0] === '[' ? app.querySelector(id) : $(id); if (el && !el.disabled) { el.click(); return true; } };
-  if (k === 'escape') { if (modalEl.innerHTML) return closeModal(); ui.mode = null; ui.sel = null; ui.trade = null; render(); return; }
-  if (k === ' ' || k === 'enter') { if (click('roll') || click('end') || click('sbpDone') || click('pickok')) e.preventDefault(); return; }
-  const map = { r:'[data-mode="road"]', s:'[data-mode="outpost"]', c:'[data-mode="city"]', d:'buy', t:'offerb', k:'[data-mode="knight"]', h:'[data-mode="ship"]' };
-  if (map[k]) click(map[k]);
+  if (k === 'escape') { if (modalEl.innerHTML) return closeModal(); KB.on = false; ui.mode = null; ui.sel = null; ui.trade = null; document.activeElement?.blur?.(); render(); return; }
+  if (modalEl.innerHTML) return; // pop-up pickers: Tab between buttons, Enter to press
+  if (k === '?' || k === '/') { e.preventDefault(); return rulesModal(); }
+  const arrows = { arrowleft:[-1, 0], arrowright:[1, 0], arrowup:[0, -1], arrowdown:[0, 1] };
+  if (arrows[k]) { // the board cursor takes over: drop button focus so the next Enter picks the ringed spot
+    if (kbMove(...arrows[k])) { e.preventDefault(); if (app.contains(document.activeElement)) document.activeElement.blur(); }
+    return; }
+  const onBtn = ['BUTTON','A'].includes(e.target.tagName) && e.target.matches(':focus-visible');
+  if (k === ' ' || k === 'enter') {
+    if (onBtn) return; // a button you reached with Tab: let it do its thing
+    if (['BUTTON','A'].includes(e.target.tagName)) { e.preventDefault(); e.target.blur(); } // one you clicked earlier keeps no claim on Space
+    if (kbPick() || click('pickok') || click('roll') || click('end') || click('sbpDone')) { e.preventDefault(); return; }
+    if (kbCands().length) { KB.on = true; kbPaint(); e.preventDefault(); }
+    return;
+  }
+  if (/^[1-9]$/.test(k) && S.phase !== 'over') { // press the n-th button of the pop-up panel (steal from, deck to draw, card to put back, deals to take)
+    const bs = [...app.querySelectorAll('.floatp button:not([disabled])')].filter(b => !['overx','tx','tclear'].includes(b.id));
+    if (bs[+k - 1]) { bs[+k - 1].click(); e.preventDefault(); }
+    return;
+  }
+  if (S.phase !== 'play') return;
+  if (k === 'y' && click('accept')) return;
+  if (k === 'n' && click('decline')) return;
+  const map = { r:'[data-mode="road"]', s:'[data-mode="outpost"]', c:'[data-mode="city"]', d:'buy', t:'offerb', k:'[data-mode="knight"]', h:'[data-mode="ship"]', w:'[data-mode="wall"]', m:'[data-mode="shipmove"]', e:'end', b:'toBank', x:'skipFree' };
+  if (map[k] && click(map[k]) && 'rsckhwm'.includes(k) && ui.mode) { KB.on = true; KB.key = null; kbPaint(); }
 });
+app.addEventListener('pointerdown', () => { KB.on = false; }, true);
 function game() {
   if (S.phase === 'over') { ui.mode = null; ui.trade = null; ui.sel = null; }
   const s = S, me = myIdx(), mine = me >= 0 ? s.players[me] : null, myTurn = me >= 0 && s.turn === me;
@@ -1896,9 +2308,25 @@ function game() {
   const who = i => esc(s.players[i].name);
   let banner;
   const pd = s.pending;
+  const needsPick = pd && ['discard','gold','give'].includes(pd.type) && pd.need && me in pd.need;
+  const needsChoice = pd && CHOICES.includes(pd.type) && pd.need && me in pd.need;
   if (s.phase === 'over') banner = `🏆 ${who(s.winner)} wins!`;
   else if (s.phase === 'setup') banner = myTurn ? (s.setup.sub === 'outpost' ? `${HOTSEAT ? who(me) + ': p' : 'P'}lace ${K && s.setup.i >= s.players.length ? 'a city' : 'an outpost'} (click a dot).${s.setup.i >= s.players.length ? ' This one pays out starting resources.' : ''}` : `Now a ${s.mode === 'seas' ? 'road or ship' : 'road'} next to it.`) : `Waiting for ${who(s.turn)} to place.`;
   else if (pd?.type === 'discard') banner = Object.keys(pd.need).map(i => `${who(i)} needs to discard ${pd.need[i]}`).join(' · ') + '.';
+  else if (pd?.type === 'give') banner = needsPick ? (pd.why === 'harbor' ? `Harbor Deal: ${who(pd.to)} hands you ${ICON[pd.swap[me]]}. Give back a commodity of your choice.` : `Wedding: give ${who(pd.to)} ${pd.need[me]} card${pd.need[me] === 1 ? '' : 's'} of your choice.`) : `Waiting on ${Object.keys(pd.need).map(who).join(', ')} to hand over cards.`;
+  else if (CHOICES.includes(pd?.type)) {
+    const names = Object.keys(pd.need).map(who).join(', ');
+    banner = needsChoice ? (HOTSEAT ? who(me) + ': ' : '') + {
+      pillage: '🔥 The barbarians won. Click the city you will lose (it drops back to an outpost).',
+      reward: '🛡 Tied defenders! Pick a progress deck to draw from.',
+      desert: `Turncoat: ${who(s.turn)} wants a knight. Click the one you give up.`,
+      displace: 'Your knight got bumped. Click the corner it rides to.',
+      metro: `Pick the city that becomes your ${TRACKS[pd.track]?.name} metropolis.`,
+    }[pd.type] : {
+      pillage: `🔥 ${names} picking a city to lose.`, reward: `🛡 ${names} picking a progress deck.`, desert: `${names} picking a knight to give up.`,
+      displace: `${names} moving a bumped knight.`, metro: `${names} placing a metropolis.`,
+    }[pd.type];
+  }
   else if (pd?.type === 'gold') banner = `${pd.why === 'aqueduct' ? 'Aqueduct' : 'Gold'}! Waiting on: ${Object.keys(pd.need).map(who).join(', ')}.`;
   else if (pd?.type === 'move' && pd.bishop) banner = myTurn ? 'Bishop: move the bandit. You steal from everyone touching its new tile.' : `${who(s.turn)} is moving the bandit.`;
   else if (pd?.type === 'move') banner = myTurn ? `Move the bandit${s.mode === 'seas' ? ' (or the pirate, onto water)' : ''}: click a tile.` : `${who(s.turn)} is moving the bandit.`;
@@ -1909,20 +2337,19 @@ function game() {
   else if (myTurn && !s.rolled) banner = `${HOTSEAT ? who(me) + "'s turn" : 'Your turn'}. Roll the dice.`;
   else if (myTurn && ui.mode === 'kmove') banner = `Click where the knight should ride. <a href="#" id="cancelMode">cancel</a>`;
   else if (myTurn && ui.mode === 'shipmove') banner = `${ui.sel != null ? 'Click where the ship should sail.' : 'Click a ship at the open end of a route.'} <a href="#" id="cancelMode">cancel</a>`;
-  else if (myTurn && s.freeKnight && !ui.mode) banner = `Turncoat: place a free ${['', 'basic', 'strong', 'mighty'][s.freeKnight]} knight with the Knight button.`;
+  else if (myTurn && s.freeKnight && !ui.mode) banner = `Turncoat: place a free ${['', 'basic', 'strong', 'mighty'][desertLevel(s, me, s.freeKnight)]}${s.freeKnightOn ? ' active' : ''} knight with the Knight button.`;
   else if (myTurn && ui.mode) banner = `Click where to build your ${ui.mode}. <a href="#" id="cancelMode">cancel</a>`;
   else if (myTurn) banner = 'Build, trade, or end your turn.';
   else banner = `${who(s.turn)}'s turn.`;
 
   const build = me >= 0 && canBuild(s, me), trade = me >= 0 && canTrade(s, me), playable = me >= 0 && canPlayCard(s, me);
   const o = s.offer;
-  const needsPick = pd && pd.need && me in pd.need;
   const nameHtml = i => `<b style="color:${shade(s.players[i].color, -.38)}">${esc(s.players[i].name)}</b>`;
   const logHtml = s.log.slice(-60).map(l => { let h = esc(l).replace(/\[d([1-6])\]/g, (_, n) => dieFace(+n, 'ld')); s.players.forEach((p, i) => { h = h.split(esc(p.name)).join(nameHtml(i)); }); return `<div class="${l.startsWith('💬') ? 'chatl' : ''}">${h}</div>`; }).join('');
   const turnOf = s.sbp ? s.sbp.cur : s.turn;
   const pcard = (p, i, big) => `<div data-prow="${i}" class="pc ${turnOf === i && s.phase !== 'over' ? 'turn' : ''} ${big ? 'big' : ''}">
       <div class="av" style="background:${p.color}">${esc((p.name[0] || '?').toUpperCase())}<span class="vpb" title="victory points">${i === me || s.phase === 'over' ? vp(s, i, true) : vp(s, i, false)}</span></div>
-      <div class="pinfo"><div class="pname">${esc(p.name)}${i === me && !HOTSEAT ? ' <span class="muted">(you)</span>' : ''}${s.phase === 'over' && s.winner === i ? ' 🏆' : ''}</div>
+      <div class="pinfo"><div class="pname">${esc(p.name)}${i === me && !HOTSEAT ? ' <span class="muted">(you)</span>' : ''}${s.phase === 'over' && s.winner === i ? ' 🏆' : ''}${isAway(s, i) ? ' <span class="away" title="Left the table. A bot plays this seat until they come back.">💤<span class="awt"> bot</span></span>' : ''}</div>
         <div class="stats">
           <span title="resource cards"><i class="cb"></i>${total(p.res)}</span>
           ${K ? `<span title="progress cards">📜${p.prog.length}</span><span title="active knight strength">⚔️${knightStr(s, i)}</span>${p.defender ? `<span title="Defender of the Realm" class="award">🛡${p.defender}</span>` : ''}`
@@ -1964,7 +2391,7 @@ function game() {
     return stack(n, `<i class="dc ghost"></i>`, top, '', 'dstk'); };
   const empty = mine && !total(mine.res) && !mine.cards.length && !mine.fresh.length && !(mine.prog || []).length;
   const handN = mine ? keysOf(s).filter(r => mine.res[r]).reduce((a, r) => a + Math.min(mine.res[r], 5), 0) + new Set(mine.cards).size + new Set(mine.fresh).size * 1.3 + (mine.prog || []).length * 1.3 : 0;
-  const hand = !mine ? `<div class="handc"><span class="muted">You are watching.</span></div>` : `<div class="handc ${needsPick && pd.type === 'discard' ? 'picking' : ''} ${empty ? 'empty' : ''} ${handN > 22 ? 'tight' : handN > 14 ? 'snug' : ''}">
+  const hand = !mine ? `<div class="handc"><span class="muted">You are watching.</span></div>` : `<div class="handc ${needsPick && pd.type !== 'gold' ? 'picking' : ''} ${empty ? 'empty' : ''} ${handN > 22 ? 'tight' : handN > 14 ? 'snug' : ''}">
       ${empty ? '<span class="muted">No cards yet</span>' : ''}
       ${keysOf(s).filter(r => mine.res[r]).map(r => stack(mine.res[r], `<i class="rc" style="--c:${RCOLOR[r]}">${ICON[r]}</i>`, `<i class="rc ${grew(r) ? 'deal' : ''}" style="--c:${RCOLOR[r]}">${ICON[r]}</i>`,
           `data-hand="${r}" title="${mine.res[r]} ${LABEL[r]}${s.harbors ? ` · bank trades ${ratio(s, me, r)}:1` : ''}"`)).join('')}
@@ -2002,7 +2429,7 @@ function game() {
         : `<button class="primary" id="toBank" ${bankErr ? 'disabled' : ''} title="${bankErr && total(T.give) ? esc(bankErr) : 'Trade with the bank at your best rate'}">🏦 Bank</button><button class="primary" id="toPlayers" ${total(T.give) && total(T.get) && !ALL.some(r => T.give[r] && T.get[r]) ? '' : 'disabled'}>🤝 Offer to players</button>`}
         <button id="tclear">Clear</button>${!ctr && total(T.give) && bankErr && bankErr !== 'x' ? `<span class="muted">${esc(bankErr)}</span>` : ''}</div></div>`;
   }
-  const hostMe = HOTSEAT || s.players[0]?.id === PID, rounds = Math.ceil(((s.turnN || 0) + 1) / s.players.length);
+  const hostMe = amHost(s), rounds = Math.ceil(((s.turnN || 0) + 1) / s.players.length);
   const overHtml = s.phase !== 'over' || ui.hideOver ? '' : `<div class="floatp overp"><div class="ph"><b>🏆 ${who(s.winner)} wins</b><span class="muted">after ${rounds} round${rounds === 1 ? '' : 's'}</span><button class="small" id="overx" title="Look at the board">✕</button></div>
       <div class="standings">${range(s.players.length).sort((a, b) => vp(s, b, true) - vp(s, a, true) || (b === s.winner) - (a === s.winner)).map((i, k) => { const pl = s.players[i], secret = [...pl.cards, ...pl.fresh].filter(c => c === 'monument').length;
         return `<div class="st ${i === s.winner ? 'win' : ''}"><span class="rk">${k + 1}</span><span class="dot" style="background:${pl.color}"></span><b>${esc(pl.name)}</b>${pl.bot ? ' <span class="muted">bot</span>' : ''}<span class="grow"></span>${s.longRoad === i ? '<span title="Longest Route">🛤</span>' : ''}${s.guard === i ? '<span title="Largest Guard">🛡</span>' : ''}${secret ? `<span title="hidden Monuments" class="muted">+${secret}🏛</span>` : ''}<span class="pts">${vp(s, i, true)}</span></div>`; }).join('')}</div>
@@ -2010,7 +2437,8 @@ function game() {
   const tooMany = K && mine && inPlay && mine.prog.length > 4 && !pd;
   const dropHtml = !tooMany ? '' : `<div class="floatp"><b>Too many progress cards (${mine.prog.length}/4).</b> <span class="muted">${myTurn && s.rolled ? 'Play one, or put one back:' : 'Put one back under its deck:'}</span>
       <div class="row">${mine.prog.map(c => `<button data-drop="${c}">${TRACKS[PROG[c].track].icon} ${esc(PROG[c].name)}</button>`).join('')}</div></div>`;
-  const floatHtml = overHtml ? overHtml : needsPick ? `<div class="floatp">${pickerBox(me)}</div>`
+  const chooseHtml = needsChoice && pd.type === 'reward' ? `<div class="floatp choosep"><b>${HOTSEAT ? who(me) + ': t' : 'T'}ied defenders: draw a progress card from</b><div class="row">${choiceOpts(s, me, pd).map(t => `<button data-choose="${t}" style="border-color:${TRACKS[t].color}">${TRACKS[t].icon} ${TRACKS[t].name} <span class="muted">(${s.prog[t].length})</span></button>`).join('')}</div></div>` : '';
+  const floatHtml = overHtml ? overHtml : needsPick ? `<div class="floatp">${pickerBox(me)}</div>` : chooseHtml ? chooseHtml
     : pd?.type === 'steal' && myTurn ? `<div class="floatp"><b>Steal from:</b><div class="row">${pd.options.map(i => `<button data-steal="${i}">${who(i)} <span class="muted">(${total(s.players[i].res)} cards)</span></button>`).join('')}</div></div>`
     : tradeHtml || offerHtml || dropHtml;
   const bankRow = `<div class="card bankc" title="Cards left in the bank"><span class="muted" style="margin-right:4px">🏦</span>
@@ -2033,7 +2461,7 @@ function game() {
       <div class="dicebox ${canRoll ? 'can' : ''}" id="dice" title="${canRoll ? 'Roll (Space)' : 'Last roll'}">${s.dice ? dieFace(s.dice[0], 'bd') + dieFace(s.dice[1], 'bd red') : dieFace(0, 'bd') + dieFace(0, 'bd red')}${K && s.event ? `<span class="bd ev">${s.event <= 3 ? '🏴‍☠️' : TRACKS[['trade','politics','science'][s.event - 4]].icon}</span>` : ''}${OPT(s).timer && inPlay ? `<span class="clock" id="clock"></span>` : ''}</div>
       ${boardSvg(t)}
       ${floatHtml}
-      <div class="status ${banner !== ui.lastBanner ? 'anim' : ''}">${banner}</div>
+      <div class="status ${banner !== ui.lastBanner ? 'anim' : ''}">${banner}${t.verts.length + t.edges.length + t.hexes.length ? ' <span class="kbh">⌨ arrows + Enter</span>' : ''}</div>
     </div>
     <div class="bar ${K ? 'k' : ''}">${hand}${tiles}</div>
     <div class="right ${K ? 'k' : ''}">
@@ -2047,6 +2475,7 @@ function game() {
   app.querySelectorAll('[data-vert]').forEach(el => el.onclick = () => {
     const v = +el.dataset.vert;
     if (t.kind === 'aim') return act('aim', me, v);
+    if (t.kind === 'choose') return act('choose', me, v);
     if (t.kind === 'kmove') return act('kmove', me, +ui.sel, v);
     act({ city:'city', knight:'knight', wall:'wall' }[t.kind] || 'outpost', me, v);
   });
@@ -2077,7 +2506,7 @@ function game() {
     render();
   });
   app.querySelectorAll('[data-pk]').forEach(el => el.onclick = () => { const r = el.dataset.pk, d = +el.dataset.d;
-    if (d > 0 && (total(ui.pick) >= pd.need[me] || (pd.type === 'discard' ? ui.pick[r] >= (mine.res[r] || 0) : ui.pick[r] >= bankHas(s, r)))) return;
+    if (d > 0 && (total(ui.pick) >= pd.need[me] || (pd.type !== 'gold' ? ui.pick[r] >= (mine.res[r] || 0) : ui.pick[r] >= bankHas(s, r)))) return;
     ui.pick[r] = Math.max(0, ui.pick[r] + d); render(); });
   app.querySelectorAll('[data-play]').forEach(el => el.onclick = () => {
     const c = el.dataset.play;
@@ -2085,6 +2514,7 @@ function game() {
     if (c === 'embargo') return embargoModal(me);
     act('play', me, c);
   });
+  app.querySelectorAll('[data-choose]').forEach(el => el.onclick = () => act('choose', me, el.dataset.choose));
   app.querySelectorAll('[data-drop]').forEach(el => el.onclick = () => act('dropProg', me, el.dataset.drop));
   app.querySelectorAll('[data-hsaccept]').forEach(el => el.onclick = () => act('hsTrade', +el.dataset.hsaccept));
   app.querySelectorAll('[data-confirm]').forEach(el => el.onclick = () => act('confirm', me, +el.dataset.confirm));
@@ -2099,8 +2529,9 @@ function game() {
   on('sendCounter', () => act('counter', me, ui.trade.give, ui.trade.get));
   on('counterb', () => { ui.trade = { give: { ...emptyRes(), ...o.want }, get: { ...emptyRes(), ...o.give }, counter: true }; render(); });
   app.querySelectorAll('[data-hand]').forEach(el => el.onclick = () => {
-    if (!needsPick || pd.type !== 'discard') return;
+    if (!needsPick || pd.type === 'gold') return;
     const r = el.dataset.hand; if (!ui.pick) ui.pick = emptyRes();
+    if (pd.type === 'give' && pd.keys === 'com' && !COM.includes(r)) return;
     if (ui.pick[r] < mine.res[r] && total(ui.pick) < pd.need[me]) { ui.pick[r]++; render(); }
   });
   on('dice', () => { if (canRoll) act('roll', me); });
@@ -2138,11 +2569,12 @@ function knightsPanel(s, me) {
   let h = `<h3>Barbarians</h3><div class="barb">${range(7).map(i => `<i class="${i < s.barb ? 'on' : ''} ${i === 6 ? 'land' : ''}">${i === s.barb ? '🏴‍☠️' : i === 6 ? '🏝' : ''}</i>`).join('')}</div>
     <div class="muted">Their strength ${cities} (cities) vs active knights ${def}${def < cities ? ' <b style="color:#e4572e">· island loses</b>' : ''}${s.firstAttack ? '' : ' · bandit locked until first attack'}</div>
     <h3>City improvements</h3>`;
+  const crane = s.crane && s.turn === me, cost = L => Math.max(0, L + 1 - (crane ? 1 : 0)); // same price rule as A.improve
   for (const [k, T] of Object.entries(TRACKS)) {
     const L = pl.lv[k], m = s.metro[k];
     h += `<div class="track"><span style="width:84px">${T.icon} ${T.name}</span><span class="lv">${range(5).map(i => `<i style="${i < L ? `background:${T.color}` : ''}"></i>`).join('')}</span>
       <span class="grow muted">${m ? (m.p === me ? '🏙 yours' : '🏙 ' + esc(s.players[m.p].name)) : ''}</span>
-      ${L < 5 ? `<button class="small" data-improve="${k}" ${build && hasCity && (pl.res[T.com] || 0) > L ? '' : 'disabled'} title="${L + 1 === 3 ? T.ability : 'Level ' + (L + 1)}">${L + 1}${ICON[T.com]}</button>` : ''}</div>`;
+      ${L < 5 ? `<button class="small" data-improve="${k}" ${build && hasCity && (pl.res[T.com] || 0) >= cost(L) ? '' : 'disabled'} title="${L + 1 === 3 ? T.ability : 'Level ' + (L + 1)}${crane ? ' (Crane: 1 less)' : ''}">${cost(L)}${ICON[T.com]}</button>` : ''}</div>`;
   }
   const abil = Object.entries(TRACKS).filter(([k]) => pl.lv[k] >= 3).map(([, T]) => T.ability);
   if (abil.length) h += `<div class="muted">${abil.join('<br>')}</div>`;
@@ -2158,28 +2590,82 @@ function knightsPanel(s, me) {
         <button id="kchase" ${mover && nearBandit && s.firstAttack ? '' : 'disabled'}>Chase bandit</button>
         <button id="kx" class="small">✕</button>
       </div><div class="muted">Active knights defend against barbarians. Riding or chasing deactivates them${fresh ? '. This one acted or woke up this turn.' : '.'}</div></div>`;
-  } else if (s.mode === 'knights' && Object.values(kn(s)).some(x => x.p === me) && canBuild(s, me)) h += `<div class="muted" style="margin-top:6px">Tip: click one of your knights on the board to activate, promote or ride it.</div>`;
+  } else if (s.mode === 'knights' && Object.values(kn(s)).some(x => x.p === me) && canBuild(s, me)) h += `<div class="muted" style="margin-top:6px">Tip: click one of your knights (or arrow onto it and press Enter) to activate, promote or ride it.</div>`;
   return h;
 }
+// progress cards that need a decision open a picker; the board handles the ones that target tiles, roads or knights
+function pmodal(title, text, body, okFn, okLabel = 'Play') {
+  let first = true;
+  const draw = () => {
+    const b = body(), fsel = modalEl.contains(document.activeElement) ? focusSel(document.activeElement) : null;
+    modalEl.innerHTML = `<div class="modal-bg"><div class="modal pmod"><h3 style="margin-top:0">${title}</h3><div class="muted">${text}</div>${b.html}
+      <div class="row" style="margin-top:12px"><button class="primary" id="ok" ${b.ok ? '' : 'disabled'}>${b.label || okLabel}</button><button id="x">Cancel</button></div></div></div>`;
+    on('x', closeModal); on('ok', () => { const f = okFn(); closeModal(); f?.(); });
+    b.wire?.(draw);
+    if (!restoreFocus(modalEl, fsel) && first) modalEl.querySelector('.modal button:not([disabled]):not(#x)')?.focus({ preventScroll:true });
+    first = false;
+  };
+  draw();
+}
+const cardBtn = (r, attrs, n, on, dis) => `<div class="tcw"><button class="tcard ${on ? 'sel' : ''}" ${attrs} style="--c:${RCOLOR[r]}" title="${LABEL[r]}" ${dis ? 'disabled' : ''}>${ICON[r]}${n ? `<b>${n}</b>` : ''}</button><small>${LABEL[r]}</small></div>`;
+const whoBtns = (ids, sel, attr, extra = () => '') => `<div class="who">${ids.map(i => `<button data-${attr}="${i}" class="${sel === i ? 'on' : ''}"><span class="dot" style="background:${S.players[i].color}"></span>${esc(S.players[i].name)} <span class="muted">${extra(i)}</span></button>`).join('')}</div>`;
 function progModal(me, card) {
-  const P = PROG[card], others = S.players.map((p, i) => i).filter(i => i !== me);
-  const send = arg => act('progress', me, card, arg);
-  if (P.need === 'none') return send();
-  const body = P.need === 'dice' ? `<div class="row">Number die ${`<select id="pa">${range(6).map(i => `<option>${i + 1}</option>`).join('')}</select>`} Red die <select id="pb">${range(6).map(i => `<option>${i + 1}</option>`).join('')}</select></div>`
-    : P.need === 'player' ? `<div class="row"><select id="pp">${others.map(i => `<option value="${i}">${esc(S.players[i].name)} (${vp(S, i, false)} pts${card === 'spy' ? `, ${S.players[i].prog.length} cards` : ''})</option>`).join('')}</select>${card === 'spy' ? '<select id="pc"></select>' : ''}</div>`
-    : `<div class="row">${resSelect('pr', P.need === 'com' ? 'cloth' : 'ore', P.need === 'res' ? RES : P.need === 'com' ? COM : ALL)}</div>`;
-  modal(`<h3 style="margin-top:0">${P.name}</h3><div class="muted">${P.text}</div>${body}`, () => {
-    const arg = P.need === 'dice' ? [+$('pa').value, +$('pb').value] : card === 'spy' ? [+$('pp').value, $('pc').value || null] : P.need === 'player' ? +$('pp').value : $('pr').value;
-    return () => send(arg);
-  });
-  if (card === 'spy') { // peek at their hand and take the one you want
-    const fill = () => { const their = S.players[+$('pp').value].prog; $('pc').innerHTML = their.length ? their.map(c => `<option value="${c}">${esc(PROG[c].name)}</option>`).join('') : '<option value="">(no cards)</option>'; };
-    $('pp').onchange = fill; fill();
+  const P = PROG[card], others = S.players.map((p, i) => i).filter(i => i !== me), pl = S.players[me];
+  const send = arg => act('progress', me, card, arg), title = `${TRACKS[P.track].icon} ${esc(P.name)}`;
+  if (P.need === 'none' || P.need === 'aim') return send();
+  const st = { who: null, picks: [], r: null, a: null, b: null, plan: {} };
+  const wire = (attr, fn) => draw => modalEl.querySelectorAll(`[data-${attr}]`).forEach(el => el.onclick = () => { fn(el.dataset[attr]); draw(); });
+  const both = (...ws) => draw => ws.forEach(w => w(draw));
+  if (P.need === 'dice') {
+    const row = (k, red) => `<div class="dpick">${range(6).map(i => `<button data-${k}="${i + 1}" class="${st[k] === i + 1 ? 'on' : ''}">${dieFace(i + 1, 'bd' + (red ? ' red' : ''))}</button>`).join('')}</div>`;
+    return pmodal(title, P.text, () => ({ ok: st.a && st.b, label: st.a && st.b ? `Set the dice to ${st.a + st.b}` : 'Pick both dice',
+      html: `<div class="sec">Number die</div>${row('a')}<div class="sec">Red die <span class="muted">(also decides progress gates)</span></div>${row('b', true)}${st.a && st.b ? `<div class="sum">Roll will be ${st.a + st.b}${st.a + st.b === 7 ? '. Careful: that is a seven!' : ''}</div>` : ''}`,
+      wire: both(wire('a', v => st.a = +v), wire('b', v => st.b = +v)) }), () => () => send([st.a, st.b]));
   }
+  if (['res', 'com', 'all'].includes(P.need)) {
+    const keys = P.need === 'res' ? RES : P.need === 'com' ? COM : ALL;
+    return pmodal(title, P.text, () => ({ ok: !!st.r, label: st.r ? `Play on ${LABEL[st.r]}` : 'Pick a card type',
+      html: `<div class="cards">${keys.map(r => cardBtn(r, `data-r="${r}"`, 0, st.r === r)).join('')}</div>`, wire: wire('r', v => st.r = v) }), () => () => send(st.r));
+  }
+  if (P.need === 'harbor') {
+    const elig = others, left = r => (pl.res[r] || 0) - Object.values(st.plan).filter(x => x === r).length;
+    return pmodal(title, P.text, () => ({ ok: Object.values(st.plan).some(Boolean), label: 'Make the swaps',
+      html: elig.map(i => { const dry = !COM.some(c => S.players[i].res[c] > 0);
+        return `<div class="hrow"><b style="color:${shade(S.players[i].color, -.38)}">${esc(S.players[i].name)}</b>${RES.map(r => `<button class="tcard ${st.plan[i] === r ? 'sel' : ''}" data-hb="${i}:${r}" style="--c:${RCOLOR[r]};width:32px;height:42px;font-size:15px" title="Give ${LABEL[r]}" ${dry || (st.plan[i] !== r && left(r) <= 0) ? 'disabled' : ''}>${ICON[r]}</button>`).join('')}<span class="muted">${dry ? 'no commodities' : st.plan[i] ? 'gets ' + LABEL[st.plan[i]] : 'skip'}</span></div>`; }).join('')
+        + `<div class="muted" style="margin-top:6px">Rivals without commodities sit this one out.</div>`,
+      wire: wire('hb', v => { const [i, r] = v.split(':'); st.plan[i] = st.plan[i] === r ? null : r; }) }), () => () => send(Object.fromEntries(Object.entries(st.plan).filter(([, r]) => r))));
+  }
+  // pick a rival (then maybe cards from them)
+  const elig = card === 'master' ? others.filter(i => vp(S, i, false) > vp(S, me, false))
+    : card === 'deserter' ? others.filter(i => Object.values(kn(S)).some(k => k.p === i))
+    : card === 'spy' ? others.filter(i => S.players[i].prog.length) : others;
+  if (!elig.length) return toast({ master:'Nobody has more points than you.', deserter:'No rival has a knight on the board.', spy:'No rival holds progress cards.' }[card] || 'No one to target.');
+  const extra = i => card === 'master' ? `${vp(S, i, false)} pts · ${total(S.players[i].res)} cards` : card === 'spy' ? `${S.players[i].prog.length} card${S.players[i].prog.length === 1 ? '' : 's'}` : card === 'deserter' ? `⚔️ ${Object.values(kn(S)).filter(k => k.p === i).length} knights` : `${vp(S, i, false)} pts`;
+  if (elig.length === 1) st.who = elig[0];
+  if (card === 'master') {
+    const need = () => Math.min(2, total(S.players[st.who]?.res || {}));
+    return pmodal(title, P.text, () => {
+      const o = st.who !== null ? S.players[st.who] : null, cnt = r => st.picks.filter(x => x === r).length;
+      return { ok: o && st.picks.length === need(), label: o ? `Take ${st.picks.length}/${need()}` : 'Pick a player',
+        html: `<div class="sec">From</div>${whoBtns(elig, st.who, 'pw', extra)}${o ? `<div class="sec">${esc(o.name)}'s hand <span class="muted">(click to take, again to put back)</span></div><div class="cards">${keysOf(S).filter(r => o.res[r]).map(r => cardBtn(r, `data-pr="${r}"`, cnt(r) ? `${cnt(r)}/${o.res[r]}` : o.res[r], cnt(r) > 0, false)).join('') || '<span class="muted">No cards.</span>'}</div>` : ''}`,
+        wire: both(wire('pw', v => { st.who = +v; st.picks = []; }), wire('pr', r => { const c = cnt(r); if (c && (c >= S.players[st.who].res[r] || st.picks.length >= need())) st.picks = st.picks.filter(x => x !== r); else if (st.picks.length < need()) st.picks.push(r); })) };
+    }, () => () => send([st.who, st.picks]));
+  }
+  if (card === 'spy') {
+    return pmodal(title, P.text, () => {
+      const o = st.who !== null ? S.players[st.who] : null;
+      return { ok: o && st.r, label: st.r ? `Steal ${PROG[st.r].name}` : 'Pick a card',
+        html: `<div class="sec">Peek at</div>${whoBtns(elig, st.who, 'pw', extra)}${o ? `<div class="sec">${esc(o.name)}'s progress cards</div><div class="cards">${o.prog.map(c => `<button class="pcd ${st.r === c ? 'on' : ''}" data-pc="${c}" style="--c:${TRACKS[PROG[c].track].color}" title="${esc(PROG[c].text)}">${TRACKS[PROG[c].track].icon} ${esc(PROG[c].name)}</button>`).join('')}</div>` : ''}`,
+        wire: both(wire('pw', v => { st.who = +v; st.r = null; }), wire('pc', c => st.r = c)) };
+    }, () => () => send([st.who, st.r]));
+  }
+  return pmodal(title, P.text, () => ({ ok: st.who !== null, label: st.who !== null ? `Play on ${esc(S.players[st.who].name)}` : 'Pick a player',
+    html: `<div class="sec">Target</div>${whoBtns(elig, st.who, 'pw', extra)}`, wire: wire('pw', v => st.who = +v) }), () => () => send(st.who));
 }
 function modal(html, onOk) {
   modalEl.innerHTML = `<div class="modal-bg"><div class="modal">${html}<div class="row" style="margin-top:10px"><button class="primary" id="ok">OK</button><button id="x">Cancel</button></div></div></div>`;
   on('x', closeModal); on('ok', () => { const r = onOk(); closeModal(); r?.(); });
+  modalEl.querySelector('.modal select, .modal input, .modal #ok')?.focus({ preventScroll:true });
 }
 function bankModal(me) {
   modal(`<h3 style="margin-top:0">Bank / harbor trade</h3>
@@ -2212,7 +2698,12 @@ function render() {
   if (S.phase === 'lobby') return lobby();
   const logEl = $('log'), sc = logEl ? logEl.scrollTop : 0, atEnd = !logEl || logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 40;
   const chatFocus = document.activeElement?.id === 'chatin';
+  const ae = document.activeElement, fsel = !chatFocus && app.contains(ae) && ae.matches(':focus-visible') ? focusSel(ae) : null; // keyboard focus only
   game();
+  document.body.classList.toggle('ksel', !!app.querySelector('.kpanel') && !ui.mode); // phones: pop the knight's actions up (not while picking where it rides)
+  kbPaint();
+  if (KB.focusK) { KB.focusK = false; const b = app.querySelector('.kpanel button:not([disabled])'); if (b) b.focus({ preventScroll:true }); }
+  else restoreFocus(app, fsel);
   const l2 = $('log'); if (l2) l2.scrollTop = atEnd ? l2.scrollHeight : sc;
   const ci = $('chatin'); if (ci) { ci.oninput = () => ui.chatDraft = ci.value; if (chatFocus) { ci.focus(); ci.setSelectionRange(ci.value.length, ci.value.length); } }
   tickClock();
@@ -2259,6 +2750,8 @@ const fxLayer = document.createElement('div'); fxLayer.id = 'fx'; document.body.
 
 function apply(next, v) {
   const old = S; S = next; V = v;
+  if (old && (old.turn !== next.turn || old.phase !== next.phase || !!old.sbp !== !!next.sbp)) KB.on = false; // a new turn starts with Space = roll, not a stale board cursor
+
   const ev = old && old.boardId && old.boardId === next.boardId ? diffFx(old, next) : null;
   if (old && old.phase === 'lobby' && next.phase === 'setup') SFX.turn();
   render();
@@ -2398,15 +2891,42 @@ async function boot() {
   try {
     if (!(await refresh(true))) { app.innerHTML = `<div class="center">No room called <b>${esc(ROOM)}</b>.<div class="row"><a href="#">← Back</a></div></div>`; return; }
     const c = await store.client();
-    channel = c.channel('room-' + ROOM)
+    Object.assign(PRES, { ready: false, ids: new Set(), seen: {}, since: 0, lastHost: undefined, awayKey: '', first: {} });
+    const ch = channel = c.channel('room-' + ROOM, { config: { presence: { key: PID } } })
       .on('postgres_changes', { event:'UPDATE', schema:'public', table:'hex_games', filter:`room=eq.${ROOM}` }, payload => {
         if (payload.new && payload.new.version > V) apply(payload.new.state, payload.new.version);
-      }).subscribe();
+      })
+      .on('presence', { event:'sync' }, () => {
+        if (channel !== ch) return;
+        const now = Date.now(), ids = new Set(Object.keys(ch.presenceState()));
+        PRES.ids.forEach(id => PRES.seen[id] = now); // whoever just dropped out starts their grace period now
+        ids.forEach(id => PRES.seen[id] = now);
+        PRES.ids = ids; if (!PRES.ready) { PRES.ready = true; PRES.since = now; }
+        hostWatch();
+      })
+      .subscribe(st => { if (st === 'SUBSCRIBED') { ch.__ok = 1; ch.track({ pid: PID, at: Date.now() }).catch(() => {}); } });
+    setTimeout(() => { if (channel === ch && !ch.__ok) toast('Live connection looks blocked on this network. Moves still sync, just slower, and friends may see you as away. A phone hotspot usually fixes it.'); }, 12000);
     poll = setInterval(() => { if (!document.hidden && !busy) refresh(false).catch(() => {}); }, 4000);
   } catch (e) { console.error(e); app.innerHTML = `<div class="center">Couldn't load the room: ${esc(e.message || e)}</div>`; }
 }
+// notice host hand-offs and seats going away / coming back
+function hostWatch() {
+  if (HOTSEAT || !S || !ROOM) return;
+  const h = hostIdx(S), awayKey = S.players.map((_, i) => isAway(S, i) ? 1 : 0).join('');
+  if (PRES.lastHost !== undefined && h !== PRES.lastHost && h >= 0 && S.phase !== 'lobby') {
+    const prev = S.players[PRES.lastHost], nm = S.players[h].id === PID ? 'You are' : `${S.players[h].name} is`;
+    toast(prev && isAway(S, PRES.lastHost) ? `Host left. ${nm} now running the table.` : `${nm} running the table again.`);
+  }
+  if (awayKey !== PRES.awayKey && PRES.awayKey && S.phase !== 'lobby') {
+    S.players.forEach((pl, i) => { if (PRES.awayKey[i] === '0' && awayKey[i] === '1') toast(`💤 ${pl.name} left. A bot keeps their seat warm.`); if (PRES.awayKey[i] === '1' && awayKey[i] === '0') toast(`👋 ${pl.name} is back.`); });
+  }
+  const changed = awayKey !== PRES.awayKey || h !== PRES.lastHost;
+  PRES.lastHost = h; PRES.awayKey = awayKey;
+  if (changed) { render(); botKick(); }
+}
+setInterval(hostWatch, 1000);
 window.addEventListener('hashchange', () => { if (HOTSEAT !== (location.hash.toUpperCase() === '#HOTSEAT')) location.reload(); else boot(); });
-window.__hh = { get S() { return S; }, act, myIdx, BOT, botPlan, actorOf, aimSpots, shipOpen, shipDests, robberSpots, OPT, preview(s) { S = s; render(); }, A, geo, longest, vp, newGame, mkPlayer, validOutpost, validCity, validRoad, validShip, validKnight, knightReach, total, bankHas, handLimit, knightStr, RES, ALL, COM, PROG, TRACKS, LIMIT };
+window.__hh = { get S() { return S; }, KB, kbCands, botKick, PRES, hostIdx, isAway, amHost, botProposal, botRespond, botCounter, dealScore, ctxCache, choiceOpts, CHOICES, act, myIdx, BOT, botPlan, actorOf, aimSpots, shipOpen, shipDests, robberSpots, OPT, preview(s) { S = s; render(); }, A, geo, longest, vp, newGame, mkPlayer, validOutpost, validCity, validRoad, validShip, validKnight, knightReach, total, bankHas, handLimit, knightStr, RES, ALL, COM, PROG, TRACKS, LIMIT };
 boot();
 </script>
 </body>

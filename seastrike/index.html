@@ -100,6 +100,9 @@ input.code{font:inherit;font-weight:800;letter-spacing:2px;text-transform:upperc
 #enemy{background:linear-gradient(160deg,#2f98c9,#155f8f)}
 .cell{position:relative;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.22);background-image:radial-gradient(circle at 50% 125%,transparent 38%,rgba(255,255,255,.16) 41%,transparent 47%);background-size:100% 100%}
 #enemy.armed .cell:not(.shot){cursor:crosshair}
+.cell.kc{z-index:3;box-shadow:inset 0 0 0 3px var(--sun),0 0 12px var(--sun)}
+#discBar{display:none;margin:0 auto 8px;max-width:620px;padding:8px 12px;border-radius:12px;background:rgba(255,120,90,.18);border:1px solid rgba(255,140,110,.55);text-align:center;font-weight:700}
+#discBar.on{display:block}#discBar button{margin:6px 4px 0}
 .placing #mine .cell{cursor:pointer}
 #enemy.armed .cell:not(.shot):hover::after{content:"";position:absolute;inset:3px;border:3px solid var(--sun);border-radius:50%;box-shadow:0 0 10px var(--sun);background:radial-gradient(circle,var(--sun) 0 10%,transparent 12%)}
 .lbl{position:absolute;font-size:calc(var(--c)*.36);font-weight:800;color:#9cd3ee;display:flex;align-items:center;justify-content:center;pointer-events:none}
@@ -273,6 +276,7 @@ table.stats th:first-child,table.stats td:first-child{text-align:left;color:var(
   <section class="screen" id="game">
     <div id="roomBar"><span>Room</span><span class="code-big" id="roomCode"></span><button id="copyLink">📋 Copy invite link</button><span class="chip" id="friendChip"></span></div>
     <div id="status"><div id="turn">Place your fleet</div><span class="chip" id="shotChip"></span></div>
+    <div id="discBar" aria-live="polite"></div>
     <div id="call" aria-live="polite"></div>
     <div class="boards">
       <div class="bwrap" id="mineWrap"><h3>🛟 Your Fleet <span class="cnt" id="myCnt"></span></h3><div class="mrow"><div class="bframe"><div class="board" id="mine"></div></div><div id="mineSide"></div></div><div class="fleetlist" id="myList"></div></div>
@@ -693,7 +697,7 @@ function updateHud() {
     const all = myFleet().every(s => s.r >= 0);
     $('#readyBtn').disabled = !all;
     $('#rulesNote').textContent = 'Rules: ' + rulesText(G) + '.';
-    $('#placeHint').textContent = all ? 'Drag a ship to move it. Tap it (or press R) to rotate. Happy with it? Hit Ready.' : 'Pick a ship from the list, then tap a square to drop it there. R or Rotate flips it first.';
+    $('#placeHint').textContent = (all ? 'Drag a ship to move it. Tap it (or press R) to rotate. Happy with it? Hit Ready.' : 'Pick a ship from the list, then tap a square to drop it there. R or Rotate flips it first.') + (innerWidth >= 780 ? ' Keyboard: arrows move, Enter drops, 1 to 5 picks a ship, Y is Ready.' : '');
     for (const id of ['#dock', '#placeTools', '#readyBtn', '#placeHint']) $(id).style.display = G.ready ? 'none' : '';
     $('#waitMsg').style.display = G.ready ? 'block' : 'none';
     t.textContent = G.ready ? '⏳ Waiting for your opponent' : '🛠 Place your fleet';
@@ -712,8 +716,10 @@ function updateHud() {
     const other = S.players.find(p => p.id !== PID);
     $('#friendChip').textContent = !other ? '👀 Waiting for someone to join' : (other.ships ? '✅ Opponent ready' : '🛠 Opponent is placing ships');
     if (G.phase !== 'place') $('#friendChip').textContent = '🤝 Opponent connected';
+    if (other && oppAway()) $('#friendChip').textContent = '⚠️ Opponent disconnected';
   }
   layout();
+  if (KC >= 0) requestAnimationFrame(paintKC);
 }
 function layout() {
   if (!G) return;
@@ -759,14 +765,24 @@ myB.addEventListener('pointerleave', clearPreview);
 myB.addEventListener('click', e => {
   if (!G || G.phase !== 'place' || G.ready) return;
   const cell = e.target.closest('.cell'); if (!cell) return;
+  placeAt(+cell.dataset.i, false);
+});
+function placeAt(idx, kbd) {
   const sh = myFleet().find(s => s.id === sel);
+  // keyboard: the selected ship moves to the cursor even when it is already on the board
+  if (kbd && sh && sh.r >= 0) {
+    const cand = anchorFor(sh, idx, sh.h); clearPreview();
+    if (fits(myFleet().filter(x => x !== sh), cand, G.noTouch)) { Object.assign(sh, cand); sfx.place(); sel = nextUnplaced() || sh.id; }
+    else { sfx.bad(); toast(G.noTouch ? "Doesn't fit there (ships can't touch)" : "Doesn't fit there"); }
+    drawShips(); updateHud(); return;
+  }
   if (!sh || sh.r >= 0) { const u = nextUnplaced(); if (!u) return; sel = u; }
-  const ship = myFleet().find(s => s.id === sel), cand = anchorFor(ship, +cell.dataset.i, ship.h);
+  const ship = myFleet().find(s => s.id === sel), cand = anchorFor(ship, idx, ship.h);
   clearPreview();
   if (fits(myFleet(), cand, G.noTouch)) { Object.assign(ship, cand); sfx.place(); sel = nextUnplaced() || ship.id; }
   else { sfx.bad(); toast(G.noTouch ? "Doesn't fit there (ships can't touch)" : "Doesn't fit there"); }
   drawShips(); updateHud();
-});
+}
 function onShipDown(e) {
   if (!G || G.phase !== 'place' || G.ready) return;
   const el = e.currentTarget, sh = myFleet().find(s => s.id === el.dataset.id);
@@ -807,11 +823,43 @@ function rotateShip(sh) {
   if (fits(myFleet(), cand, G.noTouch)) { Object.assign(sh, cand); sfx.place(); drawShips(); }
   else { sfx.bad(); drawShips(); const e = myB.querySelector(`.ship[data-id="${sh.id}"]`); if (e) e.classList.add('wiggle'); }
 }
+/* keyboard play: a cursor on your grid during setup, on Enemy Waters during battle */
+let KC = -1;
+function kcBoard() { return G && G.phase === 'place' ? myB : enB; }
+function paintKC() {
+  document.querySelectorAll('.cell.kc').forEach(x => x.classList.remove('kc'));
+  if (!G || KC < 0 || G.phase === 'over') return;
+  const c = kcBoard().querySelector(`.cell[data-i="${KC}"]`); if (c) c.classList.add('kc');
+  if (G.phase === 'place' && !G.ready) {
+    const sh = myFleet().find(s => s.id === sel); clearPreview();
+    if (sh) { const cand = anchorFor(sh, KC, sh.h); preview = shipEl(cand, 'preview' + (fits(myFleet().filter(x => x !== sh), cand, G.noTouch) ? '' : ' bad')); myB.querySelector('.ships').appendChild(preview); }
+  }
+}
+addEventListener('keydown', e => {
+  if ((e.key === 'Escape' || e.key === 'Enter') && $('#okHelp') && $('#ov').classList.contains('on')) { e.preventDefault(); $('#okHelp').click(); return; }
+  if (!G || e.target.tagName === 'INPUT' || $('#ov').classList.contains('on')) return;
+  const k = e.key, arrows = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] };
+  const placing = G.phase === 'place' && !G.ready, battle = G.phase === 'battle';
+  if (arrows[k] && (placing || battle)) {
+    e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    if (KC < 0) KC = 44; else { const r = Math.max(0, Math.min(9, Math.floor(KC / 10) + arrows[k][0])), c = Math.max(0, Math.min(9, KC % 10 + arrows[k][1])); KC = r * 10 + c; }
+    paintKC(); return;
+  }
+  if ((k === 'Enter' || k === ' ') && (placing || battle) && !(e.target.tagName === 'BUTTON' && KC < 0)) {
+    e.preventDefault(); if (KC < 0) { KC = 44; paintKC(); return; }
+    if (placing) placeAt(KC, true); else aimAt(KC);
+    paintKC(); return;
+  }
+  if (placing && /^[1-5]$/.test(k)) { const sh = myFleet()[+k - 1]; if (sh) { sel = sh.id; sfx.click(); drawShips(); paintKC(); } return; }
+  if (placing && k === 'Tab') { e.preventDefault(); const f = myFleet(); const i = f.findIndex(s => s.id === sel); sel = f[(i + 1) % f.length].id; sfx.click(); drawShips(); paintKC(); return; }
+  if (placing && (k === 'g' || k === 'G')) { $('#shufBtn').click(); paintKC(); return; }
+  if (placing && (k === 'y' || k === 'Y')) { $('#readyBtn').click(); return; }
+});
 addEventListener('keydown', e => {
   if (e.key !== 'r' && e.key !== 'R') return;
   if (!G || G.phase !== 'place' || G.ready || e.target.tagName === 'INPUT') return;
   if (drag && drag.moved) { const t = drag.offR; drag.offR = drag.offC; drag.offC = t; drag.h = !drag.h; dragPlace(drag.px, drag.py); sfx.click(); return; }
-  rotateShip(myFleet().find(s => s.id === sel));
+  rotateShip(myFleet().find(s => s.id === sel)); paintKC();
 });
 $('#rotBtn').onclick = () => rotateShip(G && myFleet().find(s => s.id === sel));
 $('#shufBtn').onclick = () => { if (!G || G.ready) return; G.fleets[G.me] = randomFleet(G.noTouch); sel = null; sfx.place(); drawShips(); updateHud(); };
@@ -835,14 +883,16 @@ $('#readyBtn').onclick = async () => {
 /* ================= firing ================= */
 enB.addEventListener('click', e => {
   const cell = e.target.closest('.cell'); if (!cell) return;
-  const idx = +cell.dataset.i;
+  aimAt(+cell.dataset.i);
+});
+function aimAt(idx) {
   if (!canFire()) { if (G && G.phase === 'battle') sfx.bad(); return; }
   if (G.shots[G.me].includes(idx) || autoCells(G.me).has(idx)) { sfx.bad(); return; }
   const pi = G.pending.indexOf(idx);
   if (pi >= 0) { G.pending.splice(pi, 1); const m = enB.querySelector(`.marks [data-i="${idx}"]`); if (m) m.remove(); enB.querySelector(`.cell[data-i="${idx}"]`).classList.remove('shot'); updateHud(); return; }
   G.pending.push(idx); setMark(enB, idx, 'aim'); sfx.click();
   if (G.pending.length >= shotsAllowed(G.me)) fire(); else updateHud();
-});
+}
 async function fire() {
   const cells = G.pending.slice(); G.pending = []; G.busy = true;
   cells.forEach(x => { const m = enB.querySelector(`.marks [data-i="${x}"]`); if (m) m.remove(); enB.querySelector(`.cell[data-i="${x}"]`).classList.remove('shot'); });
@@ -895,8 +945,8 @@ function showEnd() {
   const win = G.winner === G.me, a = stats(G.me), b = stats(opp());
   drawShips();
   const them = G.mode === 'ai' ? `Computer (${G.diff})` : 'Opponent';
-  openModal(`<h2 class="${win ? 'win' : 'lose'}">${win ? '🏆 Victory!' : '🫧 Sunk!'}</h2>
-    <p style="text-align:center;margin:0 0 6px">${win ? 'Clean sweep. Their whole fleet is now an artificial reef.' : 'They found every last ship. Run it back?'}</p>
+  openModal(`<h2 class="${win ? 'win' : 'lose'}">${win ? '🏆 Victory!' : G.mode === 'online' && S && S.forfeit >= 0 ? '🏳️ Forfeit' : '🫧 Sunk!'}</h2>
+    <p style="text-align:center;margin:0 0 6px">${G.mode === 'online' && S && S.forfeit >= 0 ? (win ? 'Your opponent abandoned ship. Victory by forfeit.' : 'You left the room, so they claimed the win. Run it back?') : win ? 'Clean sweep. Their whole fleet is now an artificial reef.' : 'They found every last ship. Run it back?'}</p>
     <table class="stats"><tr><th></th><th>You</th><th>${them}</th></tr>
     <tr><td>Shots fired</td><td>${a.shots}</td><td>${b.shots}</td></tr>
     <tr><td>Hits</td><td>${a.hits}</td><td>${b.hits}</td></tr>
@@ -905,7 +955,7 @@ function showEnd() {
     <div class="btns">${G.mode === 'ai' ? '<button class="hot" id="againBtn">🔁 Play again</button>' : '<button class="hot" id="rematchBtn">🔁 Rematch</button>'}<button id="menuBtn">🏠 Menu</button></div>`);
   if (win) { sfx.win(); confetti(); } else { sfx.lose(); bubbles(); }
   const ag = $('#againBtn'); if (ag) ag.onclick = () => { closeModal(); startAi(); };
-  const rm = $('#rematchBtn'); if (rm) rm.onclick = async () => { closeModal(); await act(s => { if (s.phase !== 'over') return false; s.phase = 'place'; s.players.forEach(p => p.ships = null); s.shots = [[], []]; s.lastVol = [1, 1]; s.starter = 1 - s.starter; s.winner = -1; s.round++; return true; }); };
+  const rm = $('#rematchBtn'); if (rm) rm.onclick = async () => { closeModal(); await act(s => { if (s.phase !== 'over') return false; s.phase = 'place'; delete s.forfeit; s.players.forEach(p => p.ships = null); s.shots = [[], []]; s.lastVol = [1, 1]; s.starter = 1 - s.starter; s.winner = -1; s.round++; return true; }); };
   $('#menuBtn').onclick = () => { closeModal(); goMenu(); };
 }
 function confetti() {
@@ -941,6 +991,7 @@ function showHelp() {
     <li><b>Battle:</b> a coin toss decides who opens. On your turn, fire one shot into <b>Enemy Waters</b> (right side, or the top board on a phone). Every shot is called: <b>miss</b>, <b>hit</b>, or <b>sunk</b> with the ship's name.</li>
     <li><b>Win:</b> sink all five enemy ships before they sink yours.</li>
     <li><b>House rules</b> (menu): <b>Hit = Again</b> lets you keep firing after a hit. <b>Salvo</b> gives one shot per ship you still have afloat. <b>Ships can't touch</b> keeps a one-square gap around every ship and auto-marks the water around a wreck.</li></ul>
+    <p class="small"><b>No mouse needed:</b> arrow keys move the yellow cursor. Setup: <b>1</b> to <b>5</b> (or <b>Tab</b>) picks a ship, <b>Enter</b> drops it at the cursor, <b>R</b> rotates, <b>G</b> randomizes, <b>Y</b> locks in Ready. Battle: arrows aim at Enemy Waters, <b>Enter</b> or <b>Space</b> fires.</p>
     <p class="small">The gold frame marks the most recent shot on each board. Pro move: after a hit, probe the four neighbors to find which way the ship runs, and hunt in a checkerboard until then.</p>
     <div class="btns"><button class="hot" id="okHelp">Let's play</button></div>`);
   $('#okHelp').onclick = closeModal;
@@ -1013,16 +1064,49 @@ function applyRemote(s, v) {
   G.shots = [S.shots[0].slice(), S.shots[1].slice()]; G.turn = S.turn; G.winner = S.winner;
   G.phase = S.phase === 'place' ? 'place' : S.phase;
   showScreen('game');
-  if (fresh && G.phase !== 'place') { G.seen = [G.shots[0].length, G.shots[1].length]; if (G.phase === 'over') G.endShown = true; drawAll(); }
+  if (fresh && G.phase !== 'place') { G.seen = [G.shots[0].length, G.shots[1].length]; if (G.phase === 'over') { G.endShown = true; setTimeout(() => { if (G && G.phase === 'over' && !$('#ov').classList.contains('on')) showEnd(); }, T(600)); } drawAll(); }
   else if (fresh || (wasPlace && G.phase !== 'place')) { drawAll(); if (!fresh) { sfx.ping(); toast(G.turn === G.me ? '⚓ Battle stations. You fire first.' : '⚓ Battle stations. Your opponent fires first.'); } }
   updateHud();
   queueFx();
 }
 async function refresh() { const d = await store.get(ROOM); if (d && d.version > V) applyRemote(d.state, d.version); return d; }
+/* presence: spot a vanished opponent, offer the win after a wait, and resume if they come back with the link */
+const AWAY_MS = 5000, CLAIM_MS = 30000;
+const PR = { set: new Set(), on: 0, gone: {}, shown: false, key: '' };
+function onPresence() {
+  if (!channel) return;
+  const st = channel.presenceState(), now = Date.now();
+  if (!st[PID]) return; // only trust presence once our own entry shows up
+  if (!PR.on) PR.on = now;
+  PR.set = new Set(Object.keys(st));
+  if (S) S.players.forEach(p => { if (PR.set.has(p.id)) delete PR.gone[p.id]; else if (!PR.gone[p.id]) PR.gone[p.id] = now; });
+  discTick();
+}
+function oppAwayFor() {
+  if (!G || G.mode !== 'online' || !S || !PR.on || S.phase === 'over') return 0;
+  const o = S.players.find(p => p.id !== PID); if (!o || PR.set.has(o.id) || !S.players.some(p => p.id === PID)) return 0;
+  const t = Date.now() - Math.max(PR.on, PR.gone[o.id] || PR.on);
+  return t > AWAY_MS ? t : 0;
+}
+const oppAway = () => !!oppAwayFor();
+function discTick() {
+  const bar = $('#discBar'); if (!bar) return;
+  const t = oppAwayFor(), away = !!t;
+  if (away !== PR.shown) { PR.shown = away; toast(away ? '⚠️ Opponent disconnected. Their fleet stays put if they come back.' : '🤝 Opponent is back. Carry on.', 2400); updateHud(); }
+  const left = Math.ceil((CLAIM_MS - t) / 1000);
+  const html = !away ? '' : left > 0 ? `⚠️ Opponent disconnected. Waiting for them to come back... you can claim the win in ${left}s.`
+    : `⚠️ Opponent disconnected and still gone.<br><button class="hot" id="claimBtn">🏆 Claim win</button><button id="waitBtn">Keep waiting</button>`;
+  if (html === PR.key) return; PR.key = html;
+  bar.innerHTML = html; bar.classList.toggle('on', !!html);
+  const cb = $('#claimBtn'); if (cb) cb.onclick = () => act(s => { if (s.phase === 'over') return false; const i = s.players.findIndex(p => p.id === PID); if (i < 0) return false; s.phase = 'over'; s.winner = i; s.forfeit = 1 - i; return true; });
+  const wb = $('#waitBtn'); if (wb) wb.onclick = () => { PR.gone[(S.players.find(p => p.id !== PID) || {}).id] = Date.now() - AWAY_MS; PR.key = ''; discTick(); };
+}
+setInterval(discTick, 1000);
 function stopOnline() {
   if (poll) { clearInterval(poll); poll = null; }
   if (channel && sb) { try { sb.removeChannel(channel); } catch (_) {} channel = null; }
   S = null; V = 0; ROOM = '';
+  PR.set = new Set(); PR.on = 0; PR.gone = {}; PR.shown = false; PR.key = ''; const bar = $('#discBar'); if (bar) { bar.innerHTML = ''; bar.classList.remove('on'); }
 }
 async function enterRoom(code) {
   stopOnline(); ROOM = code; G = null;
@@ -1038,7 +1122,9 @@ async function enterRoom(code) {
     } else applyRemote(d.state, d.version);
     msg.textContent = '';
     const c = await client();
-    channel = c.channel('room-' + code).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'hex_games', filter: 'room=eq.' + code }, p => { if (p.new && p.new.version > V) applyRemote(p.new.state, p.new.version); }).subscribe();
+    channel = c.channel('room-' + code, { config: { presence: { key: PID } } }).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'hex_games', filter: 'room=eq.' + code }, p => { if (p.new && p.new.version > V) applyRemote(p.new.state, p.new.version); })
+      .on('presence', { event: 'sync' }, onPresence)
+      .subscribe(status => { if (status === 'SUBSCRIBED' && channel) channel.track({ pid: PID }).catch(() => {}); });
     poll = setInterval(() => { if (!document.hidden) refresh().catch(() => {}); }, 3000);
   } catch (e) { console.warn(e); msg.textContent = 'Could not connect: ' + (e.message || e); goMenu(); }
 }
@@ -1063,7 +1149,7 @@ $('#copyLink').onclick = async () => {
 };
 addEventListener('hashchange', () => { const c = location.hash.slice(1).toUpperCase(); if (/^[A-Z0-9]{4,12}$/.test(c) && c !== ROOM) enterRoom(c); });
 
-window.__ss = { get G() { return G; }, get S() { return S; }, canFire, aiPick, randomFleet, stats, autoCells };
+window.__ss = { get G() { return G; }, get S() { return S; }, get KC() { return KC; }, oppAwayFor, act, canFire, aiPick, randomFleet, stats, autoCells };
 (function boot() {
   const c = location.hash.slice(1).toUpperCase();
   if (/^[A-Z0-9]{4,12}$/.test(c)) enterRoom(c);

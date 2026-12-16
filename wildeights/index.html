@@ -323,6 +323,8 @@ const A = {
   },
   kick(s, i) { if (s.phase !== 'lobby' || !s.players[i] || s.players[i].id === s.host) return 'NOOP'; begin(s); s.players.splice(i, 1); },
   rule(s, k, v) { if (s.phase !== 'lobby') return 'NOOP'; begin(s); s.rules[k] = v; },
+  // host migration: the next present human takes over running bots and timers (no seq bump, nothing to animate)
+  host(s, id, old) { if (s.host !== old || s.host === id || !s.players.some(p => p.id === id && !p.bot)) return 'NOOP'; s.host = id; },
   start(s) { if (s.phase !== 'lobby') return 'NOOP'; if (s.players.length < 2) return 'Need at least 2 players'; begin(s); dealRound(s); },
   play(s, p, id, color, target) {
     if (s.phase !== 'play') return 'NOOP';
@@ -684,6 +686,8 @@ async function act(name, ...args) {
 
 // ================= bots driver =================
 const isAuthority = () => MODE === 'solo' || MODE === 'pass' || (MODE === 'online' && S && S.host === PID);
+// a seat the acting host plays for: real bots, plus online humans whose client has been gone a few seconds
+const botty = i => { const P = S && S.players[i]; return !!P && (P.bot || isAway(i)); };
 function scheduleBots() {
   if (!S || !isAuthority()) return;
   if (S.phase === 'play') {
@@ -712,20 +716,19 @@ function scheduleBots() {
         }, (450 + Math.random() * 500) * SPEED);
       }
     }
-    const cur = S.players[S.turn];
-    if (cur && cur.bot && !botTimer) botTimer = setTimeout(botTick, (750 + Math.random() * 650) * SPEED);
-  } else if (S.phase === 'roundover' && S.players.every(p => p.bot) && !botTimer) {
+    if (botty(S.turn) && !botTimer) botTimer = setTimeout(botTick, (750 + Math.random() * 650) * SPEED);
+  } else if (S.phase === 'roundover' && S.players.every((p, i) => botty(i)) && !botTimer) {
     botTimer = setTimeout(() => { botTimer = null; runBot(['next']); }, 1800 * SPEED);
   }
 }
 async function botTick() {
   botTimer = null;
-  if (!S || S.phase !== 'play' || !S.players[S.turn].bot) return;
+  if (!S || S.phase !== 'play' || !botty(S.turn) || !isAuthority()) return;
   if (busy) { botTimer = setTimeout(botTick, 120); return; }
   const seq = S.seq;
   await runBot(botMove(S, S.turn));
   // if the move was rejected (state unchanged), try again so a bot can never stall the table
-  if (S && S.seq === seq && S.phase === 'play' && S.players[S.turn].bot && !botTimer) botTimer = setTimeout(botTick, 300 * SPEED);
+  if (S && S.seq === seq && S.phase === 'play' && botty(S.turn) && isAuthority() && !botTimer) botTimer = setTimeout(botTick, 300 * SPEED);
 }
 
 // ================= turn timer (optional rule) =================
@@ -774,6 +777,7 @@ function applyState(ns, v) {
     pre.fromHand = !!el;
   }
   const old = {}; document.querySelectorAll('#hand .hc').forEach(el => old[el.dataset.id] = el.getBoundingClientRect());
+  if (MODE === 'online' && prev && prev.host !== ns.host) { const h = ns.players.find(p => p.id === ns.host); if (h) setTimeout(() => toast(h.id === PID ? 'Host left. You are now running the table.' : `Host left. ${h.name} is now running the table.`, 2800), 50); }
   S = ns; V = v; S.rules = Object.assign({}, DEF_RULES, { target: 300 }, S.rules);
   if (MODE === 'pass') updateGate(prev);
   render();
@@ -936,7 +940,7 @@ function viewTable() {
     const turn = S.phase === 'play' && S.turn === p;
     seats += `<div class="seat ${turn ? 'turn' : ''}" data-seat="${p}" style="left:${pos.x}px;top:${pos.y}px">
       ${avHTML(p, P.name, '', `${turn && S.rules.timer ? '<i class="tmr"></i>' : ''}<span class="cnt ${P.hand.length === 1 ? 'one' : ''}">${P.hand.length}</span>`)}
-      <div class="nm">${esc(P.name)}</div><div class="sc">${P.score} pts</div>
+      <div class="nm">${esc(P.name)}${isAway(p) ? ' <small style="opacity:.75">(away)</small>' : ''}</div><div class="sc">${P.score} pts</div>
       <div class="mini">${Array.from({ length: Math.min(P.hand.length, 8) }, () => backHTML()).join('')}</div>
       ${exposedCatch ? `<button class="catch" data-catch="${p}">Catch! +2</button>` : ''}
     </div>`;
@@ -1083,6 +1087,7 @@ function pickColor(cb, forced) {
   showModal(`<div class="box" style="max-width:340px"><h2>${forced ? 'Pick the starting color' : 'Pick a color'}</h2><div class="wheel">${COLORS.map(c => `<button data-col="${c}" class="${c === fav ? 'fav' : ''}" style="background:${CHEX[c]}"><svg viewBox="0 0 24 24">${EMB[c].replace(/var\(--cc\)/g, CHEX[c])}</svg><span>${CNAME[c]}</span></button>`).join('')}</div>
     ${forced ? '' : '<div class="row"><button class="big ghost" id="bCancel">Cancel</button></div>'}</div>`, forced);
   document.querySelectorAll('[data-col]').forEach(b => b.onclick = () => { closeModal(); cb(b.dataset.col); });
+  const fb = document.querySelector('[data-col].fav'); if (fb) fb.focus();
   if ($('bCancel')) $('bCancel').onclick = closeModal;
 }
 function pickTarget(cb) {
@@ -1110,7 +1115,7 @@ function showHelp() {
     <li>Win a round to score the cards left in other hands: numbers face value, Skip/Flip/+2 = 20, Wilds = 50. Official match: first to <b>500</b>.</li>
   </ul>
   <p style="opacity:.8;font-size:13px">House rules (optional, set before dealing): <b>Stacking</b>, <b>Draw to match</b>, <b>7-0</b> swaps, <b>Jump-in</b> with an exact twin out of turn, and a <b>turn timer</b> that auto-draws when it runs out.</p>
-  <p style="opacity:.8;font-size:13px">Keys: ← → choose a card, Enter plays it, D draws, K keeps, L calls LAST CARD!, C catches, X challenges.</p>
+  <p style="opacity:.8;font-size:13px">No mouse needed. Keys: ← → choose a card, Enter plays it, D draws, K keeps, L calls LAST CARD!, C catches, X challenges, T takes the cards. In a color or player picker press 1 to 4 (or Tab and Enter). N starts the next round.</p>
   <div class="row"><button class="big sun" id="bOk">Got it!</button></div></div>`);
   $('bOk').onclick = closeModal;
 }
@@ -1238,12 +1243,55 @@ function bindLobby() {
     $('bStart').onclick = () => { SFX.unlock(); act('start'); };
   }
 }
+// ---- presence: who is actually at the table, host migration, away seats ----
+const AWAY_MS = 6000;
+let pres = new Set(), presOn = 0, goneAt = {}, presTimer = null, awayShown = {};
+function isAway(i) {
+  if (MODE !== 'online' || !presOn || !S) return false;
+  const P = S.players[i]; if (!P || P.bot || P.id === PID) return false;
+  return !pres.has(P.id) && Date.now() - Math.max(presOn, goneAt[P.id] || 0) > AWAY_MS;
+}
+function onPresence() {
+  if (!chan) return;
+  const st = chan.presenceState(); const now = Date.now();
+  // only trust presence once our own entry shows up (a broken socket must not make us grab the host role)
+  if (!st[PID]) return;
+  if (!presOn) presOn = now;
+  pres = new Set(Object.keys(st)); pres.add(PID);
+  if (S) S.players.forEach(p => { if (pres.has(p.id)) delete goneAt[p.id]; else if (!goneAt[p.id]) goneAt[p.id] = now; });
+  presCheck();
+}
+function presCheck() {
+  if (MODE !== 'online' || !S || !presOn) return;
+  // seats that just went away / came back
+  let changed = false;
+  S.players.forEach((p, i) => {
+    if (p.bot || p.id === PID) return;
+    const a = isAway(i);
+    if (a !== !!awayShown[p.id]) {
+      awayShown[p.id] = a; changed = true;
+      if (S.phase === 'play' || S.phase === 'roundover') toast(a ? `${p.name} left. A bot plays their cards until they're back.` : `${p.name} is back!`, 2600);
+    }
+  });
+  // the host is gone: the lowest present human seat takes over (the version check stops double takeovers)
+  const host = S.players.find(p => p.id === S.host);
+  const hostGone = !host || (!pres.has(S.host) && Date.now() - Math.max(presOn, goneAt[S.host] || 0) > AWAY_MS);
+  if (hostGone && S.host !== PID) {
+    const cand = S.players.find(p => !p.bot && pres.has(p.id));
+    if (cand && cand.id === PID && !busy) act('host', PID, S.host);
+  }
+  if (changed && S.phase !== 'lobby') render();
+  scheduleBots();
+}
 async function refresh() {
   const d = await remote.get(ROOM); if (!d) return false;
   if (d.version > V) applyState(d.state, d.version); return true;
 }
 function leaveOnline() {
   if (poll) { clearInterval(poll); poll = null; }
+  if (presTimer) { clearInterval(presTimer); presTimer = null; }
+  if (chan) { try { chan.untrack(); } catch (e) {} }
+  pres = new Set(); presOn = 0; goneAt = {}; awayShown = {};
   if (chan && sb) { sb.removeChannel(chan); chan = null; }
 }
 async function bootOnline(code) {
@@ -1253,10 +1301,14 @@ async function bootOnline(code) {
     NAME = NAME || localStorage.getItem('we_name') || '';
     if (S.phase === 'lobby' && NAME && !S.players.some(p => p.id === PID)) act('join', PID, NAME);
     const c = await remote.client();
-    chan = c.channel('room-' + code).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'hex_games', filter: 'room=eq.' + code }, payload => {
+    chan = c.channel('we-' + code, { config: { presence: { key: PID } } }).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'hex_games', filter: 'room=eq.' + code }, payload => {
       if (payload.new && payload.new.version > V && MODE === 'online' && ROOM === code) applyState(payload.new.state, payload.new.version);
-    }).subscribe();
+    }).on('presence', { event: 'sync' }, onPresence).subscribe(status => {
+      if (status === 'SUBSCRIBED' && chan) { chan.__ok = 1; chan.track({ pid: PID, name: NAME }).catch(() => {}); }
+    });
+    { const ch0 = chan; setTimeout(() => { if (chan === ch0 && !ch0.__ok) toast('Live connection looks blocked on this network. Moves still sync, just slower, and friends may see you as away. A phone hotspot usually fixes it.', 6000); }, 12000); }
     poll = setInterval(() => { if (!busy && MODE === 'online') refresh().catch(() => {}); }, 3000);
+    presTimer = setInterval(presCheck, 1000);
   } catch (e) { console.error(e); $('view').innerHTML = `<div class="lobby"><div class="box"><h2>Could not reach the room</h2><p style="text-align:center">${esc(e.message || e)}</p><div class="row"><button class="big sun" id="bBack">Back</button></div></div></div>`; $('bBack').onclick = goHome; }
 }
 function goHome() {
@@ -1274,6 +1326,9 @@ function boot() {
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (e.key === 'Escape') { closeModal(); return; }
+  // pickers: number keys choose the nth option, so the touchpad is never needed
+  if ($('modal').innerHTML && /^[1-9]$/.test(e.key)) { const opts = document.querySelectorAll('#modal [data-col],#modal [data-tgt]'); const b = opts[+e.key - 1]; if (b) { b.click(); e.preventDefault(); } return; }
+  if (S && (S.phase === 'roundover' || S.phase === 'over') && !$('modal').innerHTML && (e.key === 'n' || e.key === 'N')) { const b = $('bNext') || $('bAgain'); if (b) b.click(); return; }
   if (!S || S.phase !== 'play' || $('modal').innerHTML) return;
   const vw = viewer(); if (vw < 0 || !canAct()) return;
   const hand = handView(S.players[vw]); const k = e.key.toLowerCase();
@@ -1284,6 +1339,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'l') act('call', vw);
   else if (k === 'c' && S.exposed >= 0 && S.exposed !== vw) act('catch', vw, S.exposed);
   else if (k === 'x' && S.chal && S.turn === vw) act('challenge', vw);
+  else if (k === 't' && S.turn === vw && (S.chal || S.pend > 0)) act('draw', vw);
 });
 $('bHelp').onclick = showHelp;
 $('bHome').onclick = () => { if (S && S.phase !== 'lobby' && MODE !== 'online' && !confirm('Leave this game?')) return; goHome(); };

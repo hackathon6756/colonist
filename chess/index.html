@@ -33,6 +33,8 @@ button{font:inherit;cursor:pointer;color:inherit}
 .hl.sel{background:var(--sel)}
 .hl.pre{background:rgba(255,90,90,.42)}
 .hl.hov{box-shadow:inset 0 0 0 4px rgba(255,255,255,.75)}
+.hl.kc{box-shadow:inset 0 0 0 4px #ffd23f,inset 0 0 0 6px rgba(0,0,0,.45);z-index:2}
+.opt.kfoc{outline:4px solid #ffd23f;outline-offset:-4px}
 .hl.check{background:radial-gradient(circle,rgba(255,40,40,.95) 0%,rgba(255,40,40,.55) 35%,rgba(255,40,40,0) 72%);animation:pulse 1s ease-in-out infinite alternate}
 @keyframes pulse{from{opacity:.75}to{opacity:1}}
 .co{position:absolute;font-weight:800;font-size:calc(var(--bs)*.024);line-height:1;pointer-events:none;z-index:1}
@@ -733,7 +735,7 @@ const mFrom = m => from88(m & 127), mTo = m => from88((m >> 7) & 127), mPromo = 
 let PID = LS.get('pid', ''); if (!PID) { PID = 'p' + Math.random().toString(36).slice(2, 12); LS.set('pid', PID); }
 let NAME = LS.get('name', '');
 let MODE = null, ROOM = '', S = null, V = 0, D = null;
-const G = { view: null, sel: -1, flip: false, autoFlip: LS.get('autoflip', true), human: 'w', level: 3, premove: null, drag: null, tsLocal: 0, endShown: '', aiScore: 0, pfSide: 'w', shown: '', dropUci: null, modalKind: null, lastTick: -1, flipT: null };
+const G = { view: null, sel: -1, flip: false, autoFlip: LS.get('autoflip', true), human: 'w', level: 3, premove: null, drag: null, tsLocal: 0, endShown: '', aiScore: 0, pfSide: 'w', shown: '', dropUci: null, modalKind: null, lastTick: -1, flipT: null, kc: -1, kbd: false, promoKey: null };
 const CFG = Object.assign({ tab: 'ai', level: 2, color: 'w', tc: 'none', ptc: '5+0', otc: '5+0', opref: 'random', pw: 'White', pb: 'Black' }, LS.get('cfg', {}));
 
 function newState(o) {
@@ -895,6 +897,8 @@ const aResign = c => st => { if (st.status !== 'play') return 'NOOP'; if (st.mov
 const aOffer = c => st => { if (st.status !== 'play') return 'NOOP'; if (st.draw === opp(c)) { finish(st, null, 'agreement'); return; } if (st.draw === c) return 'Offer already on the table'; st.draw = c; };
 const aAccept = c => st => { if (st.status !== 'play' || st.draw !== opp(c)) return 'NOOP'; finish(st, null, 'agreement'); };
 const aDecline = c => st => { if (st.draw !== opp(c)) return 'NOOP'; st.draw = null; };
+// opponent left: after a grace period the player still here may take the win or call it a draw
+const aClaim = (c, draw) => st => { if (st.status !== 'play' || st.moves.length < 2) return 'NOOP'; finish(st, draw ? null : c, draw ? 'abandon-draw' : 'abandon'); };
 function aRematch(c) {
   return st => {
     if (st.status !== 'over') return 'NOOP';
@@ -980,6 +984,8 @@ const REASONS = {
   insufficient: () => 'Not enough material left to checkmate anybody. Shake hands.',
   agreement: () => 'Draw agreed. Diplomacy wins the day.',
   aborted: () => 'Game aborted before it really got going.',
+  abandon: w => `${w} wins. The other side sailed off and never came back.`,
+  'abandon-draw': () => 'Called a draw after the opponent disconnected. Very sporting.',
 };
 function resultScore(r) { return !r ? '*' : r.reason === 'aborted' ? '*' : r.winner === 'w' ? '1-0' : r.winner === 'b' ? '0-1' : '1/2-1/2'; }
 function onGameOver(fresh) {
@@ -1070,7 +1076,7 @@ function leaveOnline() {
   if (poll) { clearInterval(poll); poll = null; }
   if (chan && sb) { try { sb.removeChannel(chan); } catch (e) {} chan = null; }
 }
-function resetView() { G.view = null; G.sel = -1; G.premove = null; G.flip = false; G.shown = ''; G.endShown = ''; clearPieces(); }
+function resetView() { G.view = null; G.sel = -1; G.premove = null; G.flip = false; G.kc = -1; G.shown = ''; G.endShown = ''; clearPieces(); }
 function startLocal(mode, st) {
   leaveOnline(); AI.cancel(); closeModal(); MODE = mode; ROOM = 'LOCAL'; S = null; V = 0; D = null; resetView();
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
@@ -1105,6 +1111,40 @@ async function createRoom(tc, pref) {
   location.hash = 'room=' + code;
 }
 async function refresh() { const d = await remote.get(ROOM); if (!d) return false; if (d.version > V) applyState(d.state, d.version); return true; }
+/* presence: notice when the opponent's tab is gone, let the other player claim after a wait, resume on rejoin */
+const AWAY_MS = 5000, CLAIM_MS = 30000;
+const PR = { set: new Set(), on: 0, gone: {}, shown: false, key: '' };
+function onPresence() {
+  if (!chan) return;
+  const st = chan.presenceState(), now = Date.now();
+  if (!st[PID]) return; // only trust presence once our own entry shows up
+  if (!PR.on) PR.on = now;
+  PR.set = new Set(Object.keys(st));
+  ['w', 'b'].forEach(c => { const p = S && S.players[c]; if (!p) return; if (PR.set.has(p.id)) delete PR.gone[p.id]; else if (!PR.gone[p.id]) PR.gone[p.id] = now; });
+  presTick();
+}
+function oppAwayFor() {
+  if (MODE !== 'online' || !S || S.status !== 'play' || !PR.on) return 0;
+  const me = myColor(); if (!me) return 0;
+  const o = S.players[opp(me)]; if (!o || PR.set.has(o.id)) return 0;
+  const t = Date.now() - Math.max(PR.on, PR.gone[o.id] || PR.on);
+  return t > AWAY_MS ? t : 0;
+}
+function discNote() {
+  const t = oppAwayFor(); if (!t) return '';
+  const nm = esc(nameOf(opp(myColor())));
+  if (S.moves.length < 2) return `<div class="offer">${nm} disconnected. Wait for them, or use Abort.</div>`;
+  const left = Math.ceil((CLAIM_MS - t) / 1000);
+  if (left > 0) return `<div class="offer">Opponent disconnected. Waiting for ${nm} to come back... you can claim the win in ${left}s.</div>`;
+  return `<div class="offer">Opponent disconnected. ${nm} has been gone a while. <button class="sm go" id="dClaim">Claim win</button><button class="sm" id="dCallDraw">Call it a draw</button></div>`;
+}
+function presTick() {
+  if (MODE !== 'online' || !S) return;
+  const away = !!oppAwayFor();
+  if (away !== PR.shown) { PR.shown = away; if (S.status === 'play') { SFX.notify(); toast(away ? 'Opponent disconnected. Their seat is saved if they come back.' : nameOf(opp(myColor())) + ' is back. Game on!'); } }
+  const k = discNote(); if (k !== PR.key) { PR.key = k; renderStatus(); }
+}
+setInterval(presTick, 1000);
 async function bootOnline(code) {
   leaveOnline(); AI.cancel(); closeModal(); MODE = 'online'; ROOM = code; S = null; V = 0; D = null; resetView(); G.tsLocal = Date.now();
   renderEmpty('Docking at room ' + code + '...');
@@ -1114,13 +1154,15 @@ async function bootOnline(code) {
       $('bBack').onclick = () => { closeModal(); goHome(); }; return;
     }
     const c = await remote.client();
-    chan = c.channel('chess-' + code, { config: { broadcast: { self: false } } })
+    PR.set = new Set(); PR.on = 0; PR.gone = {}; PR.shown = false; PR.key = '';
+    chan = c.channel('chess-' + code, { config: { broadcast: { self: false }, presence: { key: PID } } })
+      .on('presence', { event: 'sync' }, onPresence)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'hex_games', filter: 'room=eq.' + code }, payload => {
         if (payload.new && MODE === 'online' && ROOM === code && payload.new.version > V) applyState(payload.new.state, payload.new.version);
       })
       .on('broadcast', { event: 'st' }, ({ payload }) => {
         if (payload && MODE === 'online' && ROOM === code && payload.v > V) applyState(payload.s, payload.v);
-      }).subscribe();
+      }).subscribe(status => { if (status === 'SUBSCRIBED' && chan) chan.track({ pid: PID, name: NAME }).catch(() => {}); });
     poll = setInterval(() => { if (MODE === 'online' && ROOM === code) refresh().catch(() => {}); }, 2500);
     onlineModals();
   } catch (e) {
@@ -1244,7 +1286,8 @@ function openHelp() {
     <h3>Controls</h3><ul>
     <li>Click a piece then a square, or drag and drop. Dots show legal moves, rings show captures.</li>
     <li>While the opponent thinks you can <b>premove</b>: queue a move and it fires instantly if still legal. Right click or tap an empty square to cancel.</li>
-    <li><span class="kbd">←</span> <span class="kbd">→</span> step through moves, <span class="kbd">Home</span> <span class="kbd">End</span> jump, <span class="kbd">F</span> flips the board.</li>
+    <li>No mouse needed: <span class="kbd">←</span> <span class="kbd">↑</span> <span class="kbd">→</span> <span class="kbd">↓</span> move the yellow cursor, <span class="kbd">Enter</span> or <span class="kbd">Space</span> picks up a piece and drops it. Promotion: <span class="kbd">Q</span> <span class="kbd">R</span> <span class="kbd">B</span> <span class="kbd">N</span> (or arrows and <span class="kbd">Enter</span>). <span class="kbd">Esc</span> cancels.</li>
+    <li><span class="kbd">,</span> <span class="kbd">.</span> step through moves (arrows do it too once the game is over), <span class="kbd">Home</span> <span class="kbd">End</span> jump, <span class="kbd">F</span> flips the board.</li>
     <li>Clocks start after both sides have made their first move. Increment is added after each move.</li></ul>
     <h3>Modes</h3><p>Six computer levels from Seagull (very beatable) to Admiral (bring a helmet), pass and play on one device, or an online room with a shareable link.</p>
     </div><div class="row"><button class="big go" id="hOk">Got it</button></div>`);
@@ -1353,6 +1396,7 @@ function renderOverlay() {
   if (G.premove) h.push(`<div class="sx hl pre" style="${sxStyle(G.premove.from)}"></div>`, `<div class="sx hl pre" style="${sxStyle(G.premove.to)}"></div>`);
   if (G.sel >= 0) h.push(`<div class="sx hl sel" style="${sxStyle(G.sel)}"></div>`);
   if (G.hover >= 0 && G.drag && G.drag.moved) h.push(`<div class="sx hl hov" style="${sxStyle(G.hover)}"></div>`);
+  if (G.kbd && G.kc >= 0) h.push(`<div class="sx hl kc" style="${sxStyle(G.kc)}"></div>`);
   $('hls').innerHTML = h.join('');
   const dots = [];
   if (G.sel >= 0 && isLive()) {
@@ -1438,6 +1482,7 @@ function renderStatus() {
       if (target && S.draw !== target && (MODE !== 'pass' || stm === target)) h += `<div class="offer">${esc(nameOf(S.draw))} offers a draw. <button class="sm go" id="dAcc">Accept</button><button class="sm" id="dDec">Decline</button></div>`;
       else if (S.draw === me && MODE === 'online') h += '<div class="offer" style="opacity:.75">Draw offer sent. Fingers crossed.</div>';
     }
+    if (MODE === 'online') { PR.key = discNote(); h += PR.key; }
   }
   if (!isLive()) h = `Viewing move ${viewPly()} of ${livePly()}. <button class="sm go" id="sLive">Back to live</button>`;
   if (MODE === 'online' && S.status === 'over' && me && S.rematch && S.rematch[opp(me)] && !S.rematch[me]) h += ` <button class="sm go" id="sRem">Accept rematch</button>`;
@@ -1445,6 +1490,8 @@ function renderStatus() {
   if ($('dAcc')) $('dAcc').onclick = () => act(aAccept(MODE === 'pass' ? opp(S.draw) : me));
   if ($('dDec')) $('dDec').onclick = () => act(aDecline(MODE === 'pass' ? opp(S.draw) : me));
   if ($('sLive')) $('sLive').onclick = () => setView(null);
+  if ($('dClaim')) $('dClaim').onclick = () => act(aClaim(me, false));
+  if ($('dCallDraw')) $('dCallDraw').onclick = () => act(aClaim(me, true));
   if ($('sRem')) $('sRem').onclick = () => rematch();
 }
 function renderCtrls() {
@@ -1511,6 +1558,11 @@ board.addEventListener('pointerdown', e => {
   if ($('promo').classList.contains('on')) return;
   if (e.button === 2) { G.premove = null; G.sel = -1; renderOverlay(); return; }
   const sq = sqAt(e); if (sq < 0) return;
+  if (G.kbd) { G.kbd = false; }
+  pressSquare(sq, e);
+});
+// one press on a square (pointer or keyboard): select a piece, move it, or cancel
+function pressSquare(sq, e) {
   const mode = inputMode();
   if (!mode) {
     if (S && S.status === 'play' && !isLive()) { setView(null); toast('Back to the live game'); }
@@ -1522,14 +1574,28 @@ board.addEventListener('pointerdown', e => {
     if (tg.some(m => mTo(m) === sq) && !(mine && mode === 'move')) { tryMove(G.sel, sq, mode, false); return; }
   }
   if (mine) {
-    const wasSel = G.sel === sq; G.sel = sq; if (mode === 'pre') G.premove = null; renderOverlay();
-    const el = pieceElAt(sq);
+    const wasSel = G.sel === sq; G.sel = sq; if (mode === 'pre') G.premove = null;
+    if (!e && wasSel) G.sel = -1; // keyboard: pressing the same piece again puts it down
+    renderOverlay();
+    const el = e && pieceElAt(sq);
     if (el) { G.drag = { sq, el, x0: e.clientX, y0: e.clientY, moved: false, wasSel, mode }; try { board.setPointerCapture(e.pointerId); } catch (er) {} }
     return;
   }
   if (G.premove) { G.premove = null; toast('Premove cancelled'); }
+  if (!e && G.sel >= 0) { SFX.bad(); toast("That piece can't go there"); }
   G.sel = -1; renderOverlay();
-});
+}
+// keyboard cursor: arrows move it in screen directions, Enter/Space presses the square under it
+function kbdCursor(dx, dy) {
+  if (!G.kbd || G.kc < 0) {
+    G.kbd = true;
+    if (G.kc < 0) { const me = moverColorFor('move') || bottomColor(); const bd = fenBoard(viewFen()); const k = bd.indexOf(me === 'w' ? 'K' : 'k'); G.kc = G.sel >= 0 ? G.sel : k >= 0 ? k : 12; }
+    renderOverlay(); return;
+  }
+  const f = G.kc & 7, r = G.kc >> 3, w = bottomColor() === 'w';
+  const nf = Math.max(0, Math.min(7, f + (w ? dx : -dx))), nr = Math.max(0, Math.min(7, r + (w ? -dy : dy)));
+  G.kc = nr * 8 + nf; renderOverlay();
+}
 board.addEventListener('pointermove', e => {
   const d = G.drag; if (!d) return;
   if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 5) return;
@@ -1569,7 +1635,14 @@ function showPromo(from, to, dragged, done) {
   let h = '';
   [5, 4, 3, 2].forEach((p, i) => { const t = 'QRBN'[i]; h += `<div class="opt ${color}${t}" data-p="${p}" style="left:${c * 12.5}%;top:${(down ? r + i : r - i) * 12.5}%" title="${['Queen', 'Rook', 'Bishop', 'Knight'][i]}"></div>`; });
   pr.innerHTML = h; pr.classList.add('on');
-  const close = () => { pr.classList.remove('on'); pr.innerHTML = ''; pr.onpointerdown = null; };
+  const close = () => { pr.classList.remove('on'); pr.innerHTML = ''; pr.onpointerdown = null; G.promoKey = null; };
+  // keyboard: Q R B N pick directly, arrows move the yellow outline, Enter or Space takes it, Esc cancels
+  let ki = 0; const paintK = () => pr.querySelectorAll('.opt').forEach((o, i) => o.classList.toggle('kfoc', i === ki)); if (G.kbd) paintK();
+  G.promoKey = k => {
+    const step = { arrowdown: down ? 1 : -1, arrowup: down ? -1 : 1, arrowright: 1, arrowleft: -1 }[k];
+    if (step) { ki = (ki + step + 4) % 4; paintK(); return true; }
+    if (k === 'enter' || k === ' ') k = 'qrbn'[ki];
+    const p = { q: 5, r: 4, b: 3, n: 2 }[k]; if (k === 'escape') { close(); if (el) setPos(el, from); G.sel = -1; renderOverlay(); return true; } if (!p) return false; close(); G.dropUci = null; done(p); return true; };
   pr.onpointerdown = e => {
     e.stopPropagation(); const o = e.target.closest('.opt'); close();
     if (o) { G.dropUci = null; done(+o.dataset.p); }
@@ -1600,12 +1673,17 @@ $('nNext').onclick = () => setView(viewPly() + 1);
 $('nLast').onclick = () => setView(null);
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') { return; }
+  if (G.promoKey && $('promo').classList.contains('on')) { if (G.promoKey(e.key.toLowerCase())) e.preventDefault(); return; }
   if (e.key === 'Escape') { if ($('modal').classList.contains('on') && G.modalKind !== 'lobby' && G.modalKind !== 'join' && G.modalKind !== 'menu-forced') closeModal(); G.sel = -1; G.premove = null; renderOverlay(); return; }
   if ($('modal').classList.contains('on')) return;
-  if (e.key === 'ArrowLeft') { e.preventDefault(); setView(viewPly() - 1); }
-  else if (e.key === 'ArrowRight') { e.preventDefault(); setView(viewPly() + 1); }
-  else if (e.key === 'ArrowUp' || e.key === 'Home') { e.preventDefault(); setView(0); }
-  else if (e.key === 'ArrowDown' || e.key === 'End') { e.preventDefault(); setView(null); }
+  const playing = S && S.status === 'play' && (MODE === 'pass' || myColor());
+  const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  if (playing && arrows[e.key]) { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); if (!isLive()) setView(null); kbdCursor(...arrows[e.key]); return; }
+  if (playing && (e.key === 'Enter' || e.key === ' ') && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (!G.kbd || G.kc < 0) { kbdCursor(0, 0); return; } if (!isLive()) setView(null); pressSquare(G.kc, null); return; }
+  if (e.key === ',' || e.key === 'PageUp' || (!playing && e.key === 'ArrowLeft')) { e.preventDefault(); setView(viewPly() - 1); }
+  else if (e.key === '.' || e.key === 'PageDown' || (!playing && e.key === 'ArrowRight')) { e.preventDefault(); setView(viewPly() + 1); }
+  else if (e.key === 'Home' || (!playing && e.key === 'ArrowUp')) { e.preventDefault(); setView(0); }
+  else if (e.key === 'End' || (!playing && e.key === 'ArrowDown')) { e.preventDefault(); setView(null); }
   else if (e.key === 'f' || e.key === 'F') doFlip();
 });
 function doFlip() { G.flip = !G.flip; clearTimeout(G.flipT); render(); }
@@ -1710,6 +1788,8 @@ G.hover = -1;
 layout();
 addEventListener('hashchange', () => { const c = roomFromHash(); if (c && (MODE !== 'online' || ROOM !== c)) bootOnline(c); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && MODE === 'online' && ROOM) refresh().catch(() => {}); });
+// test hooks
+window.__ch = { get S() { return S; }, get V() { return V; }, get D() { return D; }, get G() { return G; }, myColor, sideToMove, timeLeft, act, aMove, oppAwayFor };
 (function boot() {
   const code = roomFromHash();
   if (code) { renderEmpty(); bootOnline(code); }

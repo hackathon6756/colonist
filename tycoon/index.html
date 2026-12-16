@@ -3,6 +3,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tycoon Town</title>
 <style>
+kbd.hk{display:inline-block;margin-left:6px;padding:0 4px;min-width:1.3em;border-radius:4px;background:#0004;border:1px solid #fff4;font:800 .7em/1.4 ui-monospace,monospace;vertical-align:middle;opacity:.8}
+button.go kbd.hk{background:#0001;border-color:#3b260055}@media (hover:none),(pointer:coarse){kbd.hk{display:none}}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}.tile:focus-visible{outline-offset:-3px;z-index:5}
 :root{--bg1:#0e0b22;--bg2:#1e1848;--frame:#0a081c;--tile:#262150;--tile2:#2f2862;--ink:#f3f0ff;--panel:#1a163d;--line:#ffffff14;--acc:#ffcf33}
 body.island{--bg1:#03212b;--bg2:#08495a;--frame:#02161d;--tile:#0f3b49;--tile2:#145063;--ink:#effcff;--panel:#08303c;--acc:#ffd166}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%}html{background:var(--bg1)}
@@ -261,9 +264,16 @@ function bankrupt(s,i,to){const p=s.players[i],turnWas=s.turn,mine=Object.keys(s
  if(s.phase==='play'&&!s.pending&&s.aq?.length)startAuction(s,s.aq.shift(),true)}
 const bankHouses=s=>32-Object.values(s.own).reduce((a,o)=>a+(o.h>0&&o.h<5?o.h:0),0);
 const bankHotels=s=>12-Object.values(s.own).filter(o=>o.h===5).length;
-function sellHouse(s,k){const o=s.own[k],c=hcost(s,SP(s)[k].g);let nh=o.h-1;
- if(o.h===5){const av=bankHouses(s);if(av<4){nh=av;log(s,`Housing shortage: the hotel on ${SP(s)[k].name} breaks down to ${av} house${av===1?'':'s'}.`)}}
- s.players[o.o].cash+=(o.h-nh)*c/2;o.h=nh;ev(s,{t:'build',sp:k,n:-1})}
+// selling a hotel needs 4 houses back from the bank. In a shortage the whole set breaks down evenly
+// to whatever the bank can supply (official rule: build and sell evenly), and the extra is sold for half price.
+function breakPlan(s,k){const o=s.own[k],sp=SP(s)[k];if(o.h!==5)return null;const av=bankHouses(s);if(av>=4)return null;
+ const G=GROUPS[sp.g],T=av+G.reduce((a,j)=>a+(s.own[j].h<5?s.own[j].h:0),0),base=Math.min(4,Math.floor(T/G.length));let extra=base<4?T-base*G.length:0;
+ const lv={};G.forEach(j=>{lv[j]=base+(extra>0?(extra--,1):0)});return lv}
+function sellHouse(s,k){const o=s.own[k],sp=SP(s)[k],c=hcost(s,sp.g),plan=breakPlan(s,k);
+ if(plan){const G=GROUPS[sp.g],av=bankHouses(s),before=G.reduce((a,j)=>a+s.own[j].h,0),after=G.reduce((a,j)=>a+plan[j],0);
+  G.forEach(j=>s.own[j].h=plan[j]);s.players[o.o].cash+=(before-after)*c/2;ev(s,{t:'build',sp:k,n:-1});
+  log(s,`🏚️ Housing shortage! The bank has only ${av} spare house${av===1?'':'s'}, so ${G.length>1?'the whole set':'the hotel'} on ${sp.name} breaks down to ${G.map(j=>plan[j]).join('/')} house${after===1?'':'s'}. ${nm(s,o.o)} gets ${money((before-after)*c/2)}.`);return}
+ s.players[o.o].cash+=c/2;o.h--;ev(s,{t:'build',sp:k,n:-1})}
 function mortgage(s,k){const o=s.own[k];o.m=true;s.players[o.o].cash+=SP(s)[k].price/2;ev(s,{t:'build',sp:k,n:0})}
 function autoRaise(s,i){const p=s.players[i];
  while(p.cash<0){let best=-1,bh=0;for(const k in s.own){const o=s.own[k];if(o.o===i&&o.h>bh){bh=o.h;best=+k}}
@@ -277,12 +287,36 @@ function canBuild(s,i,k){const sp=SP(s)[k],o=s.own[k];if(!o||o.o!==i)return 'Not
  if(o.h>=5)return 'Already a hotel';if(o.h>Math.min(...GROUPS[sp.g].map(j=>s.own[j].h)))return 'Build evenly across the set';
  if(o.h===4?bankHotels(s)<1:bankHouses(s)<1)return o.h===4?'Bank is out of hotels':'Housing shortage: bank is out of houses';
  if(s.players[i].cash<hcost(s,sp.g))return 'Not enough cash';return ''}
+// ---- building shortage (official: if 2+ players want more houses/hotels than the bank has, auction them) ----
+const botBuf=s=>s.mode==='speed'?150:200;
+const isAuto=(s,i)=>{const p=s.players[i];return !!p&&!p.out&&(!!p.bot||!!p.away)};
+// streets where player i could legally put the next house (kind 'house') or hotel (kind 'hotel'), ignoring cash and bank stock
+function buildSpots(s,i,kind){const out=[];for(const key in s.own){const k=+key,o=s.own[k],sp=SP(s)[k];
+  if(o.o!==i||sp.t!=='prop'||o.h>=5||!ownsAll(s,i,sp.g)||GROUPS[sp.g].some(j=>s.own[j].m))continue;
+  if(o.h>Math.min(...GROUPS[sp.g].map(j=>s.own[j].h)))continue;if((o.h===4)===(kind==='hotel'))out.push(k)}return out}
+const spotCost=(s,i,kind)=>{const sp=buildSpots(s,i,kind);return sp.length?Math.min(...sp.map(k=>hcost(s,SP(s)[k].g))):Infinity};
+// how many houses/hotels player i could actually use right now (slots left in their sets, limited by cash)
+function buildWant(s,i,kind){const p=s.players[i];if(p.out)return 0;let slots=0,mc=Infinity;
+ for(let g=0;g<8;g++){if(!ownsAll(s,i,g)||GROUPS[g].some(j=>s.own[j].m))continue;
+  const n=kind==='hotel'?GROUPS[g].filter(j=>s.own[j].h<5).length:GROUPS[g].reduce((a,j)=>a+Math.max(0,4-s.own[j].h),0);if(n){slots+=n;mc=Math.min(mc,hcost(s,g))}}
+ if(!slots)return 0;return Math.max(0,Math.min(slots,Math.floor((p.cash-(isAuto(s,i)?botBuf(s):0))/mc)))}
+const bldEligible=(s,kind)=>range(s.players.length).filter(j=>!s.players[j].out&&!s.players[j].away&&s.players[j].cash>=spotCost(s,j,kind));
+function shortage(s,i,k){const kind=s.own[k].h===4?'hotel':'house',supply=kind==='hotel'?bankHotels(s):bankHouses(s),el=bldEligible(s,kind);
+ if(el.length<2||!el.includes(i))return null;const want=el.reduce((a,j)=>a+Math.max(j===i?1:0,buildWant(s,j,kind)),0);
+ return want>supply&&el.filter(j=>j===i||buildWant(s,j,kind)>0).length>=2?kind:null}
+function startBuildAuction(s,w,k,kind){const n=s.players.length,el=bldEligible(s,kind),left=kind==='hotel'?bankHotels(s):bankHouses(s);
+ s.pending={type:'auction',bld:kind,req:w,sp:k,bid:0,lead:-1,act:range(n).map(j=>(s.turn+j)%n).filter(j=>el.includes(j)),n:0,id:Math.random().toString(36).slice(2,8),keep:true};
+ ev(s,{t:'auction',sp:k});log(s,`🔨 Building shortage! The bank has ${left} ${kind}${left===1?'':'s'} left and more buyers than that, so the ${kind} ${nm(s,w)} asked for goes to auction.`)}
+const bldMin=(s,pd,j)=>spotCost(s,j,pd.bld);
+function placeBld(s,i,k,kind){const o=s.own[k];o.h++;ev(s,{t:'build',sp:k,n:1});log(s,`${nm(s,i)} puts the ${kind} on ${SP(s)[k].name}.`)}
+// best street for a bot to put a won house/hotel: biggest rent jump
+const botSpot=(s,spots)=>spots.slice().sort((a,b)=>(SP(s)[b].rent[s.own[b].h+1]-SP(s)[b].rent[s.own[b].h])-(SP(s)[a].rent[s.own[a].h+1]-SP(s)[a].rent[s.own[a].h]))[0];
 function canSell(s,i,k){const sp=SP(s)[k],o=s.own[k];if(!o||o.o!==i||!o.h)return 'No houses';if(o.h<Math.max(...GROUPS[sp.g].map(j=>s.own[j]?.h||0)))return 'Sell evenly';return ''}
 function canMort(s,i,k){const sp=SP(s)[k],o=s.own[k];if(!o||o.o!==i||o.m)return 'Not possible';if(sp.t==='prop'&&grpHouses(s,sp.g))return 'Sell the houses first';return ''}
 const unmCost=(s,k)=>Math.ceil(SP(s)[k].price*55/100);
 function canUnmort(s,i,k){const o=s.own[k];if(!o||o.o!==i||!o.m)return 'Not mortgaged';if(s.players[i].cash<unmCost(s,k))return 'Not enough cash';return ''}
 const tradeable=(s,k)=>SP(s)[k].t!=='prop'||!grpHouses(s,SP(s)[k].g);
-function actor(s){if(!s||s.phase!=='play')return -1;const pd=s.pending;if(pd?.type==='trade')return pd.to;return s.turn}
+function actor(s){if(!s||s.phase!=='play')return -1;const pd=s.pending;if(pd?.type==='trade')return pd.to;if(pd?.type==='place')return pd.p;return s.turn}
 function turnCheck(s,w,stage){if(s.phase!=='play')return 'Game is not running';if(actor(s)!==w||w!==s.turn)return 'Not your turn';if(s.pending)return 'Finish the current deal first';if(stage&&![].concat(stage).includes(s.stage))return 'Not right now';return ''}
 function tradeErr(s,t){const a=s.players[t.from],b=s.players[t.to];if(!b||b.out||t.from===t.to)return 'Pick a player';
  const g=t.give,r=t.get,gf=g.fc||0,rf=r.fc||0;if(!g.props.length&&!r.props.length&&!g.cash&&!r.cash&&!gf&&!rf)return 'Empty offer';
@@ -291,11 +325,21 @@ function tradeErr(s,t){const a=s.players[t.from],b=s.players[t.to];if(!b||b.out|
  if(g.cash<0||r.cash<0||g.cash>a.cash||r.cash>b.cash)return 'Not enough cash';
  const fee=ks=>ks.filter(k=>s.own[k].m).reduce((x,k)=>x+mInt(s,k),0);
  if(a.cash-g.cash+r.cash<fee(r.props)||b.cash-r.cash+g.cash<fee(g.props))return 'Cannot cover the 10% mortgage interest';return ''}
+const MAXOFFERS=6;
+const normTrade=(w,t)=>({from:w,to:t.to,give:{props:[...t.give.props].map(Number),cash:Math.max(0,Math.round(+t.give.cash||0)),fc:t.give.fc|0},get:{props:[...t.get.props].map(Number),cash:Math.max(0,Math.round(+t.get.cash||0)),fc:t.get.fc|0}});
+const histOf=t=>({by:t.from,give:structuredClone(t.give),get:structuredClone(t.get)});
+const sameSide=(a,b)=>a.cash===b.cash&&(a.fc||0)===(b.fc||0)&&a.props.length===b.props.length&&a.props.every(k=>b.props.includes(k));
 function auctionEnd(s){const pd=s.pending;
+ if(pd.bld){if(pd.lead<0&&pd.act.includes(pd.req)){pd.lead=pd.req;pd.bid=bldMin(s,pd,pd.req)}s.pending=null;
+  if(pd.lead<0){log(s,`Nobody bid. The ${pd.bld} stays in the bank.`);return}
+  const W=pd.lead,spots=buildSpots(s,W,pd.bld);if(!spots.length){log(s,`${nm(s,W)} has nowhere to put the ${pd.bld}. It stays in the bank.`);return}
+  pay(s,W,-1,pd.bid);log(s,`🔨 Sold! ${nm(s,W)} wins the ${pd.bld} for ${money(pd.bid)}.`);
+  if(W===pd.req&&spots.includes(pd.sp))placeBld(s,W,pd.sp,pd.bld);else if(spots.length===1||isAuto(s,W))placeBld(s,W,botSpot(s,spots),pd.bld);
+  else s.pending={type:'place',p:W,bld:pd.bld,spots};return}
  if(pd.lead>=0){pay(s,pd.lead,-1,pd.bid);s.own[pd.sp]={o:pd.lead,h:0,m:false};ev(s,{t:'buy',p:pd.lead,sp:pd.sp});log(s,`🔨 Sold! ${nm(s,pd.lead)} wins ${SP(s)[pd.sp].name} for ${money(pd.bid)}.`)}
  else log(s,`Nobody bid on ${SP(s)[pd.sp].name}. The bank keeps it.`);
  s.pending=null;if(s.aq?.length)return startAuction(s,s.aq.shift(),true);if(!pd.keep)finishMove(s)}
-function auctionCheck(s){const pd=s.pending;if(!pd.act.length||(pd.lead>=0&&pd.act.length===1&&pd.act[0]===pd.lead))auctionEnd(s)}
+function auctionCheck(s){const pd=s.pending;if(pd.bld&&pd.lead<0&&pd.act.length===1&&pd.act[0]===pd.req)return auctionEnd(s);if(!pd.act.length||(pd.lead>=0&&pd.act.length===1&&pd.act[0]===pd.lead))auctionEnd(s)}
 function manage(s,w){if(s.phase!=='play'||w!==s.turn||actor(s)!==w||(s.pending&&!(s.stage==='buy'&&s.pending.type==='buy'))||!['roll','end','debt','buy'].includes(s.stage))return 'Only on your turn';return ''}
 function afterManage(s){if(s.stage==='debt'&&s.players[s.turn].cash>=0)finishMove(s)}
 const A={
@@ -312,29 +356,40 @@ const A={
  decline(s,w){if(actor(s)!==w||s.pending?.type!=='buy')return 'Not now';const k=s.pending.sp;s.pending=null;
   if(s.rules.auction)startAuction(s,k,false);else finishMove(s)},
  bid(s,w,inc){const pd=s.pending;if(pd?.type!=='auction'||!pd.act.includes(w))return 'You are out of this auction';if(pd.lead===w)return 'You already have the top bid';
-  const nb=pd.bid+inc;if(!(inc>0)||nb>s.players[w].cash)return 'Not enough cash';pd.bid=nb;pd.lead=w;pd.n=(pd.n||0)+1;ev(s,{t:'bid',p:w});log(s,`${nm(s,w)} bids ${money(nb)}.`);auctionCheck(s)},
+  const nb=pd.bld?Math.max(pd.bid+inc,bldMin(s,pd,w)):pd.bid+inc;if(!(inc>0)||nb>s.players[w].cash)return 'Not enough cash';pd.bid=nb;pd.lead=w;pd.n=(pd.n||0)+1;ev(s,{t:'bid',p:w});log(s,`${nm(s,w)} bids ${money(nb)}.`);auctionCheck(s)},
  pass(s,w){const pd=s.pending;if(pd?.type!=='auction'||!pd.act.includes(w))return 'You are out of this auction';if(pd.lead===w)return 'You hold the top bid';
   pd.act.splice(pd.act.indexOf(w),1);log(s,`${nm(s,w)} drops out of the auction.`);auctionCheck(s)},
+ place(s,w,k){const pd=s.pending;if(pd?.type!=='place'||pd.p!==w)return 'Not now';const spots=buildSpots(s,w,pd.bld);if(!spots.includes(k))return 'Build evenly across the set';
+  s.pending=null;placeBld(s,w,k,pd.bld)},
  closeAuc(s,w,id,n){const pd=s.pending;if(pd?.type!=='auction'||pd.id!==id||(pd.n||0)!==n)return 'stale';auctionEnd(s)},
  chat(s,w,t){if(!s.log||!s.players[w])return 'Not now';t=String(t||'').replace(/\s+/g,' ').trim().slice(0,120);if(!t)return 'Say something';const line=`${nm(s,w)}: ${t}`;s.log.push('💬 '+line);if(s.log.length>60)s.log.shift();(s.chat=s.chat||[]).push(line);if(s.chat.length>40)s.chat.shift()},
  resign(s,w){const e=manage(s,w);if(e)return e;if(s.stage==='buy')return 'Decide on the purchase first';log(s,`${nm(s,w)} throws in the towel.`);bankrupt(s,w,s.stage==='debt'?s.creditor:-1)},
- build(s,w,k){const e=manage(s,w)||canBuild(s,w,k);if(e)return e;const g=SP(s)[k].g;pay(s,w,-1,hcost(s,g));s.own[k].h++;ev(s,{t:'build',sp:k,n:1});log(s,`${nm(s,w)} builds on ${SP(s)[k].name}.`)},
+ build(s,w,k){const e=manage(s,w)||canBuild(s,w,k);if(e)return e;const kind=shortage(s,w,k);
+  if(kind){if(s.pending)return 'Decide on the purchase first';return void startBuildAuction(s,w,k,kind)}const g=SP(s)[k].g;pay(s,w,-1,hcost(s,g));s.own[k].h++;ev(s,{t:'build',sp:k,n:1});log(s,`${nm(s,w)} builds on ${SP(s)[k].name}.`)},
  sell(s,w,k){const e=manage(s,w)||canSell(s,w,k);if(e)return e;sellHouse(s,k);afterManage(s)},
  mort(s,w,k){const e=manage(s,w)||canMort(s,w,k);if(e)return e;mortgage(s,k);log(s,`${nm(s,w)} mortgages ${SP(s)[k].name}.`);afterManage(s)},
  unmort(s,w,k){const e=manage(s,w)||canUnmort(s,w,k);if(e)return e;pay(s,w,-1,unmCost(s,k));s.own[k].m=false;ev(s,{t:'build',sp:k,n:0})},
  raise(s,w){const e=manage(s,w);if(e)return e;if(s.stage!=='debt')return 'No debt';autoRaise(s,w);afterManage(s)},
  bankrupt(s,w){const e=manage(s,w);if(e)return e;if(s.stage!=='debt')return 'No debt';bankrupt(s,w,s.creditor)},
  end(s,w){const e=turnCheck(s,w,'end');if(e)return e;nextTurn(s)},
- offer(s,w,t){const e=turnCheck(s,w,['roll','end']);if(e)return e;t={from:w,to:t.to,give:{props:t.give.props,cash:t.give.cash,fc:t.give.fc||0},get:{props:t.get.props,cash:t.get.cash,fc:t.get.fc||0}};const te=tradeErr(s,t);if(te)return te;s.players[w].tried=s.round;s.pending={type:'trade',...t};log(s,`${nm(s,w)} offers a trade to ${nm(s,t.to)}.`)},
+ offer(s,w,t){const e=turnCheck(s,w,['roll','end']);if(e)return e;t=normTrade(w,t);const te=tradeErr(s,t);if(te)return te;s.players[w].tried=s.round;s.pending={type:'trade',...t,hist:[histOf(t)]};log(s,`${nm(s,w)} offers a trade to ${nm(s,t.to)}.`)},
+ counter(s,w,t){const pd=s.pending;if(pd?.type!=='trade'||pd.to!==w)return 'No offer';const hist=pd.hist||[histOf(pd)];if(hist.length>=MAXOFFERS)return 'Enough haggling. Accept or decline.';
+  t=normTrade(w,{...t,to:pd.from});const te=tradeErr(s,t);if(te)return te;
+  if(sameSide(t.give,pd.get)&&sameSide(t.get,pd.give))return 'Change something to make a counter-offer';
+  const prev=hist[hist.length-2],firm=prev&&prev.by===w&&sameSide(prev.give,t.give)&&sameSide(prev.get,t.get);
+  s.pending={type:'trade',...t,hist:[...hist,histOf(t)]};log(s,firm?`↩️ ${nm(s,w)} stands firm and sends the last offer back.`:`↩️ ${nm(s,w)} sends ${nm(s,t.to)} a counter-offer.`)},
  accept(s,w){const pd=s.pending;if(pd?.type!=='trade'||pd.to!==w)return 'No offer';const te=tradeErr(s,pd);s.pending=null;if(te)return void log(s,'Trade fell through.');
   pd.give.props.forEach(k=>s.own[k].o=pd.to);pd.get.props.forEach(k=>s.own[k].o=pd.from);pay(s,pd.from,pd.to,pd.give.cash);pay(s,pd.to,pd.from,pd.get.cash);
   const F=s.players[pd.from],T=s.players[pd.to];for(let n=0;n<(pd.give.fc||0);n++)(T.fc=T.fc||[]).push(F.fc.pop());for(let n=0;n<(pd.get.fc||0);n++)(F.fc=F.fc||[]).push(T.fc.pop());
   ev(s,{t:'trade'});log(s,`🤝 ${nm(s,w)} accepts the trade.`);xferInterest(s,pd.to,pd.give.props);xferInterest(s,pd.from,pd.get.props);s.creditor=-1},
  reject(s,w){const pd=s.pending;if(pd?.type!=='trade'||pd.to!==w)return 'No offer';s.pending=null;log(s,`${nm(s,w)} says no deal.`)},
+ // online seat autopilot: a player who drops out gets a bot until they come back with the same link
+ setAway(s,w,i,v){const p=s.players[i];if(!p||p.bot||!!p.away===!!v)return 'stale';if(v)p.away=true;else delete p.away;
+  if(s.phase==='play'&&!p.out)log(s,v?`📴 ${nm(s,i)} left the table. Autopilot keeps their seat warm until they're back.`:`👋 ${nm(s,i)} is back and takes the wheel again.`)},
  // lobby (online)
  join(s,w,id,name){if(s.phase!=='lobby')return 'Game already started';if(s.players.some(p=>p.id===id))return;if(s.players.length>=6)return 'Room is full';s.players.push({id,name})},
  addBot(s){if(s.phase!=='lobby'||s.players.length>=6)return 'Room is full';s.players.push({id:'bot'+rnd(1e9),name:BOTN[s.players.filter(p=>p.bot).length%5],bot:true})},
- kick(s,w,i){if(s.phase!=='lobby'||i<1)return;s.players.splice(i,1)},
+ kick(s,w,i){if(s.phase!=='lobby'||!s.players[i])return;s.players.splice(i,1)},
  setMode(s,w,m){if(s.phase==='lobby')s.mode=m},setRule(s,w,k,v){if(s.phase==='lobby')s.rules[k]=v},
  start(s){if(s.phase!=='lobby')return;if(s.players.length<2)return 'Need 2+ players';const g=newGame({mode:s.mode,rules:s.rules,players:s.players,seq:s.seq});for(const k in s)delete s[k];Object.assign(s,g)},
  toLobby(s){const L=lobbyState(s.players.map(p=>({id:p.id,name:p.name,bot:p.bot})),s.mode,s.rules);L.seq=s.seq;for(const k in s)delete s[k];Object.assign(s,L)}};
@@ -342,22 +397,46 @@ function lobbyState(players,mode,rules){return {phase:'lobby',players,mode,rules
 
 // ================= bots =================
 function wouldComplete(s,i,k){const sp=SP(s)[k];if(sp.t!=='prop')return false;return GROUPS[sp.g].every(j=>j===k||s.own[j]?.o===i)}
-function botMove(s,i){const p=s.players[i],pd=s.pending;
- if(pd?.type==='trade'){let gain=pd.give.cash,loss=pd.get.cash;
-  gain+=(pd.give.fc||0)*40;loss+=(pd.get.fc||0)*40;pd.give.props.forEach(k=>gain+=SP(s)[k].price*(s.own[k].m?.5:1)*(wouldComplete(s,i,k)?1.8:1));
-  pd.get.props.forEach(k=>loss+=SP(s)[k].price*(s.own[k].m?.5:1)*(wouldComplete(s,pd.from,k)?2.5:1));
-  return [gain>0&&gain>=loss*1.05?'accept':'reject']}
- if(pd?.type==='auction'){const sp=SP(s)[pd.sp],f=wouldComplete(s,i,pd.sp)?1.4:(sp.t==='prop'&&GROUPS[sp.g].some(j=>s.own[j]?.o===i))?1.1:.8;
+// what a trade is worth to bot i: [gain, loss]. `mine` = i opened this negotiation, so a set-completing street is worth more to it
+function tradeGL(s,i,o,gets,gives,mine){let gain=gets.cash+(gets.fc||0)*40,loss=gives.cash+(gives.fc||0)*40;
+ gets.props.forEach(k=>gain+=SP(s)[k].price*(s.own[k].m?.5:1)*(wouldComplete(s,i,k)?(mine?3:1.8):1));
+ gives.props.forEach(k=>loss+=SP(s)[k].price*(s.own[k].m?.5:1)*(wouldComplete(s,o,k)?2.5:1));return [gain,loss]}
+const r10=x=>Math.ceil(x/10)*10;
+// a sensible counter-offer from bot i to the pending trade, or null
+function botCounter(s,i,pd){const o=pd.from,hist=pd.hist||[],mine=hist[0]?.by===i,P=s.players[i],O=s.players[o];if(hist.length>=MAXOFFERS)return null;
+ const gives={props:[...pd.get.props],cash:pd.get.cash,fc:pd.get.fc||0},gets={props:[...pd.give.props],cash:pd.give.cash,fc:pd.give.fc||0},need=mine?1:1.05;
+ const def=()=>{const [g,l]=tradeGL(s,i,o,gets,gives,mine);return l*need-g};
+ if(mine){// haggle: meet them halfway on cash, never past what the deal is worth to us
+  const prev=hist[hist.length-2];if(!prev||prev.by!==i||!sameSide({...prev.give,cash:0},{...gives,cash:0})||!sameSide({...prev.get,cash:0},{...gets,cash:0}))return null;
+  const prevNet=prev.give.cash-prev.get.cash,askNet=gives.cash-gets.cash;if(askNet<=prevNet)return null;
+  let net=Math.min(r10((prevNet+askNet)/2),Math.floor((askNet-def())/10)*10);if(net<=prevNet||(net>0&&P.cash-net<120))return null;
+  gives.cash=Math.max(0,net);gets.cash=Math.max(0,-net)}
+ else{// they want a street that finishes their set? ask for one that finishes ours
+  if(def()>0&&gives.props.some(k=>wouldComplete(s,o,k))){const k2=Object.keys(s.own).map(Number).find(k=>s.own[k].o===o&&tradeable(s,k)&&!gets.props.includes(k)&&wouldComplete(s,i,k));if(k2!==undefined)gets.props.push(k2)}
+  let d=def();if(d>0&&gives.cash>0){gives.cash=Math.max(0,gives.cash-r10(d/need));d=def()}
+  if(d>0){const add=r10(d);if(gets.cash+add>O.cash||add>Math.max(400,O.cash*.6))return null;gets.cash+=add}
+  if(def()>0)return null}
+ const t={to:o,give:gives,get:gets};if(tradeErr(s,{from:i,...t}))return null;
+ if(sameSide(gives,pd.get)&&sameSide(gets,pd.give))return null;return t}
+function botMove(s,i){const p=s.players[i],pd=s.pending,away=!p.bot&&!!p.away;
+ if(pd?.type==='trade'){if(away)return ['reject'];const mine=pd.hist?.[0]?.by===i,[gain,loss]=tradeGL(s,i,pd.from,pd.give,pd.get,mine);
+  if(gain>0&&gain>=loss*(mine?1:1.05)&&p.cash-pd.get.cash+pd.give.cash>=(mine?100:0))return ['accept'];
+  const c=botCounter(s,i,pd);return c?['counter',c]:['reject']}
+ if(pd?.type==='place')return ['place',botSpot(s,buildSpots(s,i,pd.bld))];
+ if(pd?.type==='auction'&&pd.bld){if(pd.lead===i)return ['wait'];if(away)return ['pass'];const spots=buildSpots(s,i,pd.bld);if(!spots.length)return ['pass'];
+  const mc=spotCost(s,i,pd.bld),max=Math.min(p.cash-botBuf(s),mc*(pd.bld==='hotel'?1.6:1.4));
+  for(const inc of rnd(2)?[50,10]:[10]){if(Math.max(pd.bid+inc,mc)<=max)return ['bid',Math.max(pd.bid+inc,mc)-pd.bid]}return ['pass']}
+ if(pd?.type==='auction'){if(away)return pd.lead===i?['wait']:['pass'];const sp=SP(s)[pd.sp],f=wouldComplete(s,i,pd.sp)?1.4:(sp.t==='prop'&&GROUPS[sp.g].some(j=>s.own[j]?.o===i))?1.1:.8;
   const max=Math.min(p.cash-80,sp.price*f);if(pd.lead===i)return ['wait'];if(pd.bid+10<=max)return ['bid',pd.bid+50<=max&&rnd(2)?50:10];return ['pass']}
- const buf=s.mode==='speed'?150:200;
- const build=()=>{let best=-1;for(const k in s.own){if(s.own[k].o===i&&!canBuild(s,i,+k)&&p.cash-hcost(s,SP(s)[k].g)>=buf&&(best<0||s.own[k].h<s.own[best].h))best=+k}return best};
+ const buf=botBuf(s);
+ const build=()=>{if(away)return -1;let best=-1;for(const k in s.own){if(s.own[k].o===i&&!canBuild(s,i,+k)&&p.cash-hcost(s,SP(s)[k].g)>=buf&&(best<0||s.own[k].h<s.own[best].h))best=+k}return best};
  switch(s.stage){
  case 'debt':return [liq(s,i)>=0?'raise':'bankrupt'];
  case 'buy':{const k=pd.sp,sp=SP(s)[k],b2=(wouldComplete(s,i,k)||sp.t==='station')?40:(s.mode==='speed'?80:130);return [p.cash-sp.price>=b2?'buy':'decline']}
  case 'roll':case 'end':{const b=build();if(b>=0)return ['build',b];
-  if(p.cash>700)for(const k in s.own)if(s.own[k].o===i&&s.own[k].m&&!canUnmort(s,i,+k))return ['unmort',+k];
+  if(p.cash>700&&!away)for(const k in s.own)if(s.own[k].o===i&&s.own[k].m&&!canUnmort(s,i,+k))return ['unmort',+k];
   if(s.stage==='end')return ['end'];
-  if(!p.jail&&p.tried!==s.round)for(let g=0;g<8;g++){const miss=GROUPS[g].filter(j=>s.own[j]?.o!==i);if(miss.length!==1)continue;const k=miss[0],o=s.own[k];
+  if(!p.jail&&!away&&p.tried!==s.round)for(let g=0;g<8;g++){const miss=GROUPS[g].filter(j=>s.own[j]?.o!==i);if(miss.length!==1)continue;const k=miss[0],o=s.own[k];
    if(!o||o.o===i||s.players[o.o].out||!tradeable(s,k))continue;const offer=Math.round(SP(s)[k].price*2.7);if(p.cash-offer>=150)return ['offer',{to:o.o,give:{props:[],cash:offer},get:{props:[k],cash:0}}]}
   if(p.jail){if((p.fc||[]).length)return ['useCard'];if(p.cash>=50&&(Object.keys(s.own).length<18||p.cash>900))return ['payJail']}
   return ['roll']}}
@@ -381,20 +460,41 @@ let PID=localStorage.getItem('tt_pid');if(!PID){PID='p'+Math.random().toString(3
 let NAME=localStorage.getItem('tt_name')||'';
 let MODE=null,ROOM='',S=null,V=0,sb=null,busy=false,animating=false,lastSeq=0,vpos=[],Q=[],lastCfg=null,propOpen=-1,poll=null,chan=null,botTimer=null,winShown=null;
 const local={mem:null,async get(){return this.mem&&structuredClone(this.mem)},async create(r,st){this.mem={state:structuredClone(st),version:1}},async commit(r,v,st){if(v!==this.mem.version)return null;this.mem={state:structuredClone(st),version:v+1};return v+1}};
+// every network call gets a deadline: a request that hangs must never freeze a client (busy=true forever would stall the table)
+const deadline=(p,ms=9000)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('network timeout')),ms))]);
 const online={client(){if(!sb)sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false}});return sb},
- async get(r){const{data,error}=await this.client().from('hex_games').select('state,version').eq('room',r).maybeSingle();if(error)throw error;return data},
- async create(r,st){const{error}=await this.client().rpc('hex_create',{p_room:r,p_state:st});if(error)throw error},
- async commit(r,v,st){const{data,error}=await this.client().rpc('hex_commit',{p_room:r,p_version:v,p_state:st});if(error)throw error;return data}};
+ async get(r){const{data,error}=await deadline(this.client().from('hex_games').select('state,version').eq('room',r).maybeSingle());if(error)throw error;return data},
+ async create(r,st){const{error}=await deadline(this.client().rpc('hex_create',{p_room:r,p_state:st}));if(error)throw error},
+ async commit(r,v,st){const{data,error}=await deadline(this.client().rpc('hex_commit',{p_room:r,p_version:v,p_state:st}));if(error)throw error;return data}};
 const store=()=>MODE==='online'?online:local;
 const myIdx=()=>S&&S.players?S.players.findIndex(p=>p.id===PID):-1;
 function canControl(i){if(!S||i<0||!S.players[i])return false;const p=S.players[i];if(p.bot||p.out)return false;return MODE==='local'||p.id===PID}
-const isHost=()=>MODE==='local'||(S&&S.players[0]&&S.players[0].id===PID);
+// ---- host role (online) ----
+// Whoever drives bots, auction clocks and absent seats is a role: the lowest human seat whose client is present
+// (Realtime presence). If that client vanishes for GRACE ms the next present human takes over from the committed state.
+const GRACE=FAST?1500:5000;let pres=new Set(),hidP=new Set(),presOk=false,presAt=0,goneAt={},lastHost=null,hb=null;
+const warm=()=>presOk&&Date.now()-presAt>=GRACE;
+function seen(pid){if(pid===PID||!presOk)return true;if(pres.has(pid))return true;return Date.now()-(goneAt[pid]??presAt)<GRACE}
+function hostIdx(){if(!S||!S.players)return -1;const hs=S.players.map((p,i)=>i).filter(i=>!S.players[i].bot);if(MODE!=='online')return hs.length?hs[0]:0;
+ if(!warm())return hs.length?hs[0]:-1;const c=hs.filter(i=>seen(S.players[i].id));
+ // mid-game, prefer a client whose tab is in front: background tabs get their timers throttled, which would slow the bots to a crawl
+ const h=S.phase==='play'?(c.find(i=>!hidP.has(S.players[i].id))??c[0]):c[0];return h===undefined?-1:h}
+// before presence has settled, a returning player whose seat is on autopilot never drives (the acting host does)
+const isHost=()=>{if(MODE==='local')return true;const h=hostIdx();if(!S||h<0||S.players[h].id!==PID)return false;return warm()||!S.players[h].away};
+function onPresence(){if(!chan)return;const now=Date.now(),ps=chan.presenceState(),nw=new Set(Object.keys(ps));hidP=new Set(Object.keys(ps).filter(k=>{const m=ps[k];return m&&m.length&&m[m.length-1].hid}));for(const p of pres)if(!nw.has(p))goneAt[p]=now;for(const p of nw)delete goneAt[p];pres=nw;heartbeat()}
+function heartbeat(){if(MODE!=='online'||!S||!S.players)return;const h=hostIdx(),pid=h>=0?S.players[h].id:null;
+ if(warm()&&pid&&pid!==lastHost){if(lastHost&&!seen(lastHost)&&(S.phase==='play'||S.phase==='lobby'))toast(`Host left. ${pid===PID?'You are':S.players[h].name+' is'} now running the table.`);const was=lastHost;lastHost=pid;if(S.phase==='lobby'&&was)render()}
+ const me=myIdx();if(warm()&&me>=0&&S.players[me].away&&!busy)return botAct('setAway',me,me,false);
+ if(!botTimer&&!busy&&!animating)tick()}
 window.__ttErr=[];
-async function act(name,who,...args){if(busy)return;busy=true;
+const act=(name,who,...args)=>run(false,name,who,args),botAct=(name,who,...args)=>run(true,name,who,args);
+// auto=true: host-driven move (bot, timer, autopilot). On a version conflict it never retries blindly:
+// it re-reads the committed state and lets tick() decide again, so two hosts can never double-act.
+async function run(auto,name,who,args){if(busy)return;busy=true;
  try{for(let at=0;at<5;at++){const next=structuredClone(S);const e=A[name](next,who,...args);
-   if(e){if(name==='closeAuc')return;if(S.players&&S.players[who]?.bot){console.error('bot action failed',name,e);window.__ttErr.push(name+':'+e)}else toast(e);return}
-   const v=await store().commit(ROOM,V,next);if(v){apply(next,v);return}await refresh(true)}
-  toast('Someone moved at the same time. Try again.')}catch(e){console.error(e);toast('Sync error: '+(e.message||e))}finally{busy=false;tick()}}
+   if(e){if(auto){if(e!=='stale'&&S.players&&S.players[who]?.bot){console.error('bot action failed',name,e);window.__ttErr.push(name+':'+e)}}else toast(e);return}
+   const v=await store().commit(ROOM,V,next);if(v){apply(next,v);return}await refresh(true);if(auto)return}
+  toast('Someone moved at the same time. Try again.')}catch(e){console.warn(e);if(!auto)toast('Connection hiccup. Try that again.');refresh(true).catch(()=>{})}finally{busy=false;tick()}}
 async function refresh(force){const row=await store().get(ROOM);if(!row)return false;if(force||row.version>V)apply(row.state,row.version);return true}
 function uiAct(name,...args){SFX.play('click');let who;if(MODE==='online')who=myIdx();else who=['build','sell','mort','unmort','offer','raise','bankrupt','resign'].includes(name)?S.turn:actor(S);if(animating)return;act(name,who,...args)}
 function apply(next,v){const fresh=!S||S.gid!==next.gid||next.phase==='lobby';S=next;V=v;
@@ -403,13 +503,16 @@ function apply(next,v){const fresh=!S||S.gid!==next.gid||next.phase==='lobby';S=
 async function runQ(){animating=true;disableCtl();
  while(Q.length){const e=Q.shift();try{await playEv(e)}catch(err){console.error(err)}}
  animating=false;vpos=S.players.map(p=>p.pos);render();tick()}
-function tick(){clearTimeout(botTimer);if(!S||S.phase!=='play'||animating||busy||!isHost())return;const pd=S.pending;
- if(pd?.type==='auction'){const v=V,go=(ms,...x)=>{botTimer=setTimeout(()=>{if(V!==v||animating||busy||S.pending!==pd)return;act(...x)},FAST?0:ms)};
-  const mv=pd.act.filter(j=>S.players[j].bot).map(j=>[j,botMove(S,j)]),ps=mv.find(m=>m[1][0]==='pass'),bs=mv.filter(m=>m[1][0]==='bid');
+function tick(){clearTimeout(botTimer);botTimer=null;if(!S||S.phase!=='play'||animating||busy||!isHost())return;const pd=S.pending,v=V;
+ const go=(ms,...x)=>{botTimer=setTimeout(()=>{botTimer=null;if(V!==v||animating||busy||!S||S.phase!=='play')return;botAct(...x)},FAST?0:ms)};
+ // host housekeeping: seats whose player vanished get autopilot; returning players get their seat back
+ if(MODE==='online'&&warm())for(let i=0;i<S.players.length;i++){const p=S.players[i];if(p.bot)continue;const here=seen(p.id);
+  if(!here&&!p.away&&!p.out)return go(0,'setAway',-1,i,true);if(here&&p.away&&pres.has(p.id))return go(0,'setAway',-1,i,false)}
+ if(pd?.type==='auction'){const mv=pd.act.filter(j=>isAuto(S,j)).map(j=>[j,botMove(S,j)]),ps=mv.find(m=>m[1][0]==='pass'),bs=mv.filter(m=>m[1][0]==='bid');
   if(ps)return go(350,'pass',ps[0]);if(bs.length){const [j,m]=bs[rnd(bs.length)];return go(700+rnd(1100),'bid',j,m[1])}
   return go(Math.max(0,aucDur(pd)-aucElapsed())+200,'closeAuc',-1,pd.id,pd.n||0)}
- const a=actor(S);if(a<0||!S.players[a].bot)return;
- const seq=S.seq;botTimer=setTimeout(()=>{if(!S||S.seq!==seq||animating||busy)return;const [n,...args]=botMove(S,a);act(n,a,...args)},FAST?0:700)}
+ const a=actor(S);if(a<0||!isAuto(S,a))return;
+ go(S.players[a].bot?700:900,...(()=>{const [n,...args]=botMove(S,a);return [n,a,...args]})())}
 
 // ================= view =================
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
@@ -429,10 +532,10 @@ function buildGame(){document.body.classList.toggle('island',S.board==='island')
  $('board').onclick=e=>{const t=e.target.closest('.tile');if(t)openProp(+t.dataset.k)};
  const cf=$('chatf');if(cf)cf.onsubmit=e=>{e.preventDefault();const t=$('chatin').value.trim();if(!t||myIdx()<0)return;$('chatin').value='';act('chat',myIdx(),t)};
  $('game').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v;
-  if(a==='trade')return openTrade();if(a==='again')return playAgain();if(a==='menu')return toMenu();if(a==='help')return howTo();if(a==='copy')return copyLink();
+  if(a==='trade')return openTrade();if(a==='counter')return openTrade({counter:true});if(a==='again')return playAgain();if(a==='menu')return toMenu();if(a==='help')return howTo();if(a==='copy')return copyLink();
   if(a==='mute'){SFX.toggle();return render()}if(a==='leave')return $('menuB').click();
   if(a==='resign'){if(!confirm('Declare bankruptcy and leave the game?'))return;return uiAct('resign')}
-  if(a==='bid'||a==='pass'){SFX.play('click');return act(a,MODE==='online'?myIdx():+b.dataset.w,...(v!==undefined?[+v]:[]))}
+  if(a==='bid'||a==='pass'){const w=MODE==='online'?myIdx():+b.dataset.w;if(S.pending?.type!=='auction'||!S.pending.act.includes(w))return render();SFX.play('click');return act(a,w,...(v!==undefined?[+v]:[]))}
   uiAct(a,...(v!==undefined?[+v]:[]))}}
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const FROT={1:[0,0],2:[0,-90],3:[-90,0],4:[90,0],5:[0,90],6:[0,180]};let spins=0;
@@ -489,31 +592,43 @@ function renderCenter(){const s=S,a=actor(s),P=s.players[a],mine=canControl(a),p
  const who=P?`<span style="color:${P.color}">${P.tok} ${esc(P.name)}</span>`:'';
  if(s.phase==='over'){const W=s.players[s.winner];h=`<div class="msg" style="font-size:1.4em">🏆 ${W.tok} ${esc(W.name)} wins!</div><div class="row"><button class="go" data-a="again">Play again</button><button data-a="menu">Menu</button></div>`}
  else if(pd?.type==='auction'){const L=pd.lead>=0?s.players[pd.lead]:null,el=aucElapsed(),du=aucDur(pd);
-  h=`<div class="msg">🔨 Auction</div>${mini(pd.sp)}<div>Top bid <b>${money(pd.bid)}</b>${L?` · <span style="color:${L.color}">${L.tok} ${esc(L.name)}</span>`:' · no bids yet'}</div><div class="aucbar"><i style="animation-duration:${du}ms;animation-delay:-${Math.min(el,du)}ms"></i></div>
+  const B=pd.bld,left=B==='hotel'?bankHotels(s):bankHouses(s),R=B?s.players[pd.req]:null;
+  h=B?`<div class="msg">🔨 Building shortage auction</div><div class="mc"><div class="h" style="background:#5b4bb7">${B==='hotel'?'🏨 1 hotel':'🏠 1 house'}</div><div class="b">Bank has ${left} left · ${R.tok} ${esc(R.name)} asked first</div></div>`:`<div class="msg">🔨 Auction</div>${mini(pd.sp)}`;
+  h+=`<div>Top bid <b>${money(pd.bid)}</b>${L?` · <span style="color:${L.color}">${L.tok} ${esc(L.name)}</span>`:' · no bids yet'}</div><div class="aucbar"><i style="animation-duration:${du}ms;animation-delay:-${Math.min(el,du)}ms"></i></div>
   <div class="bidders">${s.players.map((q,j)=>q.out?'':`<span class="${pd.act.includes(j)?'in':''} ${pd.lead===j?'lead':''}" title="${esc(q.name)}">${q.tok}</span>`).join('')}</div>`;
   const bidders=(MODE==='online'?[myIdx()]:s.players.map((q,j)=>j)).filter(j=>j>=0&&!s.players[j].bot&&pd.act.includes(j));
-  h+=bidders.map(j=>{const Q=s.players[j],ld=pd.lead===j;return `<div class="brow"><span class="bt">${Q.tok}</span>${[10,50,100].map(v=>`<button class="teal" data-a="bid" data-v="${v}" data-w="${j}" ${ld||pd.bid+v>Q.cash?'disabled':''}>+${v}</button>`).join('')}<button class="pink" data-a="pass" data-w="${j}" ${ld?'disabled':''}>Fold</button></div>`}).join('');
+  h+=bidders.map(j=>{const Q=s.players[j],ld=pd.lead===j;
+   const btns=B?[...new Set([10,50,100].map(v=>Math.max(pd.bid+v,bldMin(s,pd,j))))].map(nb=>`<button class="teal" data-a="bid" data-v="${nb-pd.bid}" data-w="${j}" ${ld||nb>Q.cash?'disabled':''}>${money(nb)}</button>`).join('')
+    :[10,50,100].map(v=>`<button class="teal" data-a="bid" data-v="${v}" data-w="${j}" ${ld||pd.bid+v>Q.cash?'disabled':''}>+${v}</button>`).join('');
+   return `<div class="brow"><span class="bt">${Q.tok}</span>${btns}<button class="pink" data-a="pass" data-w="${j}" ${ld?'disabled':''}>Fold</button></div>`}).join('');
+  if(B&&bidders.length)h+=`<div style="opacity:.7;font-size:.8em">Opening bid = your normal ${B} price.${bidders.includes(pd.req)&&pd.lead<0?' No other bids? It is yours.':''}</div>`;
   if(!bidders.length&&MODE==='online'&&myIdx()>=0)h+=`<div style="opacity:.7">You folded.</div>`}
- else if(pd?.type==='trade'){const F=s.players[pd.from],T=s.players[pd.to];
-  h=`<div class="msg">🤝 ${F.tok} ${esc(F.name)} offers ${T.tok} ${esc(T.name)} a deal</div>${tradeSummary(pd)}`;
-  h+=mine?`<div class="row"><button class="go" data-a="accept">Accept</button><button class="pink" data-a="reject">Decline</button></div>`:`<div>Waiting for ${T.tok} ${esc(T.name)}...</div>`}
- else if(!mine){h=`<div class="msg">${who} ${P.bot?'is plotting...':'is playing...'}</div>`;if(s.stage==='buy')h+=mini(pd.sp)}
+ else if(pd?.type==='place'){const W=s.players[pd.p];
+  h=mine?`<div class="msg">You won the ${pd.bld}! Where does it go?</div><div class="row">${buildSpots(s,pd.p,pd.bld).map(k=>`<button class="go" data-a="place" data-v="${k}" style="background:${SP(s)[k].color};color:#fff;box-shadow:0 3px 0 #0006">${esc(SP(s)[k].name)}</button>`).join('')}</div>`
+   :`<div class="msg">${W.tok} ${esc(W.name)} is placing their new ${pd.bld}...</div>`}
+ else if(pd?.type==='trade'){const F=s.players[pd.from],T=s.players[pd.to],hist=pd.hist||[],nC=hist.length;
+  h=`<div class="msg">${nC>1?'↩️':'🤝'} ${F.tok} ${esc(F.name)} ${nC>1?'counters':'offers'} ${T.tok} ${esc(T.name)}${nC>1?` <small style="opacity:.7">(offer ${nC} of ${MAXOFFERS})</small>`:' a deal'}</div>`;
+  if(nC>1)h+=`<div style="font-size:.8em;opacity:.65;text-align:left;width:100%">${hist.slice(-3,-1).map(o=>`${s.players[o.by].tok} offered ${tradeLine(o)}`).map(t=>`<div>✗ ${t}</div>`).join('')}</div>`;
+  h+=tradeSummary(pd);
+  h+=mine?`<div class="row"><button class="go" data-a="accept">Accept</button><button class="teal" data-a="counter" ${nC>=MAXOFFERS?'disabled title="Enough haggling"':''}>↩️ Counter</button><button class="pink" data-a="reject">Decline</button></div>`:`<div>Waiting for ${T.tok} ${esc(T.name)}...</div>`}
+ else if(!mine){h=`<div class="msg">${who} ${P.bot?'is plotting...':P.away?'is away. Autopilot is driving.':'is playing...'}</div>`;if(s.stage==='buy')h+=mini(pd.sp)}
  else{h=`<div class="msg">${who}${MODE==='local'&&s.players.filter(p=>!p.bot).length>1?', your move':''}</div>`;
-  if(s.stage==='roll'){if(P.jail)h+=`<div>🚧 In Detention (try ${P.jail} of 3)</div><div class="row"><button class="go" data-a="roll">🎲 Roll for doubles</button><button data-a="payJail" ${P.cash<50?'disabled':''}>Pay ${money(50)}</button>${(P.fc||[]).length?'<button class="teal" data-a="useCard">Use Hall Pass</button>':''}</div>`;
+  if(s.stage==='roll'){if(P.jail)h+=`<div>🚧 In Detention (try ${P.jail} of 3)</div><div class="row"><button class="go" data-a="roll" data-key="1">🎲 Roll for doubles</button><button data-a="payJail" ${P.cash<50?'disabled':''}>Pay ${money(50)}</button>${(P.fc||[]).length?'<button class="teal" data-a="useCard">Use Hall Pass</button>':''}</div>`;
    else h+=`${s.again?'<div>Doubles! Roll again.</div>':''}<div class="row"><button class="go" data-a="roll" data-key="1" style="font-size:1.2em">🎲 Roll the dice</button></div>`}
   else if(s.stage==='buy'){const sp=SP(s)[pd.sp];h+=mini(pd.sp)+`<div class="row"><button class="go" data-a="buy" ${P.cash<sp.price?'disabled':''}>Buy for ${money(sp.price)}</button><button class="pink" data-a="decline">${s.rules.auction?'🔨 Auction':'Pass'}</button></div>${P.cash<sp.price?'<div style="opacity:.75;font-size:.85em">Short on cash? Tap your spaces to mortgage or sell houses first.</div>':''}`}
   else if(s.stage==='end')h+=`<div class="row"><button class="go" data-a="end" data-key="1">End turn ➜</button></div>`;
   else if(s.stage==='debt'){const L=liq(s,a);h+=`<div style="color:#ff8a9a;font-weight:900">You are in the red: ${money(P.cash)}</div><div class="row"><button class="teal" data-a="raise" ${L<0?'disabled':''}>Sell and mortgage for me</button><button class="pink" data-a="bankrupt">Declare bankruptcy</button></div><div style="opacity:.7;font-size:.85em">Or tap your streets to sell houses or mortgage.</div>`}}
  $('ctl').innerHTML=h;fd.scrollTop=fd.scrollHeight;if(animating)disableCtl()}
-function tradeSummary(pd){const s=S,lst=side=>[...side.props.map(k=>`<span style="color:${SP(s)[k].color||'#ddd'}">■</span> ${esc(SP(s)[k].name)}${s.own[k]?.m?' (mortgaged)':''}`),side.cash?money(side.cash):'',side.fc?side.fc+' Hall Pass':''].filter(Boolean).join(', ')||'nothing';
- return `<div class="mc" style="text-align:left"><div class="b">Gives: ${lst(pd.give)}<br>Wants: ${lst(pd.get)}</div></div>`}
+const tradeList=side=>[...side.props.map(k=>`<span style="color:${SP(S)[k].color||'#ddd'}">■</span> ${esc(SP(S)[k].name)}${S.own[k]?.m?' (mortgaged)':''}`),side.cash?money(side.cash):'',side.fc?side.fc+' Hall Pass':''].filter(Boolean).join(', ')||'nothing';
+const tradeLine=o=>`${tradeList(o.give)} for ${tradeList(o.get)}`;
+function tradeSummary(pd){const F=S.players[pd.from],n=F?esc(F.name):'';return `<div class="mc" style="text-align:left"><div class="b">${n} gives: ${tradeList(pd.give)}<br>${n} wants: ${tradeList(pd.get)}</div></div>`}
 function prow(k){const sp=SP(S)[k],o=S.own[k];return `<div class="prow ${o.m?'m':''}" data-k="${k}"><span class="sw" style="background:${sp.color||'#8f8aa8'}"></span><span class="nm">${sp.icon?sp.icon+' ':''}${esc(sp.name)}</span><span class="st">${o.m?'mortgaged':o.h===5?'🏨 hotel':o.h?'🏠'.repeat(o.h):money(sp.price)}</span></div>`}
 function renderSide(){const s=S,me=viewer(),play=s.phase==='play';
  $('players').innerHTML=`<div class="card"><h4><span class="sp">Players</span>${s.maxRounds?`<span>Round ${s.round}/${s.maxRounds}</span>`:''}</h4><div id="plist">${s.players.map((p,i)=>{const props=Object.keys(s.own).filter(k=>s.own[k].o===i).map(Number).sort((a,b)=>a-b);
- return `<div class="pc ${s.turn===i&&play?'turn':''} ${p.out?'out':''}" id="pc${i}"><div class="ptok" style="background:${p.color}">${p.tok}</div><div style="flex:1;min-width:0"><div class="pname">${esc(p.name)}${p.bot?' 🤖':''}${p.jail?' 🚧':''}${(p.fc||[]).length?' 🎟️':''}${MODE==='online'&&p.id===PID?' <small>(you)</small>':''}</div><div class="pcm">${p.out?'bankrupt':money(p.cash)}</div><div class="pprops">${props.map(k=>`<span style="background:${SP(s)[k].color||'#bbb'};${s.own[k].m?'opacity:.35':''}" data-k="${k}" title="${esc(SP(s)[k].name)}"></span>`).join('')}</div></div><div><div class="pcash">${p.out?'out':money(p.cash)}</div><div class="pworth">net ${money(worth(s,i))}</div></div></div>`}).join('')}</div></div>`;
+ return `<div class="pc ${s.turn===i&&play?'turn':''} ${p.out?'out':''}" id="pc${i}"><div class="ptok" style="background:${p.color}">${p.tok}</div><div style="flex:1;min-width:0"><div class="pname">${esc(p.name)}${p.bot?' 🤖':''}${p.away&&!p.out?' 📴<small>autopilot</small>':''}${p.jail?' 🚧':''}${(p.fc||[]).length?' 🎟️':''}${MODE==='online'&&p.id===PID?' <small>(you)</small>':''}</div><div class="pcm">${p.out?'bankrupt':money(p.cash)}</div><div class="pprops">${props.map(k=>`<span style="background:${SP(s)[k].color||'#bbb'};${s.own[k].m?'opacity:.35':''}" data-k="${k}" title="${esc(SP(s)[k].name)}"></span>`).join('')}</div></div><div><div class="pcash">${p.out?'out':money(p.cash)}</div><div class="pworth">net ${money(worth(s,i))}</div></div></div>`}).join('')}</div></div>`;
  const pd=s.pending,canT=play&&canControl(s.turn)&&!turnCheck(s,s.turn,['roll','end'])&&s.players.some((q,j)=>j!==s.turn&&!q.out);
  const mp=me>=0?Object.keys(s.own).map(Number).filter(k=>s.own[k].o===me).sort((a,b)=>a-b):[],M=s.players[me];
- $('mine').innerHTML=`<div class="card"><h4><span class="sp">Trades</span><button data-a="trade" ${canT?'':'disabled'}>🤝 Create trade</button></h4>${pd?.type==='trade'?`<div class="tradebox">${s.players[pd.from].tok} ➜ ${s.players[pd.to].tok} pending${tradeSummary(pd).replace('class="mc"','class="mc" style="margin-top:4px;text-align:left"')}</div>`:'<div class="empty">No open offers. Deals happen on your turn.</div>'}</div>
+ $('mine').innerHTML=`<div class="card"><h4><span class="sp">Trades</span><button data-a="trade" ${canT?'':'disabled'}>🤝 Create trade</button></h4>${pd?.type==='trade'?`<div class="tradebox">${(pd.hist||[]).map((o,n,a)=>`<div style="padding:3px 0;${n<a.length-1?'opacity:.55;text-decoration:line-through;text-decoration-color:#fff6':''}">${n?'↩️':'🤝'} <b>${s.players[o.by].tok} ${esc(s.players[o.by].name)}</b> ${n?'counters':'offers'}: ${tradeLine(o)}</div>`).join('')}<div style="opacity:.75;margin-top:2px">Waiting on ${s.players[pd.to].tok} ${esc(s.players[pd.to].name)}</div></div>`:'<div class="empty">No open offers. Deals happen on your turn.</div>'}</div>
  <div class="card"><h4><span class="sp">${M?((MODE==='online'?me===myIdx():s.players.filter(q=>!q.bot).length===1&&!M.bot)?'Your':esc(M.name)+"'s")+' properties':'Properties'} (${mp.length})</span></h4>${mp.map(prow).join('')||'<div class="empty">Nothing yet. Land on a space and buy it.</div>'}${M&&(M.fc||[]).length?`<div class="prow"><span class="sw" style="background:#fff"></span><span class="nm">🎟️ Hall Pass</span><span class="st">x${M.fc.length}</span></div>`:''}
  ${play&&me===s.turn&&canControl(me)?`<div style="margin-top:8px"><button class="ghost" data-a="resign">🏳️ Declare bankruptcy</button></div>`:''}</div>`;
  const link=location.href.split('#')[0]+'#'+ROOM,R=Object.entries(RULES).filter(([k])=>s.rules[k]).map(([k,v])=>`<span>${v[0]}</span>`).join('');
@@ -531,24 +646,30 @@ function openProp(k){const sp=SP(S)[k],o=S.own[k];propOpen=k;let rows='';
  if(sp.price)rows+=`<tr><td>Mortgage value</td><td>${money(sp.price/2)}</td></tr><tr><td>Unmortgage (+10%)</td><td>${money(unmCost(S,k))}</td></tr>`;
  else rows=`<tr><td colspan="2">${{payday:'Pass it to collect '+money(200)+(S.rules.doublePay?'. Land on it exactly for '+money(400)+'!':'.'),jail:'Visiting is free. Escape by rolling doubles, paying '+money(50)+' or using a Hall Pass.',rest:S.rules.pot?'Collect the Lucky Pot ('+money(S.pot)+') when you land here.':'Nothing happens. Enjoy the view.',gojail:'Go directly to Detention. No Payday for you.',tax:'Pay '+money(sp.amt)+(S.rules.pot?' into the Lucky Pot.':' to the bank.'),lucky:'Draw a Lucky Draw card.',hall:'Draw a Town Hall card.'}[sp.t]}</td></tr>`;
  let btn='';if(o&&canControl(S.turn)&&o.o===S.turn&&!manage(S,S.turn)){const i=S.turn,b=(a,lbl,e,cls='')=>`<button class="${cls}" data-pa="${a}" ${e?`disabled title="${esc(e)}"`:''}>${lbl}</button>`;
-  if(sp.t==='prop')btn+=b('build','🏠 Build '+money(hcost(S,sp.g)),canBuild(S,i,k),'go')+b('sell','Sell house +'+money(hcost(S,sp.g)/2),canSell(S,i,k));
+  if(sp.t==='prop'){const sh=!canBuild(S,i,k)&&shortage(S,i,k);btn+=b('build',sh?`🔨 Bid for a ${sh} (shortage)`:'🏠 Build '+money(hcost(S,sp.g)),canBuild(S,i,k),'go')}
+  if(sp.t==='prop')btn+=b('sell','Sell house +'+money(hcost(S,sp.g)/2),canSell(S,i,k));
   btn+=o.m?b('unmort','Unmortgage '+money(unmCost(S,k)),canUnmort(S,i,k),'teal'):b('mort','Mortgage +'+money(sp.price/2),canMort(S,i,k),'pink')}
  $('modal').innerHTML=`<div class="box" style="max-width:340px;padding:0;overflow:hidden"><div class="mc" style="border-radius:0;box-shadow:none"><div class="h" style="background:${sp.color||'#5b4bb7'};font-size:20px;padding:14px">${sp.icon||''} ${esc(sp.name)}</div></div><div style="padding:14px">${sp.price?`<div>Price <b>${money(sp.price)}</b></div>`:''}<table>${rows}</table>
  <div style="margin:8px 0">${o?`Owner: ${S.players[o.o].tok} ${esc(S.players[o.o].name)}${o.m?' (mortgaged)':''}${o.h?` · ${o.h===5?'hotel':o.h+' house(s)'}`:''}`:sp.price?'Unowned':''}</div><div class="row" style="display:flex;gap:6px;flex-wrap:wrap">${btn}<button data-pa="close">Close</button></div></div></div>`;
- $('modal').querySelectorAll('[data-pa]').forEach(el=>el.onclick=()=>{const a=el.dataset.pa;if(a==='close')return closeModal();uiAct(a,k)})}
-function openTrade(){const s=S,me=s.turn,others=s.players.map((p,j)=>j).filter(j=>j!==me&&!s.players[j].out);let tgt=others[0];
- const list=(i,cls)=>Object.keys(s.own).map(Number).filter(k=>s.own[k].o===i&&tradeable(s,k)).sort((a,b)=>a-b).map(k=>`<label class="prow" style="cursor:pointer"><input type="checkbox" class="${cls}" value="${k}"><span class="sw" style="background:${SP(s)[k].color||'#8f8aa8'}"></span><span class="nm">${esc(SP(s)[k].name)}</span><span class="st">${s.own[k].m?'mortgaged':money(SP(s)[k].price)}</span></label>`).join('')||'<div class="empty">No tradeable property</div>';
- const fcIn=(i,id)=>{const n=(s.players[i].fc||[]).length;return n?`<label class="prow"><span class="nm">🎟️ Hall Pass</span><input id="${id}" type="number" min="0" max="${n}" value="0" style="width:60px"></label>`:''};
+ $('modal').querySelectorAll('[data-pa]').forEach(el=>el.onclick=()=>{const a=el.dataset.pa;if(a==='close')return closeModal();
+  const pl=a==='sell'&&breakPlan(S,k);if(pl&&!confirm(`Housing shortage: the bank has only ${bankHouses(S)} house${bankHouses(S)===1?'':'s'} to swap for your hotel, so this set breaks down to ${GROUPS[sp.g].map(j=>pl[j]).join('/')} houses. Sell anyway?`))return;
+  if(a==='build'&&!canBuild(S,S.turn,k)&&shortage(S,S.turn,k))closeModal();uiAct(a,k)})}
+function openTrade(opt={}){const s=S,pd=s.pending,cnt=!!opt.counter&&pd?.type==='trade';if(opt.counter&&!cnt)return;
+ const me=cnt?pd.to:s.turn,others=cnt?[pd.from]:s.players.map((p,j)=>j).filter(j=>j!==me&&!s.players[j].out);let tgt=others[0];
+ // a counter starts from the offer on the table, seen from your side
+ const pre=cnt?{g:pd.get.props,r:pd.give.props,gc:pd.get.cash,rc:pd.give.cash,gf:pd.get.fc||0,rf:pd.give.fc||0}:{g:[],r:[],gc:0,rc:0,gf:0,rf:0};
+ const list=(i,cls)=>Object.keys(s.own).map(Number).filter(k=>s.own[k].o===i&&tradeable(s,k)).sort((a,b)=>a-b).map(k=>`<label class="prow" style="cursor:pointer"><input type="checkbox" class="${cls}" value="${k}" ${pre[cls].includes(k)?'checked':''}><span class="sw" style="background:${SP(s)[k].color||'#8f8aa8'}"></span><span class="nm">${esc(SP(s)[k].name)}</span><span class="st">${s.own[k].m?'mortgaged':money(SP(s)[k].price)}</span></label>`).join('')||'<div class="empty">No tradeable property</div>';
+ const fcIn=(i,id)=>{const n=(s.players[i].fc||[]).length;return n?`<label class="prow"><span class="nm">🎟️ Hall Pass</span><input id="${id}" type="number" min="0" max="${n}" value="${Math.min(n,pre[id])}" style="width:60px"></label>`:''};
  const head=i=>{const P=s.players[i];return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span class="ptok" style="background:${P.color};width:30px;height:30px;font-size:16px">${P.tok}</span><b style="flex:1">${esc(P.name)}</b><span>${money(P.cash)}</span></div>`};
- const draw=()=>{const tc=s.players[tgt].cash,mc=s.players[me].cash;$('modal').innerHTML=`<div class="box"><h2>🤝 Create trade</h2><div>Trade with: ${others.map(j=>`<span class="pill ${j===tgt?'on':''}" data-t="${j}">${s.players[j].tok} ${esc(s.players[j].name)}</span>`).join('')}</div>
- <div class="tgrid"><div class="card" style="margin:0">${head(me)}<h4>You give</h4>${list(me,'g')}${fcIn(me,'gf')}<div style="margin-top:6px">${CUR} <input id="gc" type="number" min="0" max="${mc}" value="0" style="width:90px"></div><input id="gr" type="range" min="0" max="${mc}" step="10" value="0" style="width:100%"></div>
- <div class="card" style="margin:0">${head(tgt)}<h4>You get</h4>${list(tgt,'r')}${fcIn(tgt,'rf')}<div style="margin-top:6px">${CUR} <input id="rc" type="number" min="0" max="${tc}" value="0" style="width:90px"></div><input id="rr" type="range" min="0" max="${tc}" step="10" value="0" style="width:100%"></div></div>
+ const draw=()=>{const tc=s.players[tgt].cash,mc=s.players[me].cash;$('modal').innerHTML=`<div class="box"><h2>${cnt?'↩️ Counter-offer':'🤝 Create trade'}</h2>${cnt?`<div style="opacity:.8;font-size:13px;margin-bottom:6px">${s.players[pd.from].tok} ${esc(s.players[pd.from].name)}'s offer is filled in from your side. Tweak anything and send it back.</div>`:''}<div>Trade with: ${others.map(j=>`<span class="pill ${j===tgt?'on':''}" data-t="${j}">${s.players[j].tok} ${esc(s.players[j].name)}</span>`).join('')}</div>
+ <div class="tgrid"><div class="card" style="margin:0">${head(me)}<h4>You give</h4>${list(me,'g')}${fcIn(me,'gf')}<div style="margin-top:6px">${CUR} <input id="gc" type="number" min="0" max="${mc}" value="${Math.min(mc,pre.gc)}" style="width:90px"></div><input id="gr" type="range" min="0" max="${mc}" step="10" value="${Math.min(mc,pre.gc)}" style="width:100%"></div>
+ <div class="card" style="margin:0">${head(tgt)}<h4>You get</h4>${list(tgt,'r')}${fcIn(tgt,'rf')}<div style="margin-top:6px">${CUR} <input id="rc" type="number" min="0" max="${tc}" value="${Math.min(tc,pre.rc)}" style="width:90px"></div><input id="rr" type="range" min="0" max="${tc}" step="10" value="${Math.min(tc,pre.rc)}" style="width:100%"></div></div>
  <div style="font-size:12px;opacity:.65;margin-top:8px">Mortgaged property changes hands with a 10% interest fee paid by the new owner. Streets with houses cannot be traded.</div>
- <div style="display:flex;gap:8px;margin-top:12px"><button class="go" id="send">Send offer</button><button id="cx">Cancel</button></div></div>`;
+ <div style="display:flex;gap:8px;margin-top:12px"><button class="go" id="send">${cnt?'Send counter':'Send offer'}</button><button id="cx">Cancel</button></div></div>`;
  [['gc','gr'],['rc','rr']].forEach(([n,r])=>{$(r).oninput=()=>$(n).value=$(r).value;$(n).oninput=()=>$(r).value=$(n).value});
  $('modal').querySelectorAll('[data-t]').forEach(el=>el.onclick=()=>{tgt=+el.dataset.t;draw()});$('cx').onclick=closeModal;
  $('send').onclick=()=>{const pick=c=>[...$('modal').querySelectorAll('.'+c+':checked')].map(x=>+x.value),num=id=>Math.max(0,parseInt($(id)?.value)||0);
-  const t={to:tgt,give:{props:pick('g'),cash:num('gc'),fc:num('gf')},get:{props:pick('r'),cash:num('rc'),fc:num('rf')}};closeModal();uiAct('offer',t)}};draw()}
+  const t={to:tgt,give:{props:pick('g'),cash:num('gc'),fc:num('gf')},get:{props:pick('r'),cash:num('rc'),fc:num('rf')}};closeModal();uiAct(cnt?'counter':'offer',t)}};draw()}
 function showWin(){SFX.play('win');confetti(6);const s=S,order=s.players.map((p,i)=>i).sort((a,b)=>(s.players[a].out-s.players[b].out)||((s.players[b].outN||0)-(s.players[a].outN||0))||worth(s,b)-worth(s,a)),W=s.players[s.winner];
  $('modal').innerHTML=`<div class="box" style="text-align:center;max-width:420px"><div style="font-size:64px">🏆</div><h2>${W.tok} ${esc(W.name)} runs this town!</h2><table>${order.map((i,n)=>`<tr><td>${n+1}. ${s.players[i].tok} ${esc(s.players[i].name)}</td><td>${s.players[i].out?'bankrupt':money(worth(s,i))}</td></tr>`).join('')}</table><div style="margin-top:12px;display:flex;gap:8px;justify-content:center"><button class="go" id="pa">Play again</button><button id="mn">Menu</button></div></div>`;
  $('pa').onclick=()=>{closeModal();playAgain()};$('mn').onclick=()=>{closeModal();toMenu()}}
@@ -556,7 +677,8 @@ function confetti(sec){if(FAST)return;const cv=document.createElement('canvas');
  const c=cv.getContext('2d'),cols=['#ffd84d','#ff5f8f','#4fd1ff','#3ddc97','#a07cff','#fff'],ps=range(200).map(()=>({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.6,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,a:Math.random()*6,va:(Math.random()-.5)*.3,c:cols[rnd(6)]})),t0=performance.now();
  (function f(t){c.clearRect(0,0,cv.width,cv.height);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.03;p.a+=p.va;c.save();c.translate(p.x,p.y);c.rotate(p.a);c.fillStyle=p.c;c.fillRect(-5,-2.5,10,5);c.restore()});if(t-t0<sec*1000)requestAnimationFrame(f);else cv.remove()})(t0)}
 function playAgain(){if(MODE==='local'&&lastCfg)return startLocal(lastCfg);if(MODE==='online'){if(isHost())act('toLobby',-1);else toast('Waiting for the host.')}}
-function toMenu(){closeModal();if(poll)clearInterval(poll);if(chan&&sb)sb.removeChannel(chan);poll=chan=null;S=null;MODE=null;$('app').dataset.gid='';if(location.hash)history.replaceState(null,'',location.pathname+location.search);render()}
+function netStop(){if(poll)clearInterval(poll);if(hb)clearInterval(hb);hidP=new Set();if(chan&&sb){try{chan.untrack()}catch(e){}sb.removeChannel(chan)}poll=chan=hb=null;presOk=false;pres=new Set();goneAt={};lastHost=null}
+function toMenu(){closeModal();netStop();S=null;MODE=null;$('app').dataset.gid='';if(location.hash)history.replaceState(null,'',location.pathname+location.search);render()}
 function copyLink(){const l=location.href.split('#')[0]+'#'+ROOM;navigator.clipboard?.writeText(l).then(()=>toast('Invite link copied'),()=>toast(l))}
 
 // ================= landing / lobby =================
@@ -593,7 +715,7 @@ function landing(){const t=setup.tab;$('app').dataset.gid='';$('ttl').textConten
  on('joinB',()=>{if(!nameOk())return;const c=$('code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c)location.hash=c})}
 function lobbyView(){const s=S,host=isHost(),me=myIdx();document.body.classList.toggle('island',s.mode==='island');$('app').dataset.gid='';
  $('app').innerHTML=`<div class="land"><h1 class="logo" style="text-align:center;font-size:40px">Room ${esc(ROOM)}</h1><div class="panel"><div>Send your friends this link:</div><div style="display:flex;gap:6px;margin-top:6px"><input value="${esc(location.href.split('#')[0]+'#'+ROOM)}" readonly style="flex:1"><button id="cpy">Copy invite link</button></div></div>
- ${modeRulesHTML(s.mode,s.rules,!host)}<h3>Players (${s.players.length}/6)</h3>${s.players.map((p,i)=>`<div class="pc"><div class="ptok" style="background:${COLS[i]}">${TOKS[i]}</div><b style="flex:1">${esc(p.name)} ${p.bot?'🤖':''}${i===0?' <small>(host)</small>':''}${p.id===PID?' <small>(you)</small>':''}</b>${host&&i>0?`<button data-kick="${i}">✕</button>`:''}</div>`).join('')}
+ ${modeRulesHTML(s.mode,s.rules,!host)}<h3>Players (${s.players.length}/6)</h3>${s.players.map((p,i)=>`<div class="pc"><div class="ptok" style="background:${COLS[i]}">${TOKS[i]}</div><b style="flex:1">${esc(p.name)} ${p.bot?'🤖':''}${i===hostIdx()?' <small>(host)</small>':''}${p.id===PID?' <small>(you)</small>':''}</b>${host&&p.id!==PID?`<button data-kick="${i}">✕</button>`:''}</div>`).join('')}
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${me<0?`<input id="nm" maxlength="14" placeholder="Your name" value="${esc(NAME)}"><button class="go" id="joinR">Join</button>`:''}${host?`<button id="addBot" ${s.players.length>=6?'disabled':''}>+ Bot</button><button class="go" id="startR" ${s.players.length<2?'disabled':''}>Start game ➜</button>`:me>=0?'<span style="opacity:.8">Waiting for the host to start...</span>':''}<button id="leave">Leave</button></div></div>`;
  const L=$('app'),on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
  if(host){L.querySelectorAll('[data-mode]').forEach(e=>e.onclick=()=>act('setMode',-1,e.dataset.mode));L.querySelectorAll('[data-rule]').forEach(e=>e.onclick=()=>act('setRule',-1,e.dataset.rule,!s.rules[e.dataset.rule]));L.querySelectorAll('[data-kick]').forEach(e=>e.onclick=()=>act('kick',-1,+e.dataset.kick))}
@@ -606,17 +728,57 @@ function howTo(){$('modal').innerHTML=`<div class="box"><h2>How to play</h2><ul 
 <li>Tram stops charge ${money(25)}, ${money(50)}, ${money(100)} or ${money(200)} by how many the owner has. Utilities charge 4x the dice, or 10x with both.</li>
 <li><b>Lucky Draw</b> and <b>Town Hall</b> cards can help or hurt. In Detention: roll doubles (3 tries), pay ${money(50)}, or use a Hall Pass. After the third miss you pay ${money(50)} and move.</li>
 <li>Short on cash? Sell houses for half, or mortgage for half the price. Unmortgaging costs the mortgage plus 10%. Bankrupt to a player: they get everything. Bankrupt to the bank: your spaces are auctioned.</li>
-<li>Use <b>Create trade</b> on your turn to swap property, cash and Hall Passes. Last tycoon standing wins (Speed: richest after 20 rounds).</li><li>Keys: Space or Enter = roll or end turn.</li></ul><button class="go" onclick="closeModal()">Got it</button></div>`}
+<li><b>Building shortage:</b> if the bank has fewer houses or hotels than players can use, each one you try to build goes to a quick auction among everyone who could build. Opening bid is the normal price. Selling a hotel needs 4 houses back from the bank; if it is short, the set breaks down evenly.</li>
+<li>Use <b>Create trade</b> on your turn to swap property, cash and Hall Passes. Whoever gets an offer can accept, decline, or <b>counter</b> by editing both sides and sending it back. Up to ${MAXOFFERS} offers per deal.</li><li>Online: if someone drops, autopilot plays their seat until they reopen the room link. If the host drops, the next player takes over running the table.</li>
+<li>Last tycoon standing wins (Speed: richest after 20 rounds).</li><li><b>No mouse needed.</b> Space or Enter = roll or end turn. R roll, B buy, A auction it, E end turn, T trade, L jump to your properties, G jump to your spot on the board (arrow keys walk the board), Enter opens a space. Auctions: 1 / 2 / 3 bid, F fold. Offers: Y accept, C counter, N decline. In the red: M sells and mortgages for you, X declares bankruptcy. Tab moves between buttons, Esc closes windows.</li></ul><button class="go" onclick="closeModal()">Got it</button></div>`}
 function startLocal(cfg){lastCfg=cfg;MODE='local';ROOM='LOCAL';closeModal();const s=newGame(cfg);local.mem={state:structuredClone(s),version:1};S=null;apply(s,1)}
-async function boot(){if(poll)clearInterval(poll);if(chan&&sb)sb.removeChannel(chan);poll=chan=null;
+async function boot(){netStop();
  const code=location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g,'');if(!code){if(MODE==='online'){S=null;MODE=null}return render()}
  MODE='online';ROOM=code;S=null;$('app').innerHTML='<div class="land" style="text-align:center">Loading room...</div>';
  try{if(!(await refresh(true))){$('app').innerHTML=`<div class="land" style="text-align:center">No room called <b>${esc(code)}</b>. <a href="#" onclick="toMenu();return false">Back</a></div>`;return}
-  chan=online.client().channel('room-'+ROOM).on('postgres_changes',{event:'UPDATE',schema:'public',table:'hex_games',filter:'room=eq.'+ROOM},pl=>{if(pl.new&&pl.new.version>V&&!busy)apply(pl.new.state,pl.new.version)}).subscribe();
-  poll=setInterval(()=>{if(!busy&&!document.hidden)refresh(false).catch(()=>{})},3000)}catch(e){console.error(e);$('app').innerHTML=`<div class="land">Could not load the room: ${esc(e.message||e)}</div>`}}
+  const c=chan=online.client().channel('room-'+ROOM,{config:{presence:{key:PID}}}).on('postgres_changes',{event:'UPDATE',schema:'public',table:'hex_games',filter:'room=eq.'+ROOM},pl=>{if(pl.new&&pl.new.version>V&&!busy)apply(pl.new.state,pl.new.version)})
+   .on('presence',{event:'sync'},onPresence).subscribe(st=>{if(st==='SUBSCRIBED'&&chan===c){c.__ok=1;if(!presOk){presOk=true;presAt=Date.now()}c.track({pid:PID,name:NAME,hid:document.hidden}).catch(()=>{})}});setTimeout(()=>{if(chan===c&&!c.__ok)toast('Live connection looks blocked on this network. Moves still sync, just slower, and friends may see you as away. A phone hotspot usually fixes it.')},12000);
+  poll=setInterval(()=>{if(!busy)refresh(false).catch(()=>{})},3000);hb=setInterval(heartbeat,1000)}catch(e){console.error(e);$('app').innerHTML=`<div class="land">Could not load the room: ${esc(e.message||e)}</div>`}}
 addEventListener('hashchange',boot);
-addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if((e.key===' '||e.key==='Enter')&&!$('modal').innerHTML&&!/INPUT|SELECT/.test(document.activeElement.tagName)){const b=document.querySelector('#ctl [data-key]');if(b&&!b.disabled){e.preventDefault();b.click()}}});
+addEventListener('visibilitychange',()=>{if(chan&&presOk)chan.track({pid:PID,name:NAME,hid:document.hidden}).catch(()=>{})});
+// ================= keyboard (school laptops: touchpad + keyboard, no mouse needed) =================
+// every clickable thing is reachable with Tab, Enter/Space activates it, arrows walk the board and your property list,
+// and the center buttons have letter shortcuts (shown as small key caps on screens with a pointer).
+const HK={roll:'r',buy:'b',decline:'a',end:'e',accept:'y',counter:'c',reject:'n',payJail:'p',useCard:'u',raise:'m',bankrupt:'x',pass:'f'};
+const NATIVE=/^(BUTTON|INPUT|SELECT|TEXTAREA|A|LABEL)$/;let kbSig=null,kbBack=null,kbRaf=0;
+const sigOf=el=>{if(!el||el===document.body)return null;if(el.id)return '#'+CSS.escape(el.id);const d=[...el.attributes].filter(a=>a.name.startsWith('data-')).map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join('');return d||null};
+function kbdify(){kbRaf=0;
+ document.querySelectorAll('.tile,.prow[data-k],.pprops span[data-k],.pill').forEach(el=>{if(!el.hasAttribute('tabindex')){el.tabIndex=0;el.setAttribute('role','button')}
+  if(el.classList.contains('tile')&&!el.getAttribute('aria-label')){const sp=S&&SP(S)[+el.dataset.k];if(sp)el.setAttribute('aria-label',sp.name)}});
+ const c=$('ctl');if(c){let n=0;c.querySelectorAll('button[data-a]').forEach(b=>{if(b.querySelector('kbd'))return;let k=HK[b.dataset.a];
+  if(b.dataset.a==='bid'){const row=b.closest('.brow');if(row&&row===c.querySelector('.brow'))k=String([...row.querySelectorAll('[data-a="bid"]')].indexOf(b)+1);else k=null}
+  if(b.dataset.a==='pass'&&b.closest('.brow')!==c.querySelector('.brow'))k=null;if(b.dataset.a==='place')k=String(++n);
+  if(k){b.dataset.hk=k;b.insertAdjacentHTML('beforeend',`<kbd class="hk">${k.toUpperCase()}</kbd>`)}})}
+ const m=$('modal'),a=document.activeElement;
+ if(m&&m.innerHTML){if(!m.contains(a)){if(!kbBack)kbBack=sigOf(a)||'';const f=m.querySelector('[data-t].on')||m.querySelector('#send,button.go:not([disabled])')||m.querySelector('button:not([disabled]),input');if(f)f.focus({preventScroll:true})}}
+ else{if(kbBack!==null&&(!a||a===document.body)){const el=kbBack&&document.querySelector(kbBack);if(el)el.focus({preventScroll:true})}kbBack=null}
+ if(kbSig&&(!document.activeElement||document.activeElement===document.body)){const el=document.querySelector(kbSig);if(el)el.focus({preventScroll:true})}kbSig=null}
+new MutationObserver(()=>{if(!kbRaf)kbRaf=requestAnimationFrame(kbdify)}).observe(document.body,{childList:true,subtree:true});
+function kbMove(el,d){if(el.classList.contains('tile')){const t=$('t'+((+el.dataset.k+d+40)%40));if(t)t.focus();return true}
+ const box=el.closest('#mine,#players');if(!box)return false;const L=[...box.querySelectorAll('[data-k]')],i=L.indexOf(el);if(i<0)return false;const t=L[(i+d+L.length)%L.length];if(t)t.focus();return true}
+addEventListener('keydown',e=>{const a=document.activeElement,typing=a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&!/checkbox|range|radio/.test(a.type),modal=!!$('modal').innerHTML;
+ if(e.key==='Escape'){if(modal){closeModal();e.preventDefault()}else if(typing)a.blur();return}
+ if(e.key==='Tab'&&modal&&!e.ctrlKey&&!e.altKey){const F=[...$('modal').querySelectorAll('button:not([disabled]),input,select,textarea,[tabindex="0"]')].filter(x=>x.offsetParent!==null),i=F.indexOf(a);
+  if(F.length&&(e.shiftKey?i<=0:(i<0||i===F.length-1))){e.preventDefault();F[e.shiftKey?F.length-1:0].focus()}return}
+ if(e.ctrlKey||e.metaKey||e.altKey||typing)return;
+ // Enter/Space on a focused non-native control (board tile, property row, pill) = click it
+ if((e.key==='Enter'||e.key===' ')&&a&&a.getAttribute('role')==='button'&&!NATIVE.test(a.tagName)){e.preventDefault();kbSig=sigOf(a);a.click();return}
+ if((e.key==='Enter'||e.key===' ')&&a&&NATIVE.test(a.tagName)&&a!==document.body){kbSig=sigOf(a);return}
+ if(a&&a!==document.body&&/^Arrow/.test(e.key)&&a.getAttribute('role')==='button'){if(kbMove(a,/Right|Down/.test(e.key)?1:-1))e.preventDefault();return}
+ if(modal)return;
+ if(e.key===' '||e.key==='Enter'){const b=document.querySelector('#ctl [data-key]');if(b&&!b.disabled){e.preventDefault();b.click()}return}
+ if(!S||S.phase!=='play')return;const k=e.key.toLowerCase();
+ if(k==='t'){const b=document.querySelector('[data-a="trade"]');if(b&&!b.disabled){e.preventDefault();b.click()}return}
+ if(k==='?'||k==='h'){e.preventDefault();return howTo()}
+ if(k==='g'){const p=$('t'+(S.players[Math.max(0,myIdx()>=0?myIdx():S.turn)]?.pos||0));if(p){e.preventDefault();p.focus()}return}
+ if(k==='l'){const p=document.querySelector('#mine [data-k]');if(p){e.preventDefault();p.focus()}else toast('You do not own anything yet.');return}
+ const b=document.querySelector(`#ctl [data-hk="${CSS.escape(k)}"]`);if(b&&!b.disabled){e.preventDefault();if(b.dataset.a==='bankrupt'&&!confirm('Declare bankruptcy? You are out of the game.'))return;b.click()}});
 $('helpB').onclick=howTo;$('muteB').textContent=SFX.muted?'🔇':'🔊';$('muteB').onclick=()=>{SFX.toggle();$('muteB').textContent=SFX.muted?'🔇':'🔊'};$('menuB').onclick=()=>{if(S&&S.phase==='play'&&!confirm('Leave this game?'))return;toMenu()};
-window.__tt={get S(){return S},A,actor,botMove,newGame,startLocal,worth,SP,LAYOUT,CARDS,rentOf,bankHouses,bankHotels,drawCard,bankrupt,land,unmCost,canBuild,canSell,get animating(){return animating},get busy(){return busy}};
+window.__tt={get S(){return S},load(st){if(MODE!=='local')return;const nv=V+1;local.mem={state:structuredClone(st),version:nv};S=null;apply(structuredClone(st),nv)},A,actor,botMove,newGame,startLocal,worth,SP,LAYOUT,CARDS,rentOf,bankHouses,bankHotels,drawCard,bankrupt,land,unmCost,canBuild,canSell,buildSpots,shortage,breakPlan,sellHouse,botCounter,tradeErr,hostIdx,isHost,act,uiAct,openTrade,get V(){return V},get pres(){return [...pres]},get animating(){return animating},get busy(){return busy}};
 boot();
 </script></body></html>
