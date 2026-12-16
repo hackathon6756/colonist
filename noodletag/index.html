@@ -94,6 +94,13 @@ input[type=text] { font: inherit; font-size: 18px; font-weight: 800; padding: 10
 .res .sw { width: 22px; height: 22px; border-radius: 8px; border: 2px solid var(--ink); }
 .res .n { flex: 1; }
 #confetti { position: fixed; inset: 0; z-index: 26; pointer-events: none; }
+#keysHint { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); background: rgba(255,247,232,.94); border: 3px solid var(--ink); border-radius: 14px; padding: 6px 12px; font-weight: 800; font-size: 14px; box-shadow: 0 3px 0 var(--ink); white-space: nowrap; }
+#keysHint kbd { font-size: 12px; }
+/* settings */
+#ovSet { z-index: 27; }
+.setrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 8px 0; flex-wrap: wrap; }
+.setrow .chip { padding: 6px 10px; }
+#fps { position: fixed; right: 10px; bottom: 10px; z-index: 31; background: rgba(27,21,48,.8); color: #fff; font: 800 12px/1.3 ui-monospace, monospace; padding: 4px 8px; border-radius: 8px; pointer-events: none; }
 /* help */
 .help p, .help li { line-height: 1.4; }
 .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -139,6 +146,7 @@ kbd { display: inline-block; border: 2px solid var(--ink); border-bottom-width: 
   <span class="sp"></span>
   <button class="tb hide" id="bPause" title="Pause (P)">⏸️</button>
   <button class="tb" id="bHelp" title="How to play">❓</button>
+  <button class="tb" id="bSet" title="Settings (O)">⚙️</button>
   <button class="tb" id="bMusic" title="Music">♪</button>
   <button class="tb" id="bMute" title="Sound">🔊</button>
 </div>
@@ -213,13 +221,16 @@ kbd { display: inline-block; border: 2px solid var(--ink); border-bottom-width: 
   <div id="big"></div><div id="sub"></div>
   <div id="gust" class="hide">💨 Gust incoming!</div>
   <div id="ptxt"></div>
+  <div id="keysHint" class="hide"></div>
 </div>
 
 <div id="touch" class="hide"><div id="stickZone"></div><div id="stick"><div id="knob"></div></div><button id="act">DIVE</button></div>
 
 <div class="ov hide" id="ovResult"><div class="panel" id="resultBody"></div></div>
 <div class="ov hide" id="ovHelp"><div class="panel help" id="helpBody"></div></div>
-<div class="ov hide" id="ovPause"><div class="panel"><h2>Paused</h2><p>Catch your breath. Your noodle will wait.</p><div class="menu" style="width:100%"><button class="big mint center" id="bResume">Resume</button><button class="big ghost center" id="bQuit">Quit to menu</button></div></div></div>
+<div class="ov hide" id="ovSet"><div class="panel" id="setBody"></div></div>
+<div id="fps" class="hide"></div>
+<div class="ov hide" id="ovPause"><div class="panel"><h2>Paused</h2><p>Catch your breath. Your noodle will wait.</p><div class="menu" style="width:100%"><button class="big mint center" id="bResume">Resume</button><button class="big ghost center" id="bPauseSet">Settings</button><button class="big ghost center" id="bQuit">Quit to menu</button></div></div></div>
 <canvas id="confetti" class="hide"></canvas>
 <div id="toast"></div>
 

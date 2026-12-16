@@ -12,6 +12,15 @@ export const C = {
 };
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+// segment vs slab clip (no allocations): narrows [t0,t1] into SL, returns -1 when the segment misses
+const SL = [0, 1];
+function slab(s0, s1, e, t0, t1) {
+  const d = s1 - s0;
+  if (Math.abs(d) < 1e-9) { if (s0 < -e || s0 > e) return -1; SL[0] = t0; SL[1] = t1; return 1; }
+  let ta = (-e - s0) / d, tb = (e - s0) / d; if (ta > tb) { const t = ta; ta = tb; tb = t; }
+  if (ta > t0) t0 = ta; if (tb < t1) t1 = tb; if (t0 > t1) return -1;
+  SL[0] = t0; SL[1] = t1; return 1;
+}
 const smooth = (x) => x * x * (3 - 2 * x);
 function liftU(u) { u -= Math.floor(u); if (u < 0.25) return 0; if (u < 0.5) return smooth((u - 0.25) / 0.25); if (u < 0.75) return 1; return 1 - smooth((u - 0.75) / 0.25); }
 
@@ -38,7 +47,7 @@ export class Body {
 export class Link {
   constructor(a, b, len, n = C.SEGS) {
     this.a = a; this.b = b; this.len = len; this.n = n; this.seg = len / n;
-    this.p = new Float32Array((n + 1) * 3); this.o = new Float32Array((n + 1) * 3); this.contact = new Uint8Array(n + 1);
+    this.p = new Float32Array((n + 1) * 3); this.o = new Float32Array((n + 1) * 3); this.q = new Float32Array((n + 1) * 3); this.contact = new Uint8Array(n + 1);
     this.tension = 0; this.pathLen = 0; this.wasTaut = false;
     this.reset();
   }
@@ -52,6 +61,7 @@ export class Link {
       this.p[k] = ax + (bx - ax) * u; this.p[k + 1] = ay + (by - ay) * u - Math.sin(u * Math.PI) * sag; this.p[k + 2] = az + (bz - az) * u;
       this.o[k] = this.p[k]; this.o[k + 1] = this.p[k + 1]; this.o[k + 2] = this.p[k + 2];
     }
+    this.q.set(this.p);
   }
 }
 
@@ -102,17 +112,17 @@ export class World {
 
   platPose(p, t) {
     const m = p.motion;
-    let x = p.bx, y = p.by, z = p.bz, yaw = p.byaw;
+    let x = p.bx, y = p.by, z = p.bz, yaw = p.byaw; const o = this._pose || (this._pose = [0, 0, 0, 0]);
     if (m.type === 'lift') { const u = liftU(t / m.period + m.phase) * m.d; x += m.ax[0] * u; y += m.ax[1] * u; z += m.ax[2] * u; }
     else if (m.type === 'bob') { const u = Math.sin(t / m.period * Math.PI * 2 + m.phase) * m.amp; x += m.ax[0] * u; y += m.ax[1] * u; z += m.ax[2] * u; }
     else if (m.type === 'spin') { yaw = p.byaw + m.w * t; }
     else if (m.type === 'orbit') { const a = m.a0 + m.w * t; x = m.rc * Math.cos(a); z = m.rc * Math.sin(a); yaw = -a; }
-    return [x, y, z, yaw];
+    o[0] = x; o[1] = y; o[2] = z; o[3] = yaw; return o;
   }
 
   updatePlatforms(t, dt) {
     for (const p of this.moving) {
-      const [x, y, z, yaw] = this.platPose(p, t);
+      const pp = this.platPose(p, t), x = pp[0], y = pp[1], z = pp[2], yaw = pp[3];
       p.ox = p.x; p.oz = p.z;
       p.dx = x - p.x; p.dy = y - p.y; p.dz = z - p.z; p.dyaw = yaw - p.yaw;
       p.x = x; p.y = y; p.z = z; p.yaw = yaw; p.cos = Math.cos(yaw); p.sin = Math.sin(yaw);
@@ -150,13 +160,13 @@ export class World {
   // highest solid top under a point (for drop shadows and AI)
   groundBelow(x, z, yFrom, maxDrop = 40) {
     let best = -Infinity, bp = null;
-    const fake = { pos: { x, y: 0, z } };
+    const fake = this._fake || (this._fake = { pos: { x: 0, y: 0, z: 0 } }); fake.pos.x = x; fake.pos.z = z;
     for (const p of this.query(yFrom - maxDrop, yFrom + 0.5)) {
       if (!p.solid) continue; const top = p.y + p.hy;
       if (top <= yFrom + 0.05 && top > best && this.overlapXZ(fake, p, 0)) { best = top; bp = p; }
     }
     if (best === -Infinity && yFrom >= 0) { best = 0; bp = this.floor; }
-    return [best, bp];
+    const o = this._gb || (this._gb = [0, null]); o[0] = best; o[1] = bp; return o;
   }
 
   windAt(x, y, z, t) {
@@ -169,28 +179,29 @@ export class World {
       const ramp = Math.min(1, u / 0.12, (w.duty - u) / 0.12);
       fx += w.dir[0] * w.f * ramp; fz += w.dir[2] * w.f * ramp;
     }
-    return [fx, fz];
+    const o = this._wd || (this._wd = [0, 0]); o[0] = fx; o[1] = fz; return o;
   }
   windActive(w, t) { const u = ((t / w.period + w.phase) % 1); return u < w.duty; }
 
   hazardSpheres(t) {
-    const out = this.spheres; out.length = 0;
+    const out = this.spheres; out.length = 0; const pool = this.spool || (this.spool = []); let pi = 0;
+    const S = (x, y, z, r, h) => { let o = pool[pi]; if (!o) o = pool[pi] = { x: 0, y: 0, z: 0, r: 0, h: null }; pi++; o.x = x; o.y = y; o.z = z; o.r = r; o.h = h; out.push(o); };
     for (const h of this.hazards) {
       if (h.type === 'pend') {
         const ang = h.amp * Math.sin(t / h.period * Math.PI * 2 + (h.phase || 0));
         const px = h.cx, pz = h.cz, py = h.top + h.len + 1.0;
-        const dir = h.axis === 'r' ? [Math.cos(h.th), Math.sin(h.th)] : [-Math.sin(h.th), Math.cos(h.th)];
+        const c = h.cur || (h.cur = { dir: h.axis === 'r' ? [Math.cos(h.th), Math.sin(h.th)] : [-Math.sin(h.th), Math.cos(h.th)] }), dir = c.dir;
         const bx = px + dir[0] * Math.sin(ang) * h.len, bz = pz + dir[1] * Math.sin(ang) * h.len, by = py - Math.cos(ang) * h.len;
-        h.cur = { px, py, pz, bx, by, bz, ang, dir };
-        if (h.log) { const pd = [-dir[1], dir[0]]; for (let k = -2; k <= 2; k++) out.push({ x: bx + pd[0] * k * 0.55, y: by, z: bz + pd[1] * k * 0.55, r: h.r, h }); }
-        else out.push({ x: bx, y: by, z: bz, r: h.r, h });
+        c.px = px; c.py = py; c.pz = pz; c.bx = bx; c.by = by; c.bz = bz; c.ang = ang;
+        if (h.log) { for (let k = -2; k <= 2; k++) S(bx - dir[1] * k * 0.55, by, bz + dir[0] * k * 0.55, h.r, h); }
+        else S(bx, by, bz, h.r, h);
       } else if (h.type === 'bar') {
-        const a = h.w * t; h.cur = { a, y: h.top + 0.38 };
+        const a = h.w * t; const c = h.cur || (h.cur = {}); c.a = a; c.y = h.top + 0.38;
         const ca = Math.cos(a), sa = Math.sin(a);
-        for (let k = -h.len; k <= h.len + 1e-6; k += 0.45) out.push({ x: h.cx + ca * k, y: h.top + 0.38, z: h.cz + sa * k, r: 0.22, h });
+        for (let k = -h.len; k <= h.len + 1e-6; k += 0.45) S(h.cx + ca * k, h.top + 0.38, h.cz + sa * k, 0.22, h);
       } else if (h.type === 'orb') {
         const a = h.w * t; const x = h.cx + Math.cos(a) * h.rad, z = h.cz + Math.sin(a) * h.rad;
-        h.cur = { x, y: h.top + 0.9, z }; out.push({ x, y: h.top + 0.9, z, r: h.r, h });
+        const c = h.cur || (h.cur = {}); c.x = x; c.y = h.top + 0.9; c.z = z; S(x, h.top + 0.9, z, h.r, h);
       }
     }
     return out;
@@ -201,6 +212,9 @@ export class World {
 
   // ---------------------------------------------------------------------
   step(dt) {
+    // previous state, so the renderer can interpolate between fixed steps
+    for (const b of this.bodies) { b.px = b.pos.x; b.py = b.pos.y; b.pz = b.pos.z; }
+    for (const L of this.links) L.q.set(L.p);
     this.t += dt;
     this.updatePlatforms(this.t, dt);
     const sph = this.hazardSpheres(this.t);
@@ -223,7 +237,7 @@ export class World {
     let gid = 0;
     for (const s of bs) {
       if (s.grp >= 0) continue;
-      const stack = [s], members = []; s.grp = gid;
+      const stack = this._stk || (this._stk = []), members = this._mem || (this._mem = []); stack.length = 0; members.length = 0; stack.push(s); s.grp = gid;
       while (stack.length) {
         const b = stack.pop(); members.push(b);
         for (const L of this.links) {
@@ -355,7 +369,7 @@ export class World {
     if (b.vel.y < -C.MAXFALL) b.vel.y = -C.MAXFALL;
     // wind
     if (this.winds.length) {
-      const [fx, fz] = this.windAt(b.pos.x, b.pos.y, b.pos.z, this.t);
+      const wd = this.windAt(b.pos.x, b.pos.y, b.pos.z, this.t), fx = wd[0], fz = wd[1];
       if (fx || fz) { const k = b.grounded ? (ice ? 1 : 0.55) : 1; b.vel.x += fx * k * dt; b.vel.z += fz * k * dt; }
     }
     b.pos.x += b.vel.x * dt; b.pos.y += b.vel.y * dt; b.pos.z += b.vel.z * dt;
@@ -498,6 +512,11 @@ export class World {
         p[k] += vx; p[k + 1] += vy - g * gs; p[k + 2] += vz;
       }
       L.contact.fill(0);
+      // one broadphase query per link per step (particles barely move during the solver iterations)
+      let cy0 = Infinity, cy1 = -Infinity;
+      for (let i = 0; i <= n; i++) { const y = p[i * 3 + 1]; if (y < cy0) cy0 = y; if (y > cy1) cy1 = y; }
+      const cl = L.cl || (L.cl = []); cl.length = 0;
+      for (const q of this.query(cy0 - 1.2, cy1 + 1.2)) if (q.solid) cl.push(q);
       for (let it = 0; it < 10; it++) {
         for (let i = 0; i < n; i++) {
           const k = i * 3, j = k + 3;
@@ -509,14 +528,15 @@ export class World {
           p[k] += dx * f * wi; p[k + 1] += dy * f * wi; p[k + 2] += dz * f * wi;
           p[j] -= dx * f * wj; p[j + 1] -= dy * f * wj; p[j + 2] -= dz * f * wj;
         }
-        if (it % 3 === 2 || it === 9) this.collideParticles(L);
+        if (it % 3 === 2 || it === 9) this.collideParticles(L, cl);
       }
     }
     // pull the bodies along the taut path of the chain (string-pulled through the points where it wraps geometry)
     for (const L of this.links) {
       let y0 = Infinity, y1 = -Infinity; const p = L.p;
       for (let i = 0; i <= L.n; i++) { const y = p[i * 3 + 1]; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-      L.near = this.query(y0 - 1, y1 + 1).filter(q => q.solid);
+      const nr = L.near || (L.near = []); nr.length = 0;
+      for (const q of this.query(y0 - 1, y1 + 1)) if (q.solid) nr.push(q);
     }
     for (let iter = 0; iter < 3; iter++) {
       for (const L of this.links) {
@@ -527,12 +547,12 @@ export class World {
         if ((!a.local || !b.local) && straight > L.len * 2 + 1) { if (iter === 0) { L.reset(); L.contact.fill(0); L.tension = 0; } L.pathLen = straight; continue; }
         const tp = this.taut(L, ax, ay, az, bx, by, bz);
         let len = tp.len;
-        if (!isFinite(len) || (len > L.len * 1.9 + 0.5 && straight < L.len * 1.2)) { L.reset(); L.contact.fill(0); len = straight; tp.dA = null; }
+        if (!isFinite(len) || (len > L.len * 1.9 + 0.5 && straight < L.len * 1.2)) { L.reset(); L.contact.fill(0); len = straight; tp.dA = null; tp.dB = null; }
         L.pathLen = len;
         const excess = len - L.len;
         if (iter === 0) L.tension = Math.max(0, excess);
         if (excess <= 0.0005) continue;
-        const dA = tp.dA || this.unit(bx - ax, by - ay, bz - az), dB = tp.dB || this.unit(ax - bx, ay - by, az - bz);
+        const dA = tp.dA || this.unit(bx - ax, by - ay, bz - az, this._uA || (this._uA = [0, 0, 0])), dB = tp.dB || this.unit(ax - bx, ay - by, az - bz, this._uB || (this._uB = [0, 0, 0]));
         // static friction: someone planted and standing still does not budge for a single hanging friend
         const WA = this.planted(a) ? 0 : a.weight(), WB = this.planted(b) ? 0 : b.weight(), S = WA + WB;
         if (S <= 0) continue;
@@ -559,13 +579,13 @@ export class World {
     const damp = Math.exp(-C.SWING_DAMP * dt);
     for (const b of this.bodies) {
       if (!b.local || b.grounded || b.grp < 0) continue;
-      if (this.links.some(L => (L.a === b || L.b === b) && L.pathLen > L.len * 0.97)) { b.vel.x *= damp; b.vel.z *= damp; }
+      for (const L of this.links) if ((L.a === b || L.b === b) && L.pathLen > L.len * 0.97) { b.vel.x *= damp; b.vel.z *= damp; break; }
     }
   }
 
   planted(b) { return b.local && b.kind === 'player' && b.grounded && (b.load || 0) <= 1 && Math.hypot(b.input.mx, b.input.mz) < 0.05 && b.mantleT <= 0; }
 
-  unit(x, y, z) { const d = Math.hypot(x, y, z) || 1; return [x / d, y / d, z / d]; }
+  unit(x, y, z, o) { const d = Math.sqrt(x * x + y * y + z * z) || 1; o = o || [0, 0, 0]; o[0] = x / d; o[1] = y / d; o[2] = z / d; return o; }
 
   // shortest path from A to B that respects the chain's wrap points (contact particles)
   taut(L, ax, ay, az, bx, by, bz) {
@@ -584,10 +604,10 @@ export class World {
       if (i === 0) first = j;
       prevLast = i; i = j;
     }
-    const out = this.tout || (this.tout = {});
+    const out = this.tout || (this.tout = { bA: [0, 0, 0], bB: [0, 0, 0] });
     out.len = len;
-    out.dA = this.unit(P[first * 3] - ax, P[first * 3 + 1] - ay, P[first * 3 + 2] - az);
-    out.dB = this.unit(P[prevLast * 3] - bx, P[prevLast * 3 + 1] - by, P[prevLast * 3 + 2] - bz);
+    out.dA = this.unit(P[first * 3] - ax, P[first * 3 + 1] - ay, P[first * 3 + 2] - az, out.bA);
+    out.dB = this.unit(P[prevLast * 3] - bx, P[prevLast * 3 + 1] - by, P[prevLast * 3 + 2] - bz, out.bB);
     return out;
   }
 
@@ -603,23 +623,16 @@ export class World {
       else { lx0 = wx0; lz0 = wz0; lx1 = wx1; lz1 = wz1; ex = ez = q.r * 0.82; }
       const ly0 = y0 - q.y, ly1 = y1 - q.y, ey = q.hy - sh;
       if (ex <= 0 || ey <= 0 || ez <= 0) continue;
-      let t0 = 0, t1 = 1, hit = true;
-      for (const [s0, s1, e] of [[lx0, lx1, ex], [ly0, ly1, ey], [lz0, lz1, ez]]) {
-        const d = s1 - s0;
-        if (Math.abs(d) < 1e-9) { if (s0 < -e || s0 > e) { hit = false; break; } continue; }
-        let ta = (-e - s0) / d, tb = (e - s0) / d; if (ta > tb) { const t = ta; ta = tb; tb = t; }
-        if (ta > t0) t0 = ta; if (tb < t1) t1 = tb; if (t0 > t1) { hit = false; break; }
-      }
-      if (hit) return false;
+      const r0 = slab(lx0, lx1, ex, 0, 1); if (r0 < 0) continue;
+      const r1 = slab(ly0, ly1, ey, SL[0], SL[1]); if (r1 < 0) continue;
+      const r2 = slab(lz0, lz1, ez, SL[0], SL[1]); if (r2 < 0) continue;
+      return false;
     }
     return true;
   }
 
-  collideParticles(L) {
+  collideParticles(L, list) {
     const p = L.p, o = L.o, n = L.n, r = 0.07;
-    let y0 = Infinity, y1 = -Infinity;
-    for (let i = 1; i < n; i++) { const y = p[i * 3 + 1]; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    const list = this.query(y0 - 0.5, y1 + 0.5);
     for (let i = 1; i < n; i++) {
       const k = i * 3;
       if (p[k + 1] < r) { p[k + 1] = r; o[k] += (p[k] - o[k]) * 0.5; o[k + 2] += (p[k + 2] - o[k + 2]) * 0.5; }

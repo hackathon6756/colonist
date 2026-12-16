@@ -500,6 +500,32 @@ function primGeo(p) {
   return g;
 }
 
+// merge already-transformed geometries (position/normal/uv, indexed or not) into one indexed geometry
+export function mergeGeos(geos, extra) {
+  let nv = 0, ni = 0;
+  for (const g of geos) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = extra === 'color' ? new Float32Array(nv * 3) : null;
+  const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  let vo = 0, io = 0;
+  for (const g of geos) {
+    const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, n = P.count;
+    for (let i = 0; i < n; i++) {
+      pos[(vo + i) * 3] = P.getX(i); pos[(vo + i) * 3 + 1] = P.getY(i); pos[(vo + i) * 3 + 2] = P.getZ(i);
+      if (N) { nor[(vo + i) * 3] = N.getX(i); nor[(vo + i) * 3 + 1] = N.getY(i); nor[(vo + i) * 3 + 2] = N.getZ(i); }
+      if (U) { uv[(vo + i) * 2] = U.getX(i); uv[(vo + i) * 2 + 1] = U.getY(i); }
+      if (col) { const c = g.userData.col || [1, 1, 1]; col[(vo + i) * 3] = c[0]; col[(vo + i) * 3 + 1] = c[1]; col[(vo + i) * 3 + 2] = c[2]; }
+    }
+    if (g.index) { const I = g.index; for (let i = 0; i < I.count; i++) idx[io++] = I.getX(i) + vo; }
+    else for (let i = 0; i < n; i++) idx[io++] = vo + i;
+    vo += n;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (col) out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  out.setIndex(new THREE.BufferAttribute(idx, 1)); out.computeBoundingSphere(); out.computeBoundingBox();
+  return out;
+}
+
 // Build all map meshes. Returns {group, tick(t, world)}
 export function buildVisuals(world, opts = {}) {
   const group = new THREE.Group(); const animated = []; const scroll = []; const pulses = []; const occluders = [];
@@ -520,6 +546,8 @@ export function buildVisuals(world, opts = {}) {
     if (p.pulse) pulses.push({ mesh, p, base: new THREE.Color(p.em || '#000') });
     return mesh;
   };
+  // Static pieces get baked into one merged mesh per material (draw calls drop from ~70 to ~15 per map).
+  const merge = opts.merge !== false; const bins = new Map(); const keep = new Set();
   for (const p of world.prims) {
     const holder = new THREE.Group();
     holder.position.set(p.cx, p.t === 'sph' || p.t === 'torus' || p.t === 'ico' ? p.y : p.cy, p.cz); holder.rotation.y = p.cry;
@@ -528,11 +556,26 @@ export function buildVisuals(world, opts = {}) {
       const kk = Object.assign({ x: 0, y: 0, z: 0 }, k); const km = mk(kk); if (!km) continue;
       km.position.set(kk.x, kk.y, kk.z); if (kk.ry) km.rotation.y = kk.ry; if (kk.rx) km.rotation.x = kk.rx; if (kk.rz) km.rotation.z = kk.rz;
       if (kk.spinX) animated.push({ kid: km, spinX: kk.spinX }); if (kk.spinY) animated.push({ kid: km, spinY: kk.spinY }); if (kk.spinZ) animated.push({ kid: km, spinZ: kk.spinZ });
+      if (kk.spinX || kk.spinY || kk.spinZ || kk.conv || kk.pulse || kk.unique) keep.add(km);
       holder.add(km);
     }
     if (p.hidden && mesh) mesh.visible = false;
+    if (p.conv || p.pulse || p.unique) keep.add(mesh);
     group.add(holder); p.obj = holder;
-    if (p.anim) animated.push({ p, holder, mesh });
+    if (p.anim) { animated.push({ p, holder, mesh }); continue; }
+    if (!merge) continue;
+    holder.updateMatrixWorld(true);
+    for (const m of holder.children.slice()) {
+      if (!m.isMesh || !m.visible || keep.has(m) || m.userData.occ || m.material.transparent) continue;
+      const key = m.material.uuid + (m.castShadow ? 'c' : '') + (m.receiveShadow ? 'r' : '');
+      let b = bins.get(key); if (!b) bins.set(key, b = { mat: m.material, cast: m.castShadow, recv: m.receiveShadow, geos: [] });
+      const g = m.geometry.clone(); g.applyMatrix4(m.matrixWorld); b.geos.push(g); m.geometry.dispose(); holder.remove(m);
+    }
+    if (!holder.children.length) group.remove(holder);
+  }
+  for (const b of bins.values()) {
+    const mm = new THREE.Mesh(mergeGeos(b.geos), b.mat); mm.castShadow = b.cast; mm.receiveShadow = b.recv; mm.userData.merged = true; group.add(mm);
+    for (const g of b.geos) g.dispose();
   }
   // mechanics visuals
   const mech = world.map.mech || {};

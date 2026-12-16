@@ -1,11 +1,12 @@
 // Toss Up: menus, local play, online rooms, HUD and the main loop.
 import * as THREE from './three.module.min.js';
-import { Renderer, DudeMesh, PALETTE, HATS, FACES, mapThumb } from './render.js';
+import { Renderer, DudeMesh, PALETTE, HATS, FACES, mapThumb, QUALITY_STEPS, PRESETS } from './render.js';
+import { TICK } from './physics.js';
 import { Game } from './game.js';
 import { MAPS, buildMap } from './maps.js';
 import { Bot } from './bots.js';
 import { sfx, unlock, isMuted, setMuted } from './audio.js';
-import { initInput, readKeys, readPad, pads, padPressedAny, padStart, initTouch, readTouch, keyListeners } from './input.js';
+import { initInput, readKeys, readPad, pads, padPressedAny, padStart, initTouch, readTouch, keyListeners, consumePresses } from './input.js';
 import { Room, newRoomCode, cleanCode, registerRoom, roomExists, MAX_PLAYERS } from './net.js';
 
 const $ = id => document.getElementById(id);
@@ -13,7 +14,17 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const params = new URLSearchParams(location.search);
 const SPEED = Math.max(0.1, +params.get('speed') || 1);
 const isTouch = matchMedia('(pointer: coarse)').matches && ('ontouchstart' in window);
-const R = new Renderer($('c'));
+function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+// graphics settings: Auto (default) adapts to the machine; Low / Medium / High are fixed
+const gfx = Object.assign({ q: 'auto', fps: false, shake: true }, load('tossup.gfx', {}));
+if (params.get('q')) gfx.q = params.get('q');
+let autoLevel = Math.max(0, Math.min(QUALITY_STEPS.length - 1, +load('tossup.autoLevel', 3) || 3));
+const startLevel = gfx.q === 'auto' ? autoLevel : (PRESETS[gfx.q] ?? 3);
+const R = new Renderer($('c'), { level: startLevel, aa: QUALITY_STEPS[startLevel].aa });
+R.shakeOn = gfx.shake;
+if (gfx.q === 'auto') R.setAuto(true);
+R.onAutoChange = lvl => { autoLevel = lvl; save('tossup.autoLevel', lvl); };
 initInput($('c'));
 initTouch($('touch'));
 
@@ -28,11 +39,12 @@ function randomLook(avoid = []) {
   const name = pick(names); usedNames.push(name);
   return { name, color: pick(cols.length ? cols : PALETTE.map(p => p[1])), hat: pick(HATS)[0], face: pick(FACES)[0] };
 }
-function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } }
-function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
 let myLook = load('tossup.look', null) || randomLook();
 save('tossup.look', myLook);
 const myId = Math.random().toString(36).slice(2, 10);
+// stable per-browser id: lets someone who drops out of an online match reclaim their Dumpling
+const myPid = load('tossup.pid', null) || Math.random().toString(36).slice(2, 12);
+save('tossup.pid', myPid);
 
 // ---------------- state ----------------
 let mode = 'attract';      // attract | local | host | client
@@ -65,6 +77,37 @@ function updateMute() { $('bMute').textContent = isMuted() ? '🔇' : '🔊'; }
 $('bMute').onclick = () => { unlock(); setMuted(!isMuted()); updateMute(); };
 updateMute();
 $('bHelp').onclick = () => { sfx.click(); modal(document.getElementById('tplHelp').innerHTML); };
+
+// ---------------- settings ----------------
+function levelLabel(i) { const q = QUALITY_STEPS[i]; return `${q.name}: ${q.shadow ? 'shadows ' + q.shadow : 'blob shadows'}, ${Math.min(q.pr, Math.max(1, devicePixelRatio || 1)).toFixed(2)}x resolution${q.aa ? ', antialiasing' : ''}`; }
+function applyGfx() {
+  save('tossup.gfx', gfx);
+  R.shakeOn = gfx.shake;
+  if (gfx.q === 'auto') { R.setAuto(true, autoLevel); }
+  else { R.setAuto(false); R.applyLevel(PRESETS[gfx.q]); R.setAA(QUALITY_STEPS[PRESETS[gfx.q]].aa); }
+  $('fps').classList.toggle('hidden', !gfx.fps);
+}
+function openSettings(back) {
+  const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([v, l]) => `<button data-v="${v}" class="${v === cur ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const paint = () => {
+    modal(`<button class="x" data-close>✕</button><h2>Settings</h2>
+      <div class="setrow"><div><b>Graphics</b><div class="note" id="gfxNote"></div></div>${seg('stQ', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], gfx.q)}</div>
+      <div class="setrow"><div><b>FPS counter</b><div class="note">Frame rate and draw calls in the corner.</div></div>${seg('stF', [['1', 'On'], ['0', 'Off']], gfx.fps ? '1' : '0')}</div>
+      <div class="setrow"><div><b>Screen shake</b><div class="note">Small camera kick on big hits.</div></div>${seg('stS', [['1', 'On'], ['0', 'Off']], gfx.shake ? '1' : '0')}</div>
+      <div class="setrow"><div><b>Sound</b></div>${seg('stM', [['1', 'On'], ['0', 'Off']], isMuted() ? '0' : '1')}</div>
+      <div class="row" style="justify-content:center;margin-top:14px"><button class="big" id="stDone" style="min-width:180px">Done</button></div>`, back);
+    $('gfxNote').textContent = gfx.q === 'auto' ? `Adjusts itself to keep things smooth. Right now: ${levelLabel(R.level)}.` : levelLabel(PRESETS[gfx.q]) + (gfx.q === 'low' ? '. Best for school laptops.' : '.');
+    const bind = (id, f) => $(id).querySelectorAll('button').forEach(b => b.onclick = () => { sfx.click(); f(b.dataset.v); applyGfx(); paint(); });
+    bind('stQ', v => { gfx.q = v; });
+    bind('stF', v => { gfx.fps = v === '1'; });
+    bind('stS', v => { gfx.shake = v === '1'; });
+    bind('stM', v => { unlock(); setMuted(v === '0'); updateMute(); });
+    $('stDone').onclick = () => closeModal();
+  };
+  paint();
+}
+$('bSet').onclick = () => { sfx.click(); if (mode === 'local') paused = true; openSettings(() => { paused = false; }); };
+$('fps').classList.toggle('hidden', !gfx.fps);
 document.addEventListener('pointerdown', unlock, { once: false });
 document.addEventListener('keydown', unlock, { once: false });
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { sfx.click(); show('home'); });
@@ -151,9 +194,11 @@ function startLocal(cfg) {
   R.setRoster(seats.map(s => s.look)); mapReady = -1;
   resetHud(); show(null);
   const h = seats.filter(s => s.kind === 'local');
-  hud.hint = h.length ? h.map(s => s.ctrl === 'kbAll' ? `${s.name}: WASD or arrows move, Space jump, G punch, hold H grab (or mouse)` : s.ctrl === 'kb1' ? `${s.name}: WASD, Space/F jump, G punch, H grab` : s.ctrl === 'kb2' ? `${s.name}: Arrows, RCtrl/L jump, K punch, J grab` : s.ctrl === 'touch' ? `${s.name}: stick to move, hold Grab, then Jump to lift` : `${s.name}: stick, A jump, X punch, hold B/RB grab`).join(' · ') : 'Bots only. Grab some popcorn.';
+  hud.hint = h.length ? h.map(s => s.ctrl === 'kbAll' ? SOLO_HINT : s.ctrl === 'kb1' ? `${s.name}: WASD move, F jump, G punch, hold H grab` : s.ctrl === 'kb2' ? `${s.name}: Arrows move, L jump, K punch, hold J grab` : s.ctrl === 'touch' ? `${s.name}: stick to move, hold Grab, then Jump to lift` : `${s.name}: stick, A jump, X punch, hold B/RB grab`).join(' · ') : 'Bots only. Grab some popcorn.';
+  hud.hintT = 16;
 }
 
+const SOLO_HINT = 'WASD or arrows move · Space jump · K or G punch · hold J or H to grab, tap Space while grabbing to lift, let go to throw · Esc menu';
 // ---------------- customize ----------------
 let prevR = null, prevScene = null, prevMesh = null, prevRaf = 0;
 function customize(look, done) {
@@ -262,7 +307,7 @@ function updateHud(s, dt) {
       const c = $('chip' + i); if (!c) return;
       c.classList.toggle('out', !d[0]);
       const pips = c.querySelector('.pips');
-      const html = Array.from({ length: wins }, (_, k) => `<i class="${k < s.w[i] ? 'on' : ''}"></i>`).join('');
+      const html = wins > 7 ? `<span style="font-size:12px;font-weight:900">${s.w[i]} wins</span>` : Array.from({ length: wins }, (_, k) => `<i class="${k < s.w[i] ? 'on' : ''}"></i>`).join('');
       if (pips.dataset.h !== html) { pips.innerHTML = html; pips.dataset.h = html; }
       c.querySelector('.stun span').style.width = ((d[1] & 1) ? 100 : Math.min(100, d[3])) + '%';
     });
@@ -286,18 +331,18 @@ function handleEvents(evs, quiet) {
   for (const e of evs) {
     const p = e.p, col = e.a >= 0 && seats[e.a] ? seats[e.a].look.color : null;
     switch (e.type) {
-      case 'hit': if (!quiet) sfx.hit(e.s); R.puff(p, 0.35, '#ffffff', 4, 2); R.sparks(p, e.s > 1 ? 10 : 5); R.shake(0.05 * e.s); if (e.s > 1 && Math.random() < 0.6) popWord(p, pick(HIT_WORDS) + '!', col); break;
+      case 'hit': if (!quiet) sfx.hit(e.s); R.hitFlash(e.b, e.s); R.puff(p, 0.35, '#ffffff', 4, 2); R.sparks(p, e.s > 1 ? 10 : 5); if (e.s > 1 || e.a === mySeat || e.b === mySeat || (seats[e.a] && seats[e.a].kind === 'local')) R.shake(0.05 * e.s); if (e.s > 1 && Math.random() < 0.6) popWord(p, pick(HIT_WORDS) + '!', col); break;
       case 'swing': if (!quiet) sfx.swing(); break;
       case 'jump': if (!quiet) sfx.jump(); if (p) R.puff([p[0], p[1] - 1.2, p[2]], 0.3, '#ffffff', 3, 1.2); break;
       case 'grab': case 'grabw': if (!quiet) sfx.grab(); break;
       case 'lift': if (!quiet) sfx.lift(); break;
       case 'toss': if (!quiet) sfx.toss(); break;
       case 'yeet': if (!quiet) sfx.yeet(); R.shake(0.12); popWord(p, pick(['YEET!', 'BYE!', 'TOSSED!', 'SEE YA!']), col); break;
-      case 'ko': if (!quiet) sfx.ko(); R.sparks(p, 12); popWord(p, 'KO!', '#ffd23f'); break;
+      case 'ko': if (!quiet) sfx.ko(); R.hitFlash(e.a, 2); R.sparks(p, 12); popWord(p, 'KO!', '#ffd23f'); break;
       case 'wake': if (!quiet) sfx.wake(); break;
       case 'thud': if (!quiet) sfx.thud(e.s); R.puff(p, 0.4 + e.s * 0.15, '#f4efe6', 5, 2); if (e.s > 1.6) R.shake(0.08 * e.s); break;
       case 'thudp': if (!quiet) sfx.thud(0.7); break;
-      case 'bonk': if (!quiet) sfx.bonk(); R.sparks(p, 10, '#ffffff'); R.shake(0.1 * (e.s || 1)); popWord(p, 'BONK!', '#ffffff'); break;
+      case 'bonk': if (!quiet) sfx.bonk(); R.hitFlash(e.a, 1.4); if (e.b >= 0) R.hitFlash(e.b, 1.4); R.sparks(p, 10, '#ffffff'); R.shake(0.1 * (e.s || 1)); popWord(p, 'BONK!', '#ffffff'); break;
       case 'out': {
         if (!quiet) sfx.out(e.how);
         const c = e.how === 'splash' ? '#bfe6ff' : e.how === 'burn' ? '#ff8a2a' : '#ffffff';
@@ -333,7 +378,7 @@ function toView(s) {
   };
 }
 function lerpView(a, b, k) {
-  const out = { t: a.t + (b.t - a.t) * k, ct: a.ct + (b.ct - a.ct) * k, m: b.m, tl: b.tl, ws: b.ws, d: [], p: [] };
+  const out = { t: a.t + (b.t - a.t) * k, ct: a.ct + (b.ct - a.ct) * k, m: b.m, r: b.r, tl: b.tl, ws: b.ws, d: [], p: [] };
   b.d.forEach((db, i) => {
     const da = a.d[i];
     if (!db.alive || !da || !da.alive) { out.d.push(db); return; }
@@ -381,16 +426,20 @@ function showResults(s) {
   on('rsMenu', () => { startAttract(); show('home'); });
   on('rsLobby', () => { room.send('lobby', {}); toLobby(); });
   on('rsLeave', () => leaveRoom());
+  // keyboard players: Enter picks the highlighted button (Rematch for the host)
+  const first = $('rsAgain') || $('rsLeave'); if (first) first.focus({ preventScroll: true });
 }
 function togglePause() {
   if (mode !== 'local' && mode !== 'host' && mode !== 'client') return;
   if (!$('modal').classList.contains('hidden')) { if (paused) { paused = false; closeModal(); } return; }
   if (mode === 'local') paused = true;
   modal(`<button class="x" data-close>✕</button><h2>${mode === 'local' ? 'Paused' : 'Menu'}</h2><p class="note">${mode === 'local' ? 'Take a breath. The Dumplings will wait.' : 'The match keeps going while this is open.'}</p>
-    <div class="menu" style="margin-top:10px"><button class="big" id="psResume">Resume</button><button class="big alt" id="psHelp">How to play</button>
+    <div class="keys" style="margin:8px 0 4px"><div><b>Keyboard</b><br>Move <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows<br>Jump <kbd>Space</kbd> &nbsp; Punch <kbd>K</kbd> or <kbd>G</kbd><br>Grab: hold <kbd>J</kbd> or <kbd>H</kbd></div><div><b>Toss someone</b><br>Hold grab on them, tap <kbd>Space</kbd> to lift, aim, let go of grab. Hanging off a ledge? Keep holding grab, tap <kbd>Space</kbd> to climb.</div></div>
+    <div class="menu" style="margin-top:10px"><button class="big" id="psResume">Resume</button><button class="big alt" id="psSet">Settings</button><button class="big alt" id="psHelp">How to play</button>
     ${mode === 'local' ? '<button class="big alt" id="psRestart">Restart match</button>' : ''}<button class="big hot" id="psQuit">${mode === 'local' ? 'Quit to menu' : 'Leave room'}</button></div>`, () => { paused = false; });
   $('psResume').onclick = () => closeModal();
   $('psHelp').onclick = () => { modal(document.getElementById('tplHelp').innerHTML, () => { paused = false; }); };
+  $('psSet').onclick = () => { openSettings(() => { paused = false; }); };
   if ($('psRestart')) $('psRestart').onclick = () => { closeModal(); startLocal(); };
   $('psQuit').onclick = () => { paused = false; closeModal(); if (mode === 'local') { startAttract(); show('home'); } else leaveRoom(); };
 }
@@ -403,7 +452,26 @@ keyListeners.push(e => {
 // ---------------- online ----------------
 let room = null, inLobby = false, clientBuf = [], clientClock = 0, lastSend = 0, lastInp = '', matchId = 0, hostSeats = null, hostSendT = 0, pendingEvents = [];
 let hostCfg = load('tossup.hostcfg', null) || { bots: 2, lvl: 1, wins: 3 };
-const me = { id: myId, name: myLook.name, look: myLook, vote: -1 };
+const me = { id: myId, pid: myPid, name: myLook.name, look: myLook, vote: -1 };
+let startMsg = null, prevSnap = null, lastSnapAt = 0;
+// Match authority. Every host claim carries an epoch that goes up on each takeover, so after any mix-up
+// (a host whose wifi died comes back, two players took over at once) everyone settles on the same host:
+// higher epoch wins, equal epochs go to the smaller id. Presence order only picks who should take over.
+let hostEp = 0, curHost = null, expectHost = null, heardPeerAt = 0, probing = false, probeAt = 0;
+const deadHosts = new Set();
+function outranks(ep, id, ep2, id2) { return ep > ep2 || (ep === ep2 && id < id2); }
+// a host claim from someone else: adopt it if it beats what we follow (or what we host)
+function acceptClaim(m) {
+  const ep = m.ep || 0;
+  if (m.from === curHost && ep === hostEp) return true;
+  // not in a match yet (lobby, fresh page): the lobby host's match, or any match if we follow nobody, counts
+  if (mode !== 'host' && mode !== 'client' && (m.from === room.hostId || !curHost)) { hostEp = ep; curHost = m.from; expectHost = null; return true; }
+  const mine = mode === 'host' ? me.id : curHost;
+  if (!outranks(ep, m.from, hostEp, mine || '\uffff')) return false;
+  hostEp = ep; curHost = m.from; expectHost = null; deadHosts.delete(m.from);
+  if (mode === 'host') demoteToClient();
+  return true;
+}
 function lobbyCfg() { const h = room && room.players[0]; return (h && h.cfg) || hostCfg; }
 
 $('bOnline').onclick = () => { sfx.click(); unlock(); $('onName').value = myLook.name; show('online'); };
@@ -431,6 +499,7 @@ $('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('bJoin
 async function enterRoom(code) {
   if (room) await leaveRoom(true);
   me.name = myLook.name; me.look = myLook; me.vote = -1; me.cfg = hostCfg;
+  hostEp = 0; curHost = null; expectHost = null; deadHosts.clear();
   room = new Room(code, me, {
     onPlayers: (list, hostChanged) => onPlayers(list, hostChanged),
     onMsg: m => onMsg(m),
@@ -464,11 +533,51 @@ segBind('onWins', () => hostCfg.wins, v => { hostCfg.wins = v; save('tossup.host
 function onPlayers(list, hostChanged) {
   if (!room) return;
   if (inLobby) renderLobby();
-  if (mode === 'client' && hostChanged) { toast('The host left. Back to the lobby.'); toLobby(); }
+  // the host left mid-match: the next player in join order takes over and the match carries on
+  if (mode === 'client' && curHost && !list.some(p => p.id === (expectHost || curHost))) hostGone();
   if (mode === 'host' && game) {
+    let changed = false;
     // someone left mid-match: a bot takes over their Dumpling
-    seats.forEach((s, i) => { if (s.kind === 'remote' && !list.some(p => p.id === s.id) && !game.bots[i]) { game.bots[i] = new Bot(hostCfg.lvl); s.kind = 'bot'; addFeed(`${s.name} left. A bot took the wheel.`); } });
+    seats.forEach((s, i) => { if (s.kind === 'remote' && !list.some(p => p.id === s.id)) { game.bots[i] = new Bot(hostCfg.lvl); s.kind = 'bot'; s.left = true; changed = true; addFeed(`${s.name} left. A bot took the wheel.`); } });
+    // ...and gets it back if they rejoin from the same browser
+    // (same id: their connection blipped and came back; same pid: they reloaded the invite link)
+    for (const p of list) {
+      // (a host that went silent can linger in presence: they get their seat back when they say hello)
+      if (p.id === me.id || deadHosts.has(p.id) || seats.some(s => s.id === p.id && !s.left)) continue;
+      const i = seats.findIndex(s => s.left && (s.id === p.id || (s.pid && s.pid === p.pid)));
+      if (i < 0) continue;
+      reclaimSeat(i, p.id); changed = true;
+    }
+    if (changed && hostSeats) { hostSeats.seats = seatList(); room.send('start', hostSeats); }
   }
+}
+function reclaimSeat(i, id) {
+  const s = seats[i]; s.id = id; s.kind = 'remote'; s.left = false; game.bots[i] = null;
+  game.setInput(i, IDLE); heardAt[i] = 0;
+  addFeed(`${s.name} is back. The bot has been fired.`);
+}
+// The host is gone (left the room, or went silent while we can still reach the server): mark them dead
+// and let the first remaining player in join order take over. If that player is silent too, the next one does.
+function hostGone() {
+  deadHosts.add(expectHost || curHost);
+  const next = room.players.find(p => !deadHosts.has(p.id) && p.id !== curHost);
+  expectHost = next ? next.id : null; lastSnapAt = performance.now();
+  if (next && next.id === me.id) migrateToHost();
+  else if (next) toast(`The host dropped out. ${next.name} is taking over.`);
+}
+async function checkSilence() {
+  // only take over if we are the one still online: another guest's inputs reach us, or the server answers
+  probing = true;
+  let online = performance.now() - heardPeerAt < 3000;
+  // other guests are in the match but we hear none of them either: the problem is probably our own connection
+  const others = seats.some(s => s.kind === 'remote' && s.id !== me.id && s.id !== curHost && room.players.some(p => p.id === s.id));
+  if (!online && !others) { const r = room && await Promise.race([roomExists(room.code), new Promise(ok => setTimeout(() => ok(null), 4000))]); online = r !== null; }
+  probing = false;
+  if (!online || !room || mode !== 'client' || performance.now() - lastSnapAt <= 5000) return;
+  // the host is still here but has gone back to the lobby (we missed the message): follow them
+  const hp = room.players.find(p => p.id === curHost);
+  if (hp && hp.ingame === false) { toLobby(); return; }
+  hostGone();
 }
 function renderLobby() {
   if (!room) return;
@@ -498,7 +607,7 @@ function pickVoted(list) {
   return best.length ? pick(best) : -1;
 }
 function hostStart() {
-  if (!room || !room.isHost) return;
+  if (!room || !(room.isHost || mode === 'host')) return;
   const humans = room.players.slice(0, MAX_PLAYERS);
   const total = Math.min(MAX_PLAYERS, humans.length + hostCfg.bots);
   if (total < 2) { toast('Need at least 2 Dumplings. Add a bot.'); return; }
@@ -506,12 +615,13 @@ function hostStart() {
   usedNames = humans.map(p => p.name);
   const seen = {};
   const uniq = n => { n = String(n || 'Dumpling').slice(0, 14); seen[n] = (seen[n] || 0) + 1; return seen[n] > 1 ? n + ' ' + seen[n] : n; };
-  const st = humans.map(p => ({ id: p.id, name: uniq(p.name), look: { ...p.look, name: undefined }, kind: p.id === me.id ? 'local' : 'remote', ctrl: 'kbAll', human: p.id === me.id }));
+  const st = humans.map(p => ({ id: p.id, pid: p.pid, name: uniq(p.name), look: { ...p.look, name: undefined }, kind: p.id === me.id ? 'local' : 'remote', ctrl: 'kbAll', human: p.id === me.id }));
   st.forEach(s => s.look.name = s.name);
   while (st.length < total) { const l = randomLook(used); used.push(l.color); l.name += ' Bot'; st.push({ id: 'bot' + st.length, name: l.name, look: l, kind: 'bot', botLevel: hostCfg.lvl }); }
   const map = pickVoted(humans);
   matchId = Date.now();
-  hostSeats = { mid: matchId, seats: st.map(s => ({ id: s.id, name: s.name, look: s.look, bot: s.kind === 'bot' })), map, wins: hostCfg.wins };
+  hostEp++; curHost = me.id; expectHost = null; deadHosts.clear();
+  hostSeats = { mid: matchId, ep: hostEp, seats: st.map(s => ({ id: s.id, pid: s.pid, name: s.name, look: s.look, bot: s.kind === 'bot' })), map, wins: hostCfg.wins, lvl: hostCfg.lvl };
   room.send('start', hostSeats);
   room.update({ ingame: true });
   mode = 'host'; inLobby = false; mySeat = 0;
@@ -520,48 +630,100 @@ function hostStart() {
   game.maxTicks = 8 * Math.ceil(SPEED);
   R.setRoster(seats.map(s => s.look)); mapReady = -1;
   resetHud(); show(null); closeModal();
-  hud.hint = 'WASD or arrows move, Space jump, G punch, hold H grab. Jump while grabbing to lift.';
+  hud.hint = SOLO_HINT; hud.hintT = 16;
 }
+function seatList() { return seats.map(s => ({ id: s.id, pid: s.pid, name: s.name, look: s.look, bot: s.kind === 'bot', left: !!s.left })); }
 function startClient(msg) {
-  if (mode === 'client' && matchId === msg.mid) return;
+  if (mode === 'client' && matchId === msg.mid) {
+    // same match, updated roster (someone dropped out or came back)
+    startMsg = msg;
+    seats = msg.seats.map(s => ({ ...s, kind: s.bot ? 'bot' : 'remote', human: s.id === me.id }));
+    const was = mySeat; mySeat = seats.findIndex(s => s.id === me.id);
+    if (was !== mySeat) { resetHud(); hud.hint = mySeat >= 0 ? 'You are back in! ' + SOLO_HINT : 'Spectating this match. You are in the next one.'; hud.hintT = 16; }
+    return;
+  }
+  startMsg = msg; prevSnap = null; lastSnapAt = 0;
+  if (matchId !== msg.mid && matchId !== -1) { deadHosts.clear(); expectHost = null; }
   matchId = msg.mid; mode = 'client'; inLobby = false;
   seats = msg.seats.map(s => ({ ...s, kind: s.bot ? 'bot' : 'remote', human: s.id === me.id }));
   mySeat = seats.findIndex(s => s.id === me.id);
   game = null; clientBuf = []; lastSnap = null; view = null;
   R.setRoster(seats.map(s => s.look)); mapReady = -1;
   resetHud(); show(null); closeModal();
-  hud.hint = mySeat >= 0 ? 'WASD or arrows move, Space jump, G punch, hold H grab. Jump while grabbing to lift.' : 'Spectating this match. You are in the next one.';
+  hud.hint = mySeat >= 0 ? SOLO_HINT : 'Spectating this match. You are in the next one.'; hud.hintT = 16;
   clientWins = msg.wins;
 }
 let clientWins = 3;
+// Host migration: rebuild the match from the last snapshots we received and keep simulating.
+function migrateToHost() {
+  if (!startMsg || !lastSnap) { toast('The host left. Back to the lobby.'); toLobby(); return; }
+  const present = new Set(room.players.map(p => p.id));
+  const lvl = startMsg.lvl ?? hostCfg.lvl;
+  seats = startMsg.seats.map(s => {
+    const gone = !s.bot && s.id !== me.id && (!present.has(s.id) || deadHosts.has(s.id));
+    return { id: s.id, pid: s.pid, name: s.name, look: s.look, kind: s.id === me.id ? 'local' : (s.bot || gone) ? 'bot' : 'remote', ctrl: 'kbAll', human: s.id === me.id, botLevel: lvl, left: !!s.left || gone };
+  });
+  game = new Game({ seats, map: startMsg.map, winsToWin: startMsg.wins, botLevel: lvl });
+  game.restore(lastSnap, prevSnap);
+  game.maxTicks = 8 * Math.ceil(SPEED);
+  mode = 'host'; matchId = startMsg.mid; inLobby = false; pendingEvents = []; hostSendT = 0;
+  hostEp++; curHost = me.id; expectHost = null;
+  hostSeats = { mid: startMsg.mid, ep: hostEp, map: startMsg.map, wins: startMsg.wins, lvl, seats: seatList() };
+  room.send('start', hostSeats);
+  room.update({ ingame: true, cfg: { ...hostCfg } });
+  if (lastSnap.ph === 'match') { modal.locked = false; closeModal(); hud.shownResults = false; }
+  toast('The host left. You are hosting now, the brawl goes on.', 3500);
+  addFeed('Host left. Match continues.');
+  hostBackground();
+}
+// Two players both think they host (a network blip): the outranked one steps down and rejoins as a guest.
+function demoteToClient() {
+  toast('Someone else took over hosting while your connection was out. You are a guest now.', 3500);
+  mode = 'client'; game = null; hostSeats = null; matchId = -1; startMsg = null;
+  clientBuf = []; lastSnap = null; prevSnap = null; lastSnapAt = performance.now();
+  hostBackground();
+  room.send('hello', {});
+  setTimeout(() => { if (room && mode === 'client' && matchId === -1) room.send('hello', {}); }, 1500);
+}
 function toLobby() {
-  mode = 'attract'; game = null; inLobby = true; hostSeats = null; mySeat = -1;
+  const wasHost = mode === 'host';
+  mode = 'attract'; game = null; inLobby = true; hostSeats = null; mySeat = -1; lastSnapAt = 0; startMsg = null;
   closeModal(); modal.locked = false;
-  if (room && room.isHost) room.update({ ingame: false });
+  if (room && (room.isHost || wasHost)) room.update({ ingame: false });
   startAttract(); show('lobby'); renderLobby();
 }
 function onMsg(m) {
   if (!room) return;
-  const fromHost = m.from === room.hostId;
   switch (m.t) {
-    case 'start': if (fromHost && !room.isHost) startClient(m); break;
-    case 'hello': if (room.isHost && mode === 'host' && hostSeats) room.send('start', hostSeats); break;
-    case 'lobby': if (fromHost && mode === 'client') toLobby(); break;
+    case 'start': if (acceptClaim(m)) startClient(m); break;
+    case 'hello':
+      if (mode === 'host' && hostSeats) {
+        // a player whose connection dropped (their seat went to a bot) says hello again: hand it back
+        const i = game ? seats.findIndex(s => s.left && s.id === m.from) : -1;
+        if (i >= 0) { deadHosts.delete(m.from); reclaimSeat(i, m.from); hostSeats.seats = seatList(); }
+        room.send('start', hostSeats);
+      }
+      break;
+    case 'lobby': if (m.from === curHost && mode === 'client') toLobby(); break;
     case 's':
-      if (!fromHost) return;
-      if (mode !== 'client') {
+      if (!acceptClaim(m)) return;
+      if (mode !== 'client' || matchId === -1) {
         // a match is running but we missed its start message: ask the host again (throttled)
-        if (!room.isHost && inLobby && performance.now() - (onMsg.helloT || 0) > 2000) { onMsg.helloT = performance.now(); room.send('hello', {}); }
+        if (mode !== 'host' && performance.now() - (onMsg.helloT || 0) > 2000) { onMsg.helloT = performance.now(); room.send('hello', {}); }
         return;
       }
       if (clientBuf.length) { const g = m.s.ct - clientBuf[clientBuf.length - 1].ct; if (g > 0 && g < 1) snapGap += (g - snapGap) * 0.1; }
-      clientBuf.push(toView(m.s)); lastSnap = m.s;
+      clientBuf.push(toView(m.s));
+      if (lastSnap && lastSnap.r === m.s.r && m.s.ct > lastSnap.ct) prevSnap = lastSnap;
+      lastSnap = m.s; lastSnapAt = performance.now();
       while (clientBuf.length > 30) clientBuf.shift();
       if (m.e && m.e.length) handleEvents(m.e, false);
       break;
     case 'i':
+      if (m.from !== curHost) heardPeerAt = performance.now();
       if (mode !== 'host' || !game) return;
       { const i = seats.findIndex(s => s.id === m.from); if (i < 0 || seats[i].kind !== 'remote') return;
+        heardAt[i] = performance.now();
         const k = m.k; game.setInput(i, { mx: k[0] / 100, mz: k[1] / 100, jump: !!(k[2] & 1), punch: !!(k[2] & 2), grab: !!(k[2] & 4) }); }
       break;
   }
@@ -569,21 +731,24 @@ function onMsg(m) {
 
 // ---------------- main loop ----------------
 let last = performance.now(), lightningT = 6, snapGap = 0.05;
+const IDLE = { mx: 0, mz: 0, jump: false, punch: false, grab: false }, heardAt = [];
 // one simulation step for local / host / attract; also driven by a worker timer while the host tab is hidden
 function simStep(dt, hidden) {
   if (!paused) {
-    seats.forEach((s, i) => { if (s.kind === 'local') game.setInput(i, hidden ? { mx: 0, mz: 0, jump: false, punch: false, grab: false } : readCtrl(s.ctrl)); });
+    seats.forEach((s, i) => { if (s.kind === 'local') game.setInput(i, hidden ? IDLE : readCtrl(s.ctrl)); });
+    // a guest we have not heard from for 1.5 s (tab in the background, dropped connection) stops walking
+    if (mode === 'host') { const now = performance.now(); seats.forEach((s, i) => { if (s.kind === 'remote' && now - (heardAt[i] || 0) > 1500) game.setInput(i, IDLE); }); }
     game.update(dt * (mode === 'attract' ? 1 : SPEED));
   }
   const snap = game.snapshot();
   const evs = game.drainEvents();
   if (mode === 'host') pendingEvents.push(...evs);
-  view = toView(snap);
+  view = game.interpView(game.clock / TICK);
   handleEvents(evs, mode === 'attract' || hidden);
   // host broadcast at ~20 Hz
   if (mode === 'host' && room) {
     hostSendT -= dt;
-    if (hostSendT <= 0) { hostSendT = 0.05; room.send('s', { s: snap, e: pendingEvents.splice(0, 40) }); }
+    if (hostSendT <= 0) { hostSendT = 0.05; room.send('s', { s: snap, e: pendingEvents.splice(0, 40), ep: hostEp }); }
   }
   return snap;
 }
@@ -605,9 +770,14 @@ function hostBackground() {
   } else if ((!document.hidden || mode !== 'host') && bgTick) { bgTick.postMessage(0); bgTick = null; }
 }
 document.addEventListener('visibilitychange', hostBackground);
+let fpsT = 0, fpsN = 0, fpsWork = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  let dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const raw = (now - last) / 1000;
+  // up to 0.1 s per frame keeps the match at full speed down to 10 fps (the physics is fixed-step, so big frames are safe)
+  let dt = Math.min(0.1, raw); last = now;
+  const w0 = performance.now();
+  if (!document.hidden) R.autoTick(raw);
   // gamepad join / start on local setup
   if (!$('local').classList.contains('hidden')) {
     pads().forEach(p => {
@@ -639,6 +809,11 @@ function frame(now) {
       else view = lerpView(a, b, (clientClock - a.ct) / Math.max(1e-4, b.ct - a.ct));
       snap = lastSnap;
     }
+    // no snapshots for a while: say so instead of silently freezing
+    if (lastSnapAt && performance.now() - lastSnapAt > 3000) { if (!frame.stallShown) { frame.stallShown = true; toast('Waiting for the host... (their connection is struggling)', 4000); } }
+    else frame.stallShown = false;
+    // still nothing after 5 s: if we are online, the host is not, so someone takes over
+    if (lastSnapAt && performance.now() - lastSnapAt > 5000 && !probing && performance.now() - probeAt > 3000) { probeAt = performance.now(); checkSilence(); }
     // send inputs
     if (mySeat >= 0 && room) {
       const inp = readCtrl('kbAll');
@@ -655,9 +830,19 @@ function frame(now) {
     // storm flavour
     if (MAPS[view.m].rain) { lightningT -= dt; if (lightningT <= 0) { lightningT = 7 + Math.random() * 9; R.flash(); if (mode !== 'attract') setTimeout(() => sfx.thunder(), 300); } }
   }
+  // antialiasing needs a fresh WebGL context, so Auto only flips it while nobody is mid-brawl
+  if (R.auto && R.q.aa !== R.aa) { const ph = game ? game.phase : (lastSnap && lastSnap.ph); if (!view || mode === 'attract' || ph === 'count' || ph === 'end' || inLobby) R.setAA(R.q.aa); }
   R.render(view, dt);
   updateTags(view);
   updateHud(snap, dt);
+  consumePresses();
+  if (gfx.fps) {
+    fpsT += raw; fpsN++; fpsWork += performance.now() - w0;
+    if (fpsT > 0.5) {
+      $('fps').textContent = `${Math.round(fpsN / fpsT)} fps  ${(fpsWork / fpsN).toFixed(1)} ms cpu\n${R.stats.calls} draws  ${(R.stats.tris / 1000).toFixed(0)}k tris\n${gfx.q === 'auto' ? 'Auto: ' : ''}${QUALITY_STEPS[R.level].name}`;
+      fpsT = 0; fpsN = 0; fpsWork = 0;
+    }
+  }
 }
 
 // ---------------- boot ----------------

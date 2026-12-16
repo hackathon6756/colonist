@@ -1,5 +1,5 @@
 // Toss Up arenas. Every map is a list of shapes (some animated), spawn points, props and a hazard.
-import { Shape, rotY, rotX, rotZ, mul3, I3, TICK } from './physics.js';
+import { Shape, rotY, rotX, rotZ, mul3, I3, TICK, rand } from './physics.js';
 
 const TAU = Math.PI * 2;
 function hash(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
@@ -290,7 +290,7 @@ export function updateHazards(map, g) {
           if (!du.alive) continue;
           const P = du.pt[2];
           if (Math.hypot(P.x - cx, P.z - cz) < 1.05 && P.y > y - 0.2 && P.y < y + 2.5) {
-            for (const p of du.pt) p.setVel((P.x - cx) * 2 + (Math.random() - 0.5) * 2, 12 + Math.random(), (P.z - cz) * 2 + (Math.random() - 0.5) * 2);
+            for (const p of du.pt) p.setVel((P.x - cx) * 2 + (rand() - 0.5) * 2, 12 + rand(), (P.z - cz) * 2 + (rand() - 0.5) * 2);
             du.tumbleT = 0.9; du.addStun(g, 18, null);
           }
         }

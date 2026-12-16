@@ -1,5 +1,5 @@
 // Match / round logic. The host (or local game) runs this; online clients only render snapshots.
-import { World, TICK, G } from './physics.js';
+import { World, TICK, G, rand, seedRand } from './physics.js';
 import { Dude, Prop, HEAD, CHEST, PELVIS } from './ragdoll.js';
 import { MAPS, buildMap, updateHazards } from './maps.js';
 import { Bot } from './bots.js';
@@ -10,16 +10,20 @@ const OUT_TEXT = {
 };
 const VERBS = ['tossed', 'yeeted', 'launched', 'evicted', 'deleted', 'returned to sender', 'served', 'ejected'];
 
-function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 export class Game {
   // seats: [{name, look, kind: 'local'|'bot'|'remote', botLevel}]
-  constructor({ seats, map = -1, winsToWin = 3, botLevel = 1 }) {
+  constructor({ seats, map = -1, winsToWin = 3, botLevel = 1, seed }) {
+    seedRand(seed ?? Math.floor(Math.random() * 4294967296));
     this.seats = seats; this.mapChoice = map; this.winsToWin = winsToWin;
     this.wins = seats.map(() => 0); this.round = 0;
     this.events = []; this.feed = [];
     this.bots = seats.map(s => s.kind === 'bot' ? new Bot(s.botLevel ?? botLevel) : null);
     this.inputs = seats.map(() => ({ mx: 0, mz: 0, jump: false, punch: false, grab: false }));
+    // button presses latched until a physics tick has seen them, so a quick tap between two ticks still counts
+    this.latch = seats.map(() => ({ jump: false, punch: false, grab: false }));
+    this._inp = { mx: 0, mz: 0, jump: false, punch: false, grab: false };
     this.lastMaps = [];
     this.phase = 'none'; this.phaseT = 0; this.t = 0; this.clock = 0;
     this.throwMul = 1; this.stunMul = 1; this.sudden = false; this.timeScale = 1; this.slowT = 0;
@@ -29,7 +33,7 @@ export class Game {
   pickMap() {
     if (this.mapChoice >= 0) return this.mapChoice;
     const pool = MAPS.map((_, i) => i).filter(i => !this.lastMaps.includes(i));
-    const m = pool[Math.floor(Math.random() * pool.length)];
+    const m = pool[Math.floor(rand() * pool.length)];
     this.lastMaps.push(m); if (this.lastMaps.length > 4) this.lastMaps.shift();
     return m;
   }
@@ -44,7 +48,7 @@ export class Game {
     this.dudes = this.seats.map((s, i) => {
       const sp = spawns[i % spawns.length];
       const off = i >= spawns.length ? 0.8 : 0;
-      const yaw = Math.atan2(-sp[0], -sp[2]) + (Math.random() - 0.5) * 0.6;
+      const yaw = Math.atan2(-sp[0], -sp[2]) + (rand() - 0.5) * 0.6;
       const d = new Dude(w, i, [sp[0] + off, sp[1] + 0.05, sp[2] + off], yaw, s.look);
       d.isBot = s.kind === 'bot';
       return d;
@@ -87,10 +91,39 @@ export class Game {
     this.clock += dt * this.timeScale;
     let n = 0;
     const max = this.maxTicks || 8;
-    while (this.clock >= TICK && n < max) { this.clock -= TICK; this.tick(); n++; }
+    while (this.clock >= TICK - 1e-6 && n < max) { this.clock = Math.max(0, this.clock - TICK); this.savePrev(); this.tick(); n++; }
     if (n >= max) this.clock = 0;
   }
-  setInput(seat, inp) { Object.assign(this.inputs[seat], inp); }
+  setInput(seat, inp) {
+    const t = this.inputs[seat], l = this.latch[seat];
+    // latch only the press edge: holding a button must not keep it "on" for an extra tick after release
+    if (inp.jump && !t.jump) l.jump = true; if (inp.punch && !t.punch) l.punch = true; if (inp.grab && !t.grab) l.grab = true;
+    t.mx = inp.mx; t.mz = inp.mz; t.jump = !!inp.jump; t.punch = !!inp.punch; t.grab = !!inp.grab;
+  }
+  savePrev() {
+    for (const p of this.world.parts) { p.px = p.x; p.py = p.y; p.pz = p.z; }
+  }
+  // render view straight from the simulation, blended between the last two ticks (smooth at any refresh rate)
+  interpView(alpha) {
+    const a = Math.max(0, Math.min(1, alpha)), v = this._view || (this._view = { d: [], p: [] });
+    v.t = this.t + (a - 1) * TICK * (this.phase === 'count' ? 0 : 1); v.ct = this.ct; v.m = this.mapIdx; v.r = this.round;
+    v.tl = this.map.tileState();
+    v.ws = this.windState ? [this.windState.state, this.windState.dir[0], this.windState.dir[1]] : 0;
+    v.d.length = this.dudes.length;
+    this.dudes.forEach((d, i) => {
+      const o = v.d[i] || (v.d[i] = { pts: new Float32Array(21) });
+      o.alive = d.alive; o.f = (d.koT > 0 ? 1 : 0) | (d.inp.grab ? 2 : 0) | (d.lift ? 4 : 0) | (d.tumbleT > 0 ? 8 : 0) | (d.punchT > 0 ? 16 : 0) | (d.heldBy.length ? 32 : 0);
+      o.yaw = d.yaw; o.stun = d.stun;
+      if (d.alive) for (let k = 0; k < 7; k++) { const p = d.pt[k]; o.pts[k * 3] = p.px + (p.x - p.px) * a; o.pts[k * 3 + 1] = p.py + (p.y - p.py) * a; o.pts[k * 3 + 2] = p.pz + (p.z - p.pz) * a; }
+    });
+    v.p.length = this.props.length;
+    this.props.forEach((pr, i) => {
+      if (!pr.alive) { v.p[i] = 0; return; }
+      const q = pr.part, o = v.p[i] || (v.p[i] = [0, 0, 0]);
+      o[0] = q.px + (q.x - q.px) * a; o[1] = q.py + (q.y - q.py) * a; o[2] = q.pz + (q.z - q.pz) * a;
+    });
+    return v;
+  }
 
   tick() {
     this.ct = (this.ct || 0) + TICK;
@@ -114,8 +147,14 @@ export class Game {
       const i = d.seat;
       let inp = this.inputs[i];
       if (this.bots[i]) inp = this.bots[i].update(this, d);
+      else {
+        const l = this.latch[i], e = this._inp;
+        e.mx = inp.mx; e.mz = inp.mz; e.jump = inp.jump || l.jump; e.punch = inp.punch || l.punch; e.grab = inp.grab || l.grab;
+        l.jump = l.punch = l.grab = false;
+        inp = e;
+      }
       if (this.phase === 'count') { d.inp.mx = d.inp.mz = 0; d.inp.jump = d.inp.punch = false; d.inp.grab = false; }
-      else Object.assign(d.inp, inp);
+      else { const o = d.inp; o.mx = inp.mx; o.mz = inp.mz; o.jump = inp.jump; o.punch = inp.punch; o.grab = inp.grab; }
     }
     for (const d of this.dudes) if (d.alive) d.sense(this.world);
     for (const d of this.dudes) d.resetForces();
@@ -195,8 +234,8 @@ export class Game {
     const by = d.lastHitBy && this.t - d.lastHitT < 7 && d.lastHitBy !== d ? d.lastHitBy : null;
     const where = how === 'burn' ? 'into the oven' : OUT_TEXT[MAPS[this.mapIdx].id];
     let msg;
-    if (by) msg = `${by.name} ${VERBS[Math.floor(Math.random() * VERBS.length)]} ${d.name} ${where}`;
-    else msg = [`${d.name} took the scenic route ${where}`, `${d.name} left ${where}. Bold choice.`, `${d.name} tripped ${where}`, `${d.name} rage quit ${where}`][Math.floor(Math.random() * 4)];
+    if (by) msg = `${by.name} ${VERBS[Math.floor(rand() * VERBS.length)]} ${d.name} ${where}`;
+    else msg = [`${d.name} took the scenic route ${where}`, `${d.name} left ${where}. Bold choice.`, `${d.name} tripped ${where}`, `${d.name} rage quit ${where}`][Math.floor(rand() * 4)];
     this.feed.push({ msg, t: performance.now() });
     const e = this.event('out', d, by, pos); e.how = how; e.msg = msg;
   }
@@ -218,7 +257,7 @@ export class Game {
     const k = head ? 7 : 5.5;
     part.addVel(fx * k, 1.8, fz * k);
     for (const p of vic.pt) if (p !== part) p.addVel(fx * 1.6, 0.4, fz * 1.6);
-    if (vic.hangingWorld() && Math.random() < 0.55) { for (let i = 0; i < 2; i++) if (vic.hands[i] && vic.hands[i].kind === 'w') vic.release(i, this); vic.worldCD = 0.5; }
+    if (vic.hangingWorld() && rand() < 0.55) { for (let i = 0; i < 2; i++) if (vic.hands[i] && vic.hands[i].kind === 'w') vic.release(i, this); vic.worldCD = 0.5; }
     if (vic.holdingBodies().length) { vic.grip -= 30; vic.gripHitT = this.t; }
     vic.addStun(this, dmg, att);
     const e = this.event('hit', att, vic, [part.x, part.y, part.z]); e.s = head ? 2 : 1;
@@ -251,6 +290,39 @@ export class Game {
       du.addStun(this, 32, pr.thrower);
       const e = this.event('bonk', du, null, [pr.part.x, pr.part.y, pr.part.z]); e.s = 2;
     }
+  }
+  // Rebuild a running round from a network snapshot (used when the host leaves and another player
+  // takes over). Positions come from the snapshot, velocities from the one before it; grips are dropped.
+  restore(s, ps) {
+    const keep = this.mapChoice;
+    this.mapChoice = s.m; this.round = s.r - 1;
+    this.startRound();
+    this.mapChoice = keep; this.lastMaps = [s.m];
+    this.wins = s.w.slice(); this.phase = s.ph; this.phaseT = s.pt; this.t = s.t; this.ct = s.ct; this.clock = 0;
+    this.sudden = !!s.sd; if (this.sudden) { this.throwMul = 1.4; this.stunMul = 1.7; }
+    this.roundWinner = s.rw; this.matchWinner = s.mw; this.slowDone = true;
+    this.map.setTime(this.t, true);
+    if (s.tl) { this.map.applyTiles(s.tl); for (const sh of this.map.tiles) sh.data.timer = sh.data.st === 1 ? 0.5 : sh.data.st === 2 ? 6 : 0; }
+    const dt = ps && ps.r === s.r && ps.m === s.m ? s.ct - ps.ct : 0;
+    const cl = v => Math.max(-25, Math.min(25, v));
+    let dead = 0;
+    this.dudes.forEach((d, i) => {
+      const a = s.d[i]; if (!a) return;
+      if (!a[0]) { d.alive = false; d.place = this.dudes.length - dead++; for (const p of d.pt) { p.active = false; p.pinned = null; } return; }
+      d.yaw = a[2] / 100; d.stun = a[3]; if (a[1] & 1) d.koT = 1.2;
+      const b = dt > 0.001 && ps.d[i] && ps.d[i][0] ? ps.d[i] : null;
+      d.pt.forEach((p, k) => {
+        const x = a[4 + k * 3] / 100, y = a[5 + k * 3] / 100, z = a[6 + k * 3] / 100;
+        p.place(x, y, z);
+        if (b) p.setVel(cl((x - b[4 + k * 3] / 100) / dt), cl((y - b[5 + k * 3] / 100) / dt), cl((z - b[6 + k * 3] / 100) / dt));
+      });
+    });
+    this.props.forEach((pr, i) => {
+      const q = s.p[i];
+      if (!q) { pr.alive = false; pr.part.active = false; pr.respawn = 2; return; }
+      pr.part.place(q[0] / 100, q[1] / 100, q[2] / 100);
+    });
+    this.events = [];
   }
   drainEvents() { const e = this.events; this.events = []; return e; }
 

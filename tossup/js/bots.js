@@ -1,5 +1,5 @@
 // Bot brains: approach, punch, grab, drag to an edge, lift, yeet. Avoid falling off themselves (mostly).
-import { TICK } from './physics.js';
+import { TICK, rand } from './physics.js';
 import { PELVIS } from './ragdoll.js';
 
 const LEVELS = [
@@ -15,7 +15,7 @@ export class Bot {
     this.inp = { mx: 0, mz: 0, jump: false, punch: false, grab: false };
     this.think = 0; this.target = null; this.retarget = 0; this.punchT = 0;
     this.grabT = 0; this.holdT = 0; this.stuckT = 0; this.grabCool = 0; this.mashT = 0; this.jumpHold = 0;
-    this.edge = null; this.edgeT = 0; this.wander = Math.random() * 6.28;
+    this.edge = null; this.edgeT = 0; this.wander = rand() * 6.28;
   }
   // ground probe: returns height of safe ground under (x,z) or null
   probe(g, x, z, y0, me) {
@@ -85,7 +85,7 @@ export class Bot {
       let gx = 0, gz = 0, n = 0;
       for (const hp of [me.pt[3], me.pt[4]]) if (hp.pinned) { gx += hp.x; gz += hp.z; n++; }
       if (n) { const dx = gx / n - P.x, dz = gz / n - P.z, dl = Math.hypot(dx, dz) || 1; inp.mx = dx / dl; inp.mz = dz / dl; }
-      if (this.think <= 0) { inp.jump = !inp.jump; this.think = 0.25 + Math.random() * 0.3; }
+      if (this.think <= 0) { inp.jump = !inp.jump; this.think = 0.25 + rand() * 0.3; }
       return inp;
     }
     // falling with nothing below: reach for anything
@@ -105,7 +105,7 @@ export class Bot {
       }
       return inp;
     }
-    this.think = L.react * (0.6 + Math.random() * 0.8);
+    this.think = L.react * (0.6 + rand() * 0.8);
 
     const holding = me.holdingBodies();
     const holdDude = holding.find(b => b.isDude);
@@ -148,7 +148,7 @@ export class Bot {
     }
 
     // ----- hunt -----
-    if (this.retarget <= 0 || !this.target || !this.target.alive) { this.target = this.pickTarget(g, me); this.retarget = 1.2 + Math.random(); }
+    if (this.retarget <= 0 || !this.target || !this.target.alive) { this.target = this.pickTarget(g, me); this.retarget = 1.2 + rand(); }
     const t = this.target;
     if (!t) { inp.mx = inp.mz = 0; inp.grab = false; return inp; }
     const T = t.pt[PELVIS];
@@ -163,7 +163,7 @@ export class Bot {
     const nx = dx / (dist || 1), nz = dz / (dist || 1);
     inp.mx = nx * 0.5; inp.mz = nz * 0.5;
     const facing = Math.cos(me.yaw - Math.atan2(nx, nz));
-    const wantGrab = t.koT > 0 || t.stun > 55 || this.grabT > 0 || (Math.random() < L.grabPref * 0.35);
+    const wantGrab = t.koT > 0 || t.stun > 55 || this.grabT > 0 || (rand() < L.grabPref * 0.35);
     if (wantGrab && this.grabCool <= 0) {
       inp.grab = true; inp.punch = false; this.grabT += this.think;
       inp.mx = nx * 0.9; inp.mz = nz * 0.9;
@@ -189,7 +189,7 @@ export class Bot {
       for (const fd of [1.8, 2.5, 3.2]) { far = this.probe(g, P.x + ux * fd, P.z + uz * fd, P.y, me); if (far !== null) break; }
       if (far !== null && far < P.y + 0.5) {
         this.gapT = (this.gapT || 0) + this.L.react;
-        if (me.grounded && (!dir ? (Math.random() < this.L.jumpGap || this.gapT > 1.2) : this.gapT > 2.2 + 1.5 * (1 - this.L.jumpGap))) {
+        if (me.grounded && (!dir ? (rand() < this.L.jumpGap || this.gapT > 1.2) : this.gapT > 2.2 + 1.5 * (1 - this.L.jumpGap))) {
           this.gapT = 0;
           inp.mx = ux; inp.mz = uz; inp.jump = true; this.jumpHold = 0.15; inp.grab = true;
           return inp;
@@ -218,7 +218,7 @@ export class Bot {
       // a gap between us makes them a worse target
       const dd = Math.hypot(Q.x - P.x, Q.z - P.z);
       if (dd > 2) for (let k = 1; k < 4; k++) { const f = k / 4; if (this.probe(g, P.x + (Q.x - P.x) * f, P.z + (Q.z - P.z) * f, Math.max(P.y, Q.y), me) === null) { s += 7; break; } }
-      s += Math.random() * 2;
+      s += rand() * 2;
       if (s < bs) { bs = s; best = o; }
     }
     return best;

@@ -1,5 +1,5 @@
 // A Dumpling: a wobbly active ragdoll made of 7 particles.
-import { Particle, G, TICK } from './physics.js';
+import { Particle, G, TICK, rand } from './physics.js';
 
 export const HIP = 0.8;
 export const HEAD = 0, CHEST = 1, PELVIS = 2, LH = 3, RH = 4, LF = 5, RF = 6;
@@ -8,6 +8,7 @@ const LAYOUT = [ // y offset, side offset, radius, mass
   [1.05, -0.45, 0.15, 0.8], [1.05, 0.45, 0.15, 0.8], [0.15, -0.2, 0.15, 1.2], [0.15, 0.2, 0.15, 1.2]];
 
 const v3 = () => [0, 0, 0];
+const ZERO = [0, 0, 0];
 const VA = v3(), VB = v3(), VC = v3(), VD = v3();
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 
@@ -46,6 +47,7 @@ export class Dude {
     this.lift = false; this.liftT = 0; this.grip = 100; this.gripHitT = -9; this.hangT = 0;
     this.worldCD = 0; this.punchT = 0; this.punchHand = 0; this.punchCD = 0; this.punchHits = new Set();
     this.jumpT = 0; this.climbT = 0; this.phase = 0;
+    this.jumpBuf = 0; this.punchBuf = 0; this.coyote = 0; // input forgiveness timers
     this.grounded = false; this.gy = 0; this.gvel = v3(); this.airT = 0; this.wedgeT = 0;
     this.lastHitBy = null; this.lastHitT = -99; this.heldBy = []; this.liftedBy = null;
     this.noGrab = null; this.impactCD = 0; this.speed = 0; this.isBot = false;
@@ -87,6 +89,11 @@ export class Dude {
     const [H, C, P, L, R, LFp, RFp] = pts;
 
     // timers
+    // buffered presses: a jump pressed just before landing, or a punch pressed during the
+    // previous swing, still happens instead of being silently eaten
+    if (pJump) this.jumpBuf = 0.13; else this.jumpBuf -= dt;
+    if (pPunch) this.punchBuf = 0.16; else this.punchBuf -= dt;
+    if (this.grounded) this.coyote = 0.1; else this.coyote -= dt;
     this.punchT -= dt; this.punchCD -= dt; this.jumpT -= dt; this.worldCD -= dt; this.impactCD -= dt;
     if (this.tumbleT > 0) { this.tumbleT -= dt; if (this.grounded && this.tumbleT < 0.35) this.tumbleT -= dt * 2; }
     if (this.koT > 0) {
@@ -113,7 +120,8 @@ export class Dude {
     // struggle out of someone's grip
     if (this.heldBy.length && !ko && (pPunch || pJump || pGrab)) {
       for (const h of this.heldBy) { h.grip -= 15; h.gripHitT = g.t; }
-      for (const p of [H, C, P]) p.addVel((Math.random() - 0.5) * 2.5, 1.2, (Math.random() - 0.5) * 2.5);
+      this.jumpBuf = this.punchBuf = 0;
+      for (const p of [H, C, P]) p.addVel((rand() - 0.5) * 2.5, 1.2, (rand() - 0.5) * 2.5);
     }
     if (g.t - this.gripHitT > 0.5) this.grip = Math.min(100, this.grip + 24 * dt);
     if (this.grip <= 0) { this.grip = 100; this.releaseAll(g, false, 1.0); g.event('slip', this); }
@@ -143,7 +151,7 @@ export class Dude {
     if (!inp.grab && (this.hands[0] || this.hands[1])) {
       this.releaseAll(g, true, 0.45);
     }
-    if (holding.length && pJump && !this.lift) { this.lift = true; this.liftT = 0; g.event('lift', this); }
+    if (holding.length && pJump && !this.lift) { this.lift = true; this.liftT = 0; this.jumpBuf = 0; g.event('lift', this); }
     if (this.lift) this.liftT += dt;
     if (!holding.length) this.lift = false;
     for (const b of holding) if (b.isDude) b.liftedBy = this.lift && this.liftT > 0.15 ? this : (b.liftedBy === this ? null : b.liftedBy);
@@ -154,6 +162,7 @@ export class Dude {
       if (this.climbT <= 0) { for (let i = 0; i < 2; i++) if (this.hands[i] && this.hands[i].kind === 'w') this.release(i, g); this.worldCD = 0.55; }
     }
     if (hanging && pJump && this.climbT <= 0) {
+      this.jumpBuf = 0;
       let gx = 0, gyy = 0, gz = 0, n = 0;
       for (const hp of [L, R]) if (hp.pinned) { gx += hp.x; gyy += hp.y; gz += hp.z; n++; }
       gx /= n; gyy /= n; gz /= n;
@@ -179,18 +188,20 @@ export class Dude {
       else this.wedgeT += dt;
     } else { this.wedgeT = 0; this.wAnchor = null; }
     // jump
-    if (pJump && upright && (this.grounded || this.wedgeT > 0.6) && !holding.length && !hanging && this.jumpT < -0.1) {
-      const gv = this.grounded ? this.gvel : [0, 0, 0];
-      this.wedgeT = 0;
+    const canGround = this.grounded || (this.coyote > 0 && this.jumpT < -0.1);
+    if (this.jumpBuf > 0 && upright && (canGround || this.wedgeT > 0.6) && !holding.length && !hanging && this.jumpT < -0.1) {
+      const gv = this.grounded ? this.gvel : ZERO;
+      this.wedgeT = 0; this.jumpBuf = 0; this.coyote = 0;
       for (const p of pts) { const v = p.vel(VC); p.setVel(v[0] * 0.8 + gv[0] * 0.2, 7.9 + Math.max(0, gv[1]), v[2] * 0.8 + gv[2] * 0.2); }
       this.jumpT = 0.28; this.grounded = false; g.event('jump', this);
     }
 
     // punch
-    if (pPunch && upright && this.punchCD <= 0) {
+    if (this.punchBuf > 0 && upright && this.punchCD <= 0) {
       let hi = this.punchHand ^ 1;
       if (this.hands[hi]) hi ^= 1;
       if (!this.hands[hi]) {
+        this.punchBuf = 0;
         this.punchHand = hi; this.punchT = 0.22; this.punchCD = 0.27; this.punchHits.clear();
         const hp = pts[LH + hi];
         hp.setVel(vC[0] + fx * 11, vC[1] + 1.5, vC[2] + fz * 11);
@@ -200,7 +211,7 @@ export class Dude {
     }
 
     // ---- locomotion ----
-    const gv = this.grounded ? this.gvel : [0, 0, 0];
+    const gv = this.grounded ? this.gvel : ZERO;
     const rx = vP[0] - gv[0], rz = vP[2] - gv[2];
     const rel = Math.hypot(rx, rz);
     this.speed = rel;
@@ -209,8 +220,9 @@ export class Dude {
       if (holding.length) spd = this.lift ? 3.8 : 4.6;
       const dx = mx * spd, dz = mz * spd;
       if (this.grounded) {
-        let ax = (dx - rx) * 13, az = (dz - rz) * 13;
-        const al = Math.hypot(ax, az), lim = 75;
+        // a touch snappier than before (was 13 / 75): starts and stops read as intentional, still wobbly
+        let ax = (dx - rx) * 15, az = (dz - rz) * 15;
+        const al = Math.hypot(ax, az), lim = 85;
         if (al > lim) { ax *= lim / al; az *= lim / al; }
         for (const p of [H, C, P]) { p.ax += ax; p.az += az; }
         // support
@@ -447,7 +459,7 @@ export class Dude {
     const hs = (lifted ? 9.6 : 5.6) * pow, vs = (lifted ? 5.2 : 3.6) * (0.85 + pow * 0.15);
     for (const b of bodies) {
       const parts = b.isDude ? b.pt : [b.part];
-      for (const p of parts) p.setVel(dx * hs + vP[0] * 0.5 + (Math.random() - 0.5), vs + Math.random() * 0.8, dz * hs + vP[2] * 0.5 + (Math.random() - 0.5));
+      for (const p of parts) p.setVel(dx * hs + vP[0] * 0.5 + (rand() - 0.5), vs + rand() * 0.8, dz * hs + vP[2] * 0.5 + (rand() - 0.5));
       if (b.isDude) { b.tumbleT = lifted ? 1.1 : 0.55; b.lastHitBy = this; b.lastHitT = g.t; b.liftedBy = null; }
       else { b.thrower = this; b.flyT = 1.6; }
     }
@@ -459,7 +471,7 @@ export class Dude {
     this.stun += amt * g.stunMul; this.lastStunT = g.t;
     if (by) { this.lastHitBy = by; this.lastHitT = g.t; }
     if (this.stun >= 100) {
-      this.koT = 3.1 + Math.random() * 0.6; this.stun = 0; this.lift = false;
+      this.koT = 3.1 + rand() * 0.6; this.stun = 0; this.lift = false;
       this.releaseAll(g, false, 0);
       g.event('ko', this);
     }

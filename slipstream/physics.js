@@ -93,12 +93,37 @@ export function placeCar(car, pose) {
   car.grounded = true; car.air = 0; car.boost = 0; car.steer = 0; car.drift = 0; car.guide = null; car.rel = null; car.gn = pose.u.slice(); car.speed = 0; car.vf = 0;
 }
 
+// max yaw rate (rad/s) at full lock for a forward speed av (m/s)
+export function yawAuthority(av) {
+  return Math.min(av / (4.5 + 0.2 * av), 2.9 - 0.011 * av, STEER.a0 + STEER.a1 / Math.max(1, av));
+}
+// Steering wheel. Keyboard (digital) input winds on gradually, slower the faster you go, and springs back to
+// center quickly on release, so a tap is a nudge and holding is a turn. Analog input (autopilot) passes
+// through with its own fixed rate. inp.sens scales the keyboard wind-on rate (settings slider, 0.7..1.6).
+export function steerInput(car, inp, dt) {
+  if (inp.steer != null) {
+    const sr = (Math.sign(inp.steer) !== Math.sign(car.steer) && inp.steer !== 0) ? 10 : 6;
+    car.steer += clamp(inp.steer - car.steer, -dt * sr, dt * sr);
+    return;
+  }
+  const target = (inp.right ? 1 : 0) - (inp.left ? 1 : 0), s = car.steer, sens = inp.sens || 1;
+  // airborne the wheel moves at the low speed rates: air control is about small fast trims, not grip
+  const av = car.grounded ? Math.abs(car.vf || 0) : 0, k = clamp((av - STEER.v0) / (STEER.v1 - STEER.v0), 0, 1);
+  if (s !== 0 && (target === 0 || Math.sign(target) !== Math.sign(s))) {
+    // back to center (or through it on a reversal) at the return rate
+    const ns = s - Math.sign(s) * (STEER.retLo + (STEER.retHi - STEER.retLo) * k) * dt;
+    car.steer = Math.sign(ns) !== Math.sign(s) ? 0 : ns;
+    return;
+  }
+  const rin = (STEER.inLo + (STEER.inHi - STEER.inLo) * k) * sens;
+  car.steer += clamp(target - s, -dt * rin, dt * rin);
+}
+export const STEER = { inLo: 6.5, inHi: 4.5, v0: 8, v1: 50, retLo: 10, retHi: 7, a0: 0.9, a1: 60 };
+
 // input: {thr, brk, left, right, hb} booleans (or steer in [-1,1], +1 = right)
 export function stepCar(car, inp, world, ev) {
   const dt = DT;
-  const target = inp.steer != null ? inp.steer : (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
-  const sr = (Math.sign(target) !== Math.sign(car.steer) && target !== 0) ? 10 : 6;
-  car.steer += clamp(target - car.steer, -dt * sr, dt * sr);
+  steerInput(car, inp, dt);
   const prev = car.p.slice();
   let { v, f, u } = car;
   car.scrape = Math.max(0, car.scrape - dt * 4);
@@ -138,9 +163,9 @@ export function stepCar(car, inp, world, ev) {
     const drifting = inp.hb && Math.abs(vf) > 9;
     car.drift = drifting ? Math.min(1, car.drift + dt * 5) : Math.max(0, car.drift - dt * 2.2);
     const av = Math.abs(vf);
-    let yaw = car.steer * av / (4.5 + 0.2 * av) * (car.guide ? 0.3 : 1);
-    const cap = 2.9 - 0.011 * av;
-    yaw = clamp(yaw, -cap, cap) * (1 + 0.55 * car.drift);
+    // linear in the steer value (no hidden saturation), and speed sensitive: full lock at a crawl swings the
+    // nose round a hairpin, full lock at top speed is a firm sweeper, not a spin
+    let yaw = car.steer * yawAuthority(av) * (car.guide ? 0.3 : 1) * (1 + 0.55 * car.drift);
     if (drifting) vf -= Math.sign(vf) * 4 * dt;
     const sgn = vf >= 0 ? 1 : -1;
     const fOld = f, rOld = r;
@@ -321,7 +346,11 @@ export function autopilot(car, track, state) {
   let adv = 99, a2 = 0, k = state.idx;
   const brakeDist = 12 + sp * sp / 60;
   while (a2 < brakeDist && k < state.idx + 400) { const s = S[(k) % n]; if (!track.closed && k >= n) break; adv = Math.min(adv, s.adv); const b = S[(k + 1) % n]; a2 += Math.hypot(b.p[0] - s.p[0], b.p[2] - s.p[2]); k++; }
-  const steer = car.guide ? clamp(-0.15 * (e - off), -0.25, 0.25) : clamp(-(1.8 * ang + 1.1 * Math.atan(0.3 * (e - off))), -1, 1);
+  let steer = car.guide ? clamp(-0.15 * (e - off), -0.25, 0.25) : clamp(-(1.8 * ang + 1.1 * Math.atan(0.3 * (e - off))), -1, 1);
+  if (!car.guide) { // the gains were tuned on the older, saturating steering curve: ask for the same yaw rate on the linear one
+    const av = Math.max(1, Math.abs(car.vf || sp)), want = clamp(steer * av / (4.5 + 0.2 * av), -(2.9 - 0.011 * av), 2.9 - 0.011 * av);
+    steer = clamp(want / yawAuthority(av), -1, 1);
+  }
   const thr = sp < adv + 1;
   const brk = sp > adv + 5;
   return { steer, thr, brk, hb: false };

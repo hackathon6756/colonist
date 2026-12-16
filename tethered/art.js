@@ -80,6 +80,7 @@ const LOOK = {
   plain: { top: [null, 0xcccccc], side: [null, 0x999999] },
 };
 const MAT = {};
+const DECK_RING = new THREE.MeshBasicMaterial({ color: 0x6cf0ff });
 function mat(spec, key) {
   if (MAT[key]) return MAT[key];
   const [tn, color, o = {}] = spec;
@@ -103,7 +104,133 @@ function scaleBoxUV(geo, sx, sy, sz, tile) {
 const GEO = {};
 function sphereGeo(r, w = 10, h = 8) { const k = `s${r}_${w}`; return GEO[k] || (GEO[k] = new THREE.SphereGeometry(r, w, h)); }
 
-export function buildPlatform(p) {
+// --- geometry baking (draw call reduction) ----------------------------------------
+// Meshes that never move relative to each other get merged into one mesh per material.
+// tint: materials that differ only in color share one vertex-colored material.
+const _inv = new THREE.Matrix4(), _rel = new THREE.Matrix4(), _nm = new THREE.Matrix3(), _bv = new THREE.Vector3();
+const TINTED = new Map();
+function matSig(m) {
+  return [m.type, m.map ? m.map.uuid : '-', m.emissiveMap ? m.emissiveMap.uuid : '-', m.roughness, m.metalness, m.emissive ? m.emissive.getHex() : '-', m.emissiveIntensity,
+    m.transparent ? 1 : 0, m.opacity, m.side, m.alphaTest, m.depthWrite ? 1 : 0].join('|');
+}
+function tintedMat(m) {
+  const k = matSig(m); let t = TINTED.get(k);
+  if (!t) { t = m.clone(); t.color = new THREE.Color(1, 1, 1); t.vertexColors = true; TINTED.set(k, t); }
+  return t;
+}
+function mergeItems(items, tint) {
+  let n = 0; for (const it of items) n += it.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = tint ? new Float32Array(n * 3) : null;
+  let k = 0;
+  for (const it of items) {
+    const g = it.mesh.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, I = g.index;
+    _nm.getNormalMatrix(it.rel);
+    const c = it.mat.color || { r: 1, g: 1, b: 1 };
+    for (let i = it.start; i < it.start + it.count; i++) {
+      const vi = I ? I.getX(i) : i;
+      _bv.fromBufferAttribute(P, vi).applyMatrix4(it.rel); pos[k * 3] = _bv.x; pos[k * 3 + 1] = _bv.y; pos[k * 3 + 2] = _bv.z;
+      if (N) { _bv.fromBufferAttribute(N, vi).applyMatrix3(_nm).normalize(); nor[k * 3] = _bv.x; nor[k * 3 + 1] = _bv.y; nor[k * 3 + 2] = _bv.z; }
+      if (U) { uv[k * 2] = U.getX(vi); uv[k * 2 + 1] = U.getY(vi); }
+      if (col) { col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b; }
+      k++;
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.computeBoundingSphere(); geo.computeBoundingBox();
+  return geo;
+}
+function collectMeshes(o, out, recursive) {
+  for (const c of o.children) {
+    if (c.userData.keep) continue;
+    if (c.isMesh && !c.isInstancedMesh && c.geometry && c.geometry.attributes.position) { out.push(c); collectMeshes(c, out, true); }
+    else if (recursive && !c.isSprite && !c.isPoints && !c.isInstancedMesh) collectMeshes(c, out, true);
+  }
+}
+function collectKeeps(o, out) { for (const c of o.children) { if (c.userData.keep) out.push(c); else collectKeeps(c, out); } }
+// Merge the meshes under `node` into one mesh per material (in node space).
+// recursive: also swallow plain groups (static props). Otherwise only meshes hanging directly off node
+// (and their mesh children) are merged, so animated child groups stay intact.
+export function bake(node, { recursive = true, tint = false, proxy = false } = {}) {
+  node.updateMatrixWorld(true);
+  _inv.copy(node.matrixWorld).invert();
+  const meshes = []; collectMeshes(node, meshes, recursive);
+  if (!meshes.length || (meshes.length === 1 && !tint && !Array.isArray(meshes[0].material))) return node;
+  const buckets = new Map();
+  for (const m of meshes) {
+    const rel = new THREE.Matrix4().multiplyMatrices(_inv, m.matrixWorld);
+    const g = m.geometry, total = g.index ? g.index.count : g.attributes.position.count;
+    const mats = Array.isArray(m.material) ? m.material : [m.material];
+    const groups = Array.isArray(m.material) && g.groups.length ? g.groups : [{ start: 0, count: total, materialIndex: 0 }];
+    for (const gr of groups) {
+      const mat = mats[gr.materialIndex]; if (!mat) continue;
+      const useTint = tint && mat.isMeshStandardMaterial && !mat.vertexColors;
+      const key = useTint ? 'T' + matSig(mat) : mat.uuid;
+      let b = buckets.get(key); if (!b) { b = { mat: useTint ? tintedMat(mat) : mat, tint: useTint, items: [], cast: false, recv: false, order: 0 }; buckets.set(key, b); }
+      b.items.push({ mesh: m, rel, start: gr.start, count: Math.min(gr.count, total - gr.start), mat });
+      b.cast = b.cast || m.castShadow; b.recv = b.recv || m.receiveShadow; b.order = Math.max(b.order, m.renderOrder);
+    }
+  }
+  if (recursive) {
+    const keeps = []; collectKeeps(node, keeps);
+    for (const kp of keeps) { kp.updateMatrixWorld(true); _rel.multiplyMatrices(_inv, kp.matrixWorld); kp.removeFromParent(); _rel.decompose(kp.position, kp.quaternion, kp.scale); }
+    node.clear();
+    for (const kp of keeps) node.add(kp);
+  } else {
+    for (const m of meshes) if (m.parent === node) node.remove(m);
+  }
+  const out = [];
+  for (const b of buckets.values()) {
+    const mesh = new THREE.Mesh(mergeItems(b.items, b.tint), b.mat);
+    mesh.castShadow = b.cast; mesh.receiveShadow = b.recv; mesh.renderOrder = b.order; mesh.userData.baked = true;
+    node.add(mesh); out.push(mesh);
+  }
+  node.userData.bakedMeshes = out;
+  if (proxy) addShadowProxy(node, out);
+  return node;
+}
+// One position-only mesh that only the sun's shadow camera sees (layer 1), so a multi-material object
+// costs one draw call in the shadow pass instead of one per material.
+export const SHADOW_LAYER = 1;
+const SHADOW_MAT = new THREE.MeshBasicMaterial();
+export function addShadowProxy(node, parts) {
+  parts = parts.filter(m => m.castShadow && !m.material.transparent);
+  if (parts.length < 2) return null;
+  let n = 0; for (const m of parts) n += m.geometry.attributes.position.count;
+  const pos = new Float32Array(n * 3); let o = 0;
+  for (const m of parts) { const arr = m.geometry.attributes.position.array; pos.set(arr, o); o += arr.length; m.castShadow = false; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.computeBoundingSphere();
+  const px = new THREE.Mesh(g, SHADOW_MAT); px.castShadow = true; px.layers.set(SHADOW_LAYER); px.userData.proxy = true; node.add(px);
+  return px;
+}
+
+// Low quality: swap physically based materials for cheap Lambert twins (big fill-rate win on integrated GPUs)
+const TWIN = new WeakMap();
+export function twinOf(m) {
+  if (!m || !m.isMeshStandardMaterial) return null;
+  let t = TWIN.get(m);
+  if (!t) {
+    t = new THREE.MeshLambertMaterial({ color: m.color, map: m.map, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity,
+      transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, side: m.side, vertexColors: m.vertexColors, depthWrite: m.depthWrite, fog: m.fog });
+    TWIN.set(m, t);
+  }
+  return t;
+}
+export function setLowMaterials(root, on) {
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    if (on) {
+      if (o.userData.hiMat) return;
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      if (!ms.some(m => m && m.isMeshStandardMaterial)) return;
+      o.userData.hiMat = o.material;
+      o.material = Array.isArray(o.material) ? o.material.map(m => twinOf(m) || m) : (twinOf(o.material) || o.material);
+    } else if (o.userData.hiMat) { o.material = o.userData.hiMat; o.userData.hiMat = null; }
+  });
+}
+
+export function buildPlatform(p, opts = {}) {
   const root = new THREE.Group();
   const uniq = p.t === 'vanish' || p.t === 'crumble';
   const { top, side, L } = lookMats(p.look, uniq);
@@ -118,7 +245,7 @@ export function buildPlatform(p) {
     }
     if (p.look === 'barrel') { for (const y of [-0.22, 0.22]) { const band = new THREE.Mesh(new THREE.TorusGeometry(p.r + 0.01, 0.05, 6, 28), mat([null, 0x8a5a10, { metal: 0.5 }], 'band')); band.rotation.x = Math.PI / 2; band.position.y = y * H; main.add(band); } }
     if (p.look === 'tower') { const legM = mat([null, 0x5a4030], 'leg'); for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.6; const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 6), legM); leg.position.set(Math.cos(a) * p.r * 0.7, -3.3, Math.sin(a) * p.r * 0.7); main.add(leg); } const tank = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.92, p.r * 0.92, 1.6, 24), side); tank.position.y = -H / 2 - 0.8; main.add(tank); }
-    if (p.look === 'deck') { const ring = new THREE.Mesh(new THREE.TorusGeometry(p.r, 0.06, 6, 40), new THREE.MeshBasicMaterial({ color: 0x6cf0ff })); ring.rotation.x = Math.PI / 2; ring.position.y = H / 2; main.add(ring); }
+    if (p.look === 'deck') { const ring = new THREE.Mesh(new THREE.TorusGeometry(p.r, 0.06, 6, 40), DECK_RING); ring.rotation.x = Math.PI / 2; ring.position.y = H / 2; main.add(ring); }
   } else if (L.cyl) {
     // pipes: drawn round, collider is the box
     const geo = new THREE.CylinderGeometry(p.hz, p.hz, L2, 16, 1); geo.rotateZ(Math.PI / 2);
@@ -134,7 +261,7 @@ export function buildPlatform(p) {
     if (p.look === 'hook' || (p.look === 'lift' && p.motion)) { const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 30, 4), mat([null, 0x222222, { metal: 0.8 }], 'cable')); cable.position.y = 15 + H / 2; main.add(cable); if (p.look === 'hook') { const hk = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.07, 6, 12, Math.PI * 1.4), mat([null, 0xffc531, { metal: 0.6 }], 'hookm')); hk.position.y = H / 2 + 1.2; main.add(hk); } }
     if (p.look === 'garden' || p.look === 'planter') { const bush = mat([null, 0x3f8a32], 'bush'), fl = mat([null, 0xff7aa8, { emissive: 0x401020 }], 'flower'); for (let i = 0; i < (p.look === 'garden' ? 3 : 2); i++) { const b = new THREE.Mesh(sphereGeo(0.32 + (i % 2) * 0.12), i === 1 && p.look === 'planter' ? fl : bush); const sx = (i % 2 ? 1 : -1) * (L2 / 2 - 0.4), sz = (i - 1) * (W / 2 - 0.4); b.position.set(sx, H / 2 + 0.12, sz * 0.9); b.scale.y = 0.7; main.add(b); } }
     if (p.look === 'awning') { const dome = new THREE.Mesh(new THREE.CylinderGeometry(W / 2, W / 2, L2, 16, 1, false, 0, Math.PI), top); dome.rotation.z = Math.PI / 2; dome.scale.set(1, 1, 0.18); dome.position.y = H / 2 - 0.02; main.add(dome); }
-    if (p.look === 'summit') { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 9, 10), mat([null, 0xdfe6ff, { metal: 0.6 }], 'pole')); pole.position.set(0, H / 2 + 4.5, 0); main.add(pole); const lamp = new THREE.Mesh(sphereGeo(0.9, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe27a })); lamp.position.set(0, H / 2 + 9.4, 0); main.add(lamp); root.userData.lamp = lamp; const ring = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.1, 6, 48), new THREE.MeshBasicMaterial({ color: 0xffe27a })); ring.rotation.x = Math.PI / 2; ring.position.y = H / 2 + 0.05; main.add(ring); }
+    if (p.look === 'summit') { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 9, 10), mat([null, 0xdfe6ff, { metal: 0.6 }], 'pole')); pole.position.set(0, H / 2 + 4.5, 0); main.add(pole); const lamp = new THREE.Mesh(sphereGeo(0.9, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe27a })); lamp.position.set(0, H / 2 + 9.4, 0); lamp.userData.keep = true; main.add(lamp); root.userData.lamp = lamp; const ring = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.1, 6, 48), new THREE.MeshBasicMaterial({ color: 0xffe27a })); ring.rotation.x = Math.PI / 2; ring.position.y = H / 2 + 0.05; main.add(ring); }
     if (p.look === 'solar') { const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, H + 0.3, 12), mat([null, 0xdde3ff, { metal: 0.7 }], 'hub')); main.add(hub); }
     if (p.look === 'hand') { const tip = new THREE.Mesh(new THREE.ConeGeometry(W * 0.75, 1.4, 4), side); tip.rotation.z = -Math.PI / 2; tip.position.x = L2 / 2 + 0.6; tip.scale.set(1, 1, 0.35); main.add(tip); }
   }
@@ -145,29 +272,38 @@ export function buildPlatform(p) {
   }
   main.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   root.add(main);
-  root.userData.main = main; root.userData.mats = uniq ? [top, side] : null;
+  root.userData.mats = uniq ? [top, side] : null;
+  if (!opts.raw) bake(root, { proxy: true }); // one mesh per material for this platform
+  root.userData.main = root;
   return root;
 }
 
 // --- climbers ------------------------------------------------------------------
+const CLIMBER_GLASS = new THREE.MeshStandardMaterial({ color: 0x0b1020, roughness: 0.08, metalness: 0.4 });
+const CLIMBER_EYE = new THREE.MeshBasicMaterial({ color: 0xbffcff });
+const EYE_GEO = new THREE.SphereGeometry(0.055, 10, 8);
 export const CREW = [
   { name: 'Pip', color: 0xff7a3d }, { name: 'Juno', color: 0x2ad4c4 }, { name: 'Moss', color: 0x9be04a }, { name: 'Vex', color: 0xb98cff },
 ];
 export function makeClimber(color) {
   const g = new THREE.Group();
+  // suit, boots, belt and lamp only differ in color, so after baking each body part is one draw call
   const suit = new THREE.MeshStandardMaterial({ color, roughness: 0.55 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x23242e, roughness: 0.6 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0xc9ced8, roughness: 0.3, metalness: 0.8 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x0b1020, roughness: 0.08, metalness: 0.4 });
-  const eyeM = new THREE.MeshBasicMaterial({ color: 0xbffcff });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x23242e, roughness: 0.55 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0xc9ced8, roughness: 0.55 });
+  const lampM = new THREE.MeshStandardMaterial({ color: 0xfff2b0, roughness: 0.55 });
+  const glass = CLIMBER_GLASS;
+  const eyeM = CLIMBER_EYE;
   const rig = new THREE.Group(); g.add(rig);
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.31, 0.5, 6, 14), suit); body.position.y = 0.78; rig.add(body);
   const head = new THREE.Group(); head.position.y = 1.4; rig.add(head);
   const helm = new THREE.Mesh(new THREE.SphereGeometry(0.31, 18, 14), suit); head.add(helm);
   const visor = new THREE.Mesh(new THREE.SphereGeometry(0.27, 18, 12, -Math.PI * 0.42, Math.PI * 0.84, Math.PI * 0.28, Math.PI * 0.42), glass); visor.position.z = 0.06; head.add(visor);
-  const eyes = [];
-  for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), eyeM); e.position.set(s * 0.1, 0.02, 0.31); e.scale.set(0.8, 1.3, 0.4); head.add(e); eyes.push(e); }
-  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.08, 10), new THREE.MeshBasicMaterial({ color: 0xfff2b0 })); lamp.rotation.x = Math.PI / 2; lamp.position.set(0, 0.22, 0.24); head.add(lamp);
+  // both eyes in one mesh (scaled together for blinks)
+  const eyeHold = new THREE.Group(); eyeHold.position.set(0, 0.02, 0.31); eyeHold.scale.set(0.8, 1.3, 0.4); head.add(eyeHold);
+  for (const s of [-1, 1]) { const e = new THREE.Mesh(EYE_GEO, eyeM); e.position.set(s * 0.1 / 0.8, 0, 0); eyeHold.add(e); }
+  bake(eyeHold); const eyes = [eyeHold];
+  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.08, 10), lampM); lamp.rotation.x = Math.PI / 2; lamp.position.set(0, 0.22, 0.24); head.add(lamp);
   const belt = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.055, 8, 20), dark); belt.rotation.x = Math.PI / 2; belt.position.y = 0.95; rig.add(belt);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.025, 6, 12), metal); ring.position.set(0, 0.95, 0.36); rig.add(ring);
   const pack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.45, 0.2), dark); pack.position.set(0, 0.95, -0.33); rig.add(pack);
@@ -180,7 +316,13 @@ export function makeClimber(color) {
     const boot = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.3), dark); boot.position.set(0, -0.42, 0.04); l.add(boot);
   }
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
-  return { group: g, rig, head, eyes, arms, legs, body, suit };
+  eyeHold.traverse(o => { o.castShadow = false; }); visor.castShadow = false;
+  // only the torso and head cast real-time shadows (limbs add draw calls for shadows nobody can see)
+  for (const l of [...arms, ...legs]) l.traverse(o => { o.castShadow = false; });
+  bake(rig, { recursive: false, tint: true }); bake(head, { recursive: false, tint: true });
+  for (const l of arms) bake(l, { recursive: false, tint: true });
+  for (const l of legs) bake(l, { recursive: false, tint: true });
+  return { group: g, rig, head, eyes, arms, legs, suit };
 }
 export function makeClunk() {
   const g = new THREE.Group();
@@ -192,10 +334,14 @@ export function makeClunk() {
   const band = new THREE.Mesh(new THREE.TorusGeometry(0.455, 0.035, 6, 30), rivet); ball.add(band);
   const face = new THREE.Group(); face.position.y = 0.45; g.add(face);
   const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 18), new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.2 })); plate.rotation.x = Math.PI / 2; plate.position.z = 0.44; face.add(plate);
-  const eyeM = new THREE.MeshBasicMaterial({ color: 0xffd34d }); const eyes = [];
-  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), eyeM); e.position.set(sx * 0.07, 0.02, 0.48); e.scale.set(1, 1.4, 0.5); face.add(e); eyes.push(e); }
+  const eyeM = new THREE.MeshBasicMaterial({ color: 0xffd34d });
+  const eyeHold = new THREE.Group(); eyeHold.position.set(0, 0.02, 0.48); face.add(eyeHold);
+  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), eyeM); e.position.set(sx * 0.07, 0, 0); eyeHold.add(e); }
+  bake(eyeHold); const eyes = [eyeHold];
   const hook = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.03, 6, 12), rivet); hook.position.set(0, 0.92, 0); g.add(hook);
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  face.traverse(o => { o.castShadow = false; }); hook.castShadow = false;
+  bake(ball); bake(face, { recursive: false });
   return { group: g, ball, face, eyes };
 }
 
@@ -222,10 +368,11 @@ export function buildHazard(h) {
     g.position.set(h.cx, h.top + 0.38, h.cz);
   } else if (h.type === 'orb') {
     const m = new THREE.MeshStandardMaterial({ color: 0x9aa0b8, metalness: 0.8, roughness: 0.4, emissive: 0x220a30 });
-    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(h.r, 0), m); core.castShadow = true;
+    const core = new THREE.Group(); const ico = new THREE.Mesh(new THREE.IcosahedronGeometry(h.r, 0), m); ico.castShadow = true; core.add(ico);
     for (let i = 0; i < 6; i++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.5, 6), m); const d = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]][i]; sp.position.set(d[0] * h.r, d[1] * h.r, d[2] * h.r); sp.lookAt(d[0] * 9, d[1] * 9, d[2] * 9); sp.rotateX(Math.PI / 2); core.add(sp); }
     const light = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff4fd8 })); light.position.y = h.r + 0.1; core.add(light);
-    g.add(core); g.userData.core = core;
+    core.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    bake(core); g.add(core); g.userData.core = core;
   }
   return g;
 }
@@ -343,6 +490,7 @@ export function makeNets(plats) {
   return grp;
 }
 
+const TICK_GEO = new THREE.BoxGeometry(0.12, 0.45, 0.05), TICK_MAT = new THREE.MeshBasicMaterial({ color: 0x222222 });
 export function makeSpire(zoneY, topY) {
   const g = new THREE.Group();
   const styles = ['shaft', 'junk', 'stone', 'glass', 'stormcol', 'truss'];
@@ -365,34 +513,63 @@ export function makeSpire(zoneY, topY) {
     const face = new THREE.Group(); face.position.set(Math.cos(a) * 4.45, cy + (k % 2) * 14 - 7, Math.sin(a) * 4.45); face.lookAt(Math.cos(a) * 20, face.position.y, Math.sin(a) * 20);
     const disc = new THREE.Mesh(new THREE.CircleGeometry(3, 40), new THREE.MeshStandardMaterial({ color: 0xfff6dc, roughness: 0.5, emissive: 0x332a10 })); face.add(disc);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(3, 0.18, 6, 40), new THREE.MeshStandardMaterial({ color: 0xc89a3a, metalness: 0.8, roughness: 0.3 })); face.add(rim);
-    for (let i = 0; i < 12; i++) { const tick = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.45, 0.05), new THREE.MeshBasicMaterial({ color: 0x222222 })); const b = i / 12 * Math.PI * 2; tick.position.set(Math.cos(b) * 2.55, Math.sin(b) * 2.55, 0.03); tick.rotation.z = b + Math.PI / 2; face.add(tick); }
+    for (let i = 0; i < 12; i++) { const tick = new THREE.Mesh(TICK_GEO, TICK_MAT); const b = i / 12 * Math.PI * 2; tick.position.set(Math.cos(b) * 2.55, Math.sin(b) * 2.55, 0.03); tick.rotation.z = b + Math.PI / 2; face.add(tick); }
     const hm = new THREE.MeshBasicMaterial({ color: 0x1c1a24 });
+    const hold = new THREE.Group(); hold.userData.keep = true; face.add(hold);
     const hh = new THREE.Group(), mh = new THREE.Group();
     const hb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.5, 0.05), hm); hb.position.y = 0.7; hh.add(hb);
     const mb = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.3, 0.05), hm); mb.position.y = 1.1; mh.add(mb);
-    hh.position.z = 0.06; mh.position.z = 0.08; face.add(hh); face.add(mh);
+    hh.position.z = 0.06; mh.position.z = 0.08; hold.add(hh); hold.add(mh);
     g.userData.clockHands.push([hh, mh]);
     g.add(face);
   }
   // beacon light at the top
   const cap = new THREE.Mesh(new THREE.ConeGeometry(4.6, 6, 32), new THREE.MeshStandardMaterial({ color: 0xdfe6ff, metalness: 0.6, roughness: 0.3 }));
   cap.position.y = topY + 9; g.add(cap);
+  bake(g, { tint: true });
   return g;
 }
 
+// Cloud billboards: one instanced draw call per layer (was one sprite draw call per puff)
 export function makeClouds(y0, y1, count = 60) {
-  const g = new THREE.Group(); const r = rnd(99);
+  const r = rnd(99);
   const [c, cx] = canvas(128, 128);
   const gr = cx.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(240,244,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   cx.fillStyle = gr; cx.fillRect(0, 0, 128, 128);
   const t = new THREE.CanvasTexture(c);
-  const m = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, color: 0xdfe6f5, opacity: 0.85, fog: true });
+  const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog]);
+  uniforms.map = { value: t }; uniforms.color = { value: new THREE.Color(0xdfe6f5) }; uniforms.opacity = { value: 0.85 };
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: true, uniforms,
+    vertexShader: `varying vec2 vUv;
+      #include <fog_pars_vertex>
+      void main() {
+        vUv = uv;
+        vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        vec2 sc = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
+        mvPosition.xy += position.xy * sc;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `uniform sampler2D map; uniform vec3 color; uniform float opacity; varying vec2 vUv;
+      #include <fog_pars_fragment>
+      void main() {
+        vec4 tx = texture2D(map, vUv);
+        gl_FragColor = vec4(color * tx.rgb, tx.a * opacity);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }`,
+  });
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), m, count);
+  const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sv = new THREE.Vector3();
   for (let i = 0; i < count; i++) {
-    const s = new THREE.Sprite(m); const a = r() * Math.PI * 2, d = 25 + r() * 160;
-    s.position.set(Math.cos(a) * d, y0 + r() * (y1 - y0), Math.sin(a) * d); const sc = 18 + r() * 40; s.scale.set(sc, sc * 0.5, 1);
-    g.add(s);
+    const a = r() * Math.PI * 2, d = 25 + r() * 160;
+    p.set(Math.cos(a) * d, y0 + r() * (y1 - y0), Math.sin(a) * d); const sc = 18 + r() * 40; sv.set(sc, sc * 0.5, 1);
+    M.compose(p, q, sv); mesh.setMatrixAt(i, M);
   }
-  return g;
+  mesh.instanceMatrix.needsUpdate = true; mesh.frustumCulled = false; mesh.userData.full = count;
+  return mesh;
 }
 
 export function makePlanet() {
@@ -418,10 +595,12 @@ export class ChainView {
     this.M = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.q2 = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.s = new THREE.Vector3(1, 1, 1); this.up = new THREE.Vector3(0, 1, 0); this.d = new THREE.Vector3();
     this.col = new THREE.Color();
   }
-  update(links) {
+  update(links, alpha = 1) {
     let k = 0; const step = 0.15;
+    const ip = this.ip || (this.ip = new Float32Array(64 * 3));
     for (const L of links) {
-      const p = L.p, n = L.n;
+      const n = L.n, P = L.p, Q = L.q || L.p, p = ip;
+      for (let i = 0; i < (n + 1) * 3; i++) p[i] = Q[i] + (P[i] - Q[i]) * alpha;
       let acc = 0, idx = 0;
       // walk the polyline placing links every `step` meters
       for (let i = 0; i < n && k < this.max; i++) {
@@ -445,9 +624,11 @@ export class ChainView {
 }
 
 // --- particles ------------------------------------------------------------------------
+function mv3(arr, i, j) { arr[i * 3] = arr[j * 3]; arr[i * 3 + 1] = arr[j * 3 + 1]; arr[i * 3 + 2] = arr[j * 3 + 2]; }
+const PART_ATTRS = [['position', 3], ['color', 3], ['size', 1], ['alpha', 1]];
 export class Particles {
   constructor(scene, max = 1500) {
-    this.max = max; this.n = 0;
+    this.max = max; this.n = 0; this.density = 1;
     this.pos = new Float32Array(max * 3); this.vel = new Float32Array(max * 3); this.col = new Float32Array(max * 3);
     this.life = new Float32Array(max); this.age = new Float32Array(max); this.size = new Float32Array(max); this.grav = new Float32Array(max); this.alpha = new Float32Array(max); this.drag = new Float32Array(max);
     const g = new THREE.BufferGeometry();
@@ -470,9 +651,11 @@ export class Particles {
     this.life[i] = life; this.age[i] = 0; this.size[i] = size; this.grav[i] = grav; this.drag[i] = drag; this.alpha[i] = 1;
   }
   burst(x, y, z, n, color, spd = 3, life = 0.8, size = 0.3, grav = 0, up = 0) {
+    n = Math.max(1, Math.round(n * this.density));
     for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, e = Math.random() * 2 - 1, s = spd * (0.4 + Math.random() * 0.6); const c = Array.isArray(color) ? color[(Math.random() * color.length) | 0] : color; this.emit(x, y, z, Math.cos(a) * s * Math.sqrt(1 - e * e), e * s + up, Math.sin(a) * s * Math.sqrt(1 - e * e), c, life * (0.6 + Math.random() * 0.6), size * (0.6 + Math.random() * 0.8), grav); }
   }
   dust(x, y, z, n = 10, color = 0xd8d0c0, spd = 2.2) {
+    n = Math.max(1, Math.round(n * this.density));
     for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = spd * (0.5 + Math.random() * 0.5); this.emit(x + Math.cos(a) * 0.3, y + 0.08, z + Math.sin(a) * 0.3, Math.cos(a) * s, 0.4 + Math.random() * 0.8, Math.sin(a) * s, color, 0.5 + Math.random() * 0.4, 0.35 + Math.random() * 0.3, -1, 4); }
   }
   update(dt) {
@@ -480,7 +663,7 @@ export class Particles {
     while (i < this.n) {
       this.age[i] += dt;
       if (this.age[i] >= this.life[i]) {
-        const j = --this.n; if (i !== j) { for (const arr of [this.pos, this.vel, this.col]) { arr[i * 3] = arr[j * 3]; arr[i * 3 + 1] = arr[j * 3 + 1]; arr[i * 3 + 2] = arr[j * 3 + 2]; } this.life[i] = this.life[j]; this.age[i] = this.age[j]; this.size[i] = this.size[j]; this.grav[i] = this.grav[j]; this.drag[i] = this.drag[j]; }
+        const j = --this.n; if (i !== j) { mv3(this.pos, i, j); mv3(this.vel, i, j); mv3(this.col, i, j); this.life[i] = this.life[j]; this.age[i] = this.age[j]; this.size[i] = this.size[j]; this.grav[i] = this.grav[j]; this.drag[i] = this.drag[j]; }
         continue;
       }
       const k = i * 3, d = Math.exp(-this.drag[i] * dt);
@@ -490,6 +673,9 @@ export class Particles {
       i++;
     }
     this.geo.setDrawRange(0, this.n);
-    for (const a of ['position', 'color', 'size', 'alpha']) this.geo.attributes[a].needsUpdate = true;
+    this.pts.visible = this.n > 0;
+    // only upload what is alive
+    const A = this.geo.attributes, n = this.n;
+    for (const [a, w] of PART_ATTRS) { const at = A[a]; at.clearUpdateRanges(); if (n) { at.addUpdateRange(0, n * w); at.needsUpdate = true; } }
   }
 }

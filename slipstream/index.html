@@ -16,7 +16,7 @@ a{color:inherit}
 canvas#c3d{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #labels{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
-.tag{position:absolute;transform:translate(-50%,-100%);font-weight:900;font-size:13px;padding:2px 8px;border-radius:8px;background:rgba(10,10,30,.55);border-bottom:3px solid var(--c,#fff);white-space:nowrap;text-shadow:0 1px 2px #000;letter-spacing:.3px}
+.tag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);will-change:transform;font-weight:900;font-size:13px;padding:2px 8px;border-radius:8px;background:rgba(10,10,30,.55);border-bottom:3px solid var(--c,#fff);white-space:nowrap;text-shadow:0 1px 2px #000;letter-spacing:.3px}
 .tag.fin{opacity:.6}
 /* ---------- top bar ---------- */
 #top{position:fixed;left:0;right:0;top:0;height:52px;display:flex;align-items:center;gap:8px;padding:0 14px;z-index:30;background:linear-gradient(rgba(8,9,26,.85),rgba(8,9,26,0));pointer-events:none}
@@ -54,7 +54,7 @@ label.l{font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:var(-
 .menuBtns .btn{justify-content:flex-start;padding:15px 20px;font-size:18px}
 .menuBtns .btn span{margin-left:auto;font-size:13px;opacity:.75;font-weight:700}
 .swatches{display:flex;gap:7px}
-.sw{width:30px;height:30px;border-radius:9px;border:2px solid transparent;cursor:pointer;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}
+.sw{width:30px;height:30px;padding:0;border-radius:9px;border:2px solid transparent;cursor:pointer;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}
 .sw.on{border-color:#fff;transform:scale(1.12)}
 /* track list */
 .tlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:10px 0 16px;max-width:980px}
@@ -150,6 +150,8 @@ body.racing #hud{display:block}
 #edUI>*{pointer-events:auto}
 #edLeft{position:absolute;left:14px;top:62px;bottom:120px;width:230px;padding:12px;overflow:auto;border-radius:16px}
 #edRight{position:absolute;right:14px;top:62px;width:300px;padding:14px;max-height:calc(100vh - 190px);overflow:auto}
+#edKeys{position:absolute;left:258px;right:328px;top:66px;margin:0 auto;max-width:max-content;text-align:center;font-size:12px;line-height:2;color:#e8f6ff;background:rgba(10,12,32,.62);border-radius:12px;padding:4px 12px;pointer-events:none}
+#edKeys b{color:var(--cy);margin-right:2px}
 #edStrip{position:absolute;left:14px;right:14px;bottom:14px;height:94px;padding:10px;display:flex;gap:6px;overflow-x:auto;align-items:center}
 .pal{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .pbtn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 4px;border-radius:11px;background:rgba(255,255,255,.07);border:1px solid var(--line);font-size:11.5px;font-weight:800;color:#fff}
@@ -169,6 +171,24 @@ input.field,select.field{width:100%}
 .mytracks .mt{display:flex;gap:6px;align-items:center;font-size:13px;background:rgba(255,255,255,.06);border-radius:9px;padding:5px 8px}
 .mytracks .mt b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .edhelp{font-size:12px;color:var(--mut);line-height:1.5;margin-top:10px}
+/* settings */
+.set{width:min(560px,94vw)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg .btn{flex:1;padding:9px 10px;font-size:15px;min-width:90px}
+.seg .btn.on{background:linear-gradient(135deg,#1fb7ff,var(--cy));color:#071426;border-color:transparent}
+.sethint{font-size:13px;color:var(--mut);margin-top:6px;line-height:1.45;min-height:19px}
+.sens{display:flex;gap:10px;align-items:center}
+.sens input{flex:1;accent-color:var(--cy);height:28px}
+.sens b{min-width:120px;font-size:14px}
+.sens .btn{padding:7px 12px;font-size:14px}
+/* fps counter */
+#fpsBox{position:fixed;left:50%;top:56px;transform:translateX(-50%);z-index:40;font:800 12px ui-monospace,Menlo,Consolas,monospace;color:#d8fbff;background:rgba(0,0,0,.55);padding:3px 9px;border-radius:7px;pointer-events:none;display:none;white-space:nowrap}
+#fpsBox.on{display:block}
+#fpsBox b{color:var(--gr)}#fpsBox b.mid{color:var(--yl)}#fpsBox b.bad{color:#ff5a6e}
+/* cheap mode: backdrop blur over a live 3D canvas is costly on integrated GPUs */
+body.lowfx .card,body.lowfx .hp{backdrop-filter:none;-webkit-backdrop-filter:none}
+body.lowfx .card{background:rgba(12,14,36,.93)}
+body.lowfx .hp{background:rgba(10,12,32,.78)}
 </style>
 </head>
 <body>
@@ -185,6 +205,7 @@ input.field,select.field{width:100%}
   <a class="tb" href="../">🕹 Games</a>
   <div class="t">SLIP<span>STREAM</span></div>
   <button class="tb" id="bHelp" title="How to play">? How to play</button>
+  <button class="tb" id="bSettings" title="Settings">⚙ Settings</button>
   <button class="tb" id="bMute" title="Sound (M)">🔊</button>
 </div>
 
@@ -219,6 +240,7 @@ input.field,select.field{width:100%}
         <button class="btn cy" id="bSolo">⏱ Time trial <span>beat your ghost</span></button>
         <button class="btn" id="bEditor">🧱 Track editor <span>share a code</span></button>
         <button class="btn" id="bHelp2">❓ How to play</button>
+        <button class="btn" id="bSettings2">⚙ Settings <span>graphics, fps, camera</span></button>
       </div>
     </div>
   </div>
@@ -307,13 +329,13 @@ input.field,select.field{width:100%}
       <div class="k"><span>Steer</span><span><span class="kbd">A</span><span class="kbd">D</span> / <span class="kbd">←</span><span class="kbd">→</span></span></div>
       <div class="k"><span>Handbrake drift</span><span><span class="kbd">Space</span></span></div>
       <div class="k"><span>Respawn at checkpoint</span><span><span class="kbd">R</span></span></div>
-      <div class="k"><span>Restart run (solo)</span><span><span class="kbd">Enter</span> / <span class="kbd">⌫</span></span></div>
+      <div class="k"><span>Restart run (solo)</span><span><span class="kbd">T</span> / <span class="kbd">Enter</span></span></div>
       <div class="k"><span>Camera</span><span><span class="kbd">C</span></span></div>
       <div class="k"><span>Mute</span><span><span class="kbd">M</span></span></div>
-      <div class="k"><span>Menu / pause</span><span><span class="kbd">Esc</span></span></div>
+      <div class="k"><span>Menu / pause / settings</span><span><span class="kbd">Esc</span></span></div>
       <div class="k"><span>Air control</span><span>steer + <span class="kbd">W</span><span class="kbd">S</span> mid-jump</span></div>
     </div>
-    <p><b style="color:var(--cy)">Boost pads</b> fling you past top speed. <b style="color:var(--yl)">Yellow gates</b> are checkpoints, and the glowing one is next. <b style="color:var(--pk)">Loops</b> need speed: arrive slow and gravity wins. Tap <span class="kbd">Space</span> into sharp turns to swing the tail around, then let go to grip.</p>
+    <p><b style="color:var(--cy)">Boost pads</b> fling you past top speed. <b style="color:var(--yl)">Yellow gates</b> are checkpoints, and the glowing one is next. <b style="color:var(--pk)">Loops</b> need speed: arrive slow and gravity wins. <b>Tap</b> <span class="kbd">A</span>/<span class="kbd">D</span> for a small nudge, <b>hold</b> it to turn: the wheel winds on and steering calms down at high speed. Too twitchy or too lazy? Settings has a steering slider. No mouse needed anywhere: <span class="kbd">Tab</span> and <span class="kbd">Enter</span> work every menu. Tap <span class="kbd">Space</span> into sharp turns to swing the tail around, then let go to grip.</p>
     <p><b>Online:</b> create a room, send the code or invite link, ready up. The host picks the track and laps. Everybody launches at the exact same moment, and the other cars are ghosts, so no bumping, just pure pace. <b>Editor:</b> snap pieces together, test drive, then copy the track code and drop it in the group chat.</p>
     <div class="row"><button class="btn cy" id="bHelpClose">Got it</button></div>
   </div>
@@ -347,12 +369,35 @@ input.field,select.field{width:100%}
     </div>
     <label class="l">My tracks</label>
     <div class="mytracks" id="edMine"></div>
-    <div class="edhelp">Drag to orbit, scroll to zoom. <span class="kbd">←</span><span class="kbd">→</span> select, <span class="kbd">Del</span> remove. A circuit must loop back into the Start; a sprint ends with a Finish. Overlapping road at the same height is not allowed (bridges are fine).</div>
+    <div class="edhelp">Mouse drag and scroll work on the 3D view too, but every control has a key (see the bar at the top). A circuit must loop back into the Start; a sprint ends with a Finish. Overlapping road at the same height is not allowed (bridges are fine).</div>
     <div class="row" style="margin-top:12px"><button class="btn sm" id="edExit">← Main menu</button></div>
   </div>
   <div class="card" id="edStrip"></div>
+  <div id="edKeys"><b>Camera</b> <span class="kbd">Q</span><span class="kbd">E</span> spin · <span class="kbd">R</span><span class="kbd">F</span> tilt · <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> pan · <span class="kbd">Z</span><span class="kbd">X</span> zoom · <span class="kbd">C</span> re-center<br><b>Track</b> <span class="kbd">←</span><span class="kbd">→</span> select piece · <span class="kbd">Tab</span> + <span class="kbd">Enter</span> add piece · <span class="kbd">Del</span> remove · <span class="kbd">Ctrl</span>+<span class="kbd">Z</span> undo · <span class="kbd">Esc</span> exit</div>
 </div>
 
+<!-- SETTINGS -->
+<section class="scr" id="scrSettings">
+  <div class="card set">
+    <h2>Set<em>tings</em></h2>
+    <p class="sub">Saved on this computer. School laptop wheezing? Pick Low, or leave Auto on and it will figure it out.</p>
+    <label class="l" style="margin-top:0">Graphics</label>
+    <div class="seg" id="stGfx"></div>
+    <div class="sethint" id="stGfxHint"></div>
+    <label class="l">FPS counter</label>
+    <div class="seg" id="stFps"></div>
+    <label class="l">Screen shake</label>
+    <div class="seg" id="stShake"></div>
+    <label class="l">Steering sensitivity <span style="text-transform:none;letter-spacing:0">(how fast A / D turn the wheel)</span></label>
+    <div class="sens"><input type="range" id="stSens" min="0.7" max="1.6" step="0.05" aria-label="Steering sensitivity"><b id="stSensV"></b><button class="btn" id="stSensReset">Reset</button></div>
+    <div class="sethint">Lower if the car feels twitchy, higher if it feels lazy. Tapping is a nudge, holding is a turn, and the wheel calms down at top speed either way.</div>
+    <label class="l">Camera <span style="text-transform:none;letter-spacing:0">(or press C while racing)</span></label>
+    <div class="seg" id="stCam"></div>
+    <div class="row" style="margin-top:18px"><button class="btn cy" id="bSetClose">Done</button></div>
+  </div>
+</section>
+
+<div id="fpsBox"></div>
 <div id="toast"></div>
 <script type="module" src="main.js"></script>
 </body>

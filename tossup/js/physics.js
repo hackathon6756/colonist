@@ -6,6 +6,14 @@ export const SUB = 2;          // substeps per tick
 export const TICK = 1 / 60;
 export const SDT = TICK / SUB;
 
+// Seedable RNG for everything that affects the simulation, so a match plays out the same
+// no matter how often the screen redraws (render effects keep using Math.random).
+export let rand = Math.random;
+export function seedRand(seed) {
+  let a = seed >>> 0;
+  rand = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
 // ---------- tiny 3x3 rotation helpers (row-major, world = M * local + p) ----------
 export const I3 = () => [1, 0, 0, 0, 1, 0, 0, 0, 1];
 export function rotY(a) { const c = Math.cos(a), s = Math.sin(a); return [c, 0, s, 0, 1, 0, -s, 0, c]; }
@@ -96,6 +104,7 @@ export class Shape {
 export class Particle {
   constructor(x, y, z, r, mass) {
     this.x = x; this.y = y; this.z = z; this.ox = x; this.oy = y; this.oz = z;
+    this.px = x; this.py = y; this.pz = z; // position at the start of the last tick (render interpolation)
     this.r = r; this.mass = mass; this.im = 1 / mass;
     this.ax = 0; this.ay = 0; this.az = 0;
     this.body = null; this.idx = 0; this.active = true;
@@ -106,7 +115,7 @@ export class Particle {
   vel(o) { o[0] = (this.x - this.ox) / SDT; o[1] = (this.y - this.oy) / SDT; o[2] = (this.z - this.oz) / SDT; return o; }
   setVel(vx, vy, vz) { this.ox = this.x - vx * SDT; this.oy = this.y - vy * SDT; this.oz = this.z - vz * SDT; }
   addVel(vx, vy, vz) { this.ox -= vx * SDT; this.oy -= vy * SDT; this.oz -= vz * SDT; }
-  place(x, y, z) { this.x = this.ox = x; this.y = this.oy = y; this.z = this.oz = z; }
+  place(x, y, z) { this.x = this.ox = this.px = x; this.y = this.oy = this.py = y; this.z = this.oz = this.pz = z; }
 }
 
 export class World {
@@ -184,30 +193,56 @@ export class World {
       b.x -= dx * f * wb; b.y -= dy * f * wb; b.z -= dz * f * wb;
     }
   }
+  // particle-vs-particle contacts. Bodies (a Dumpling is 7 particles, a prop is 1) are culled
+  // with bounding spheres first, so 8 players cost ~28 cheap sphere tests instead of ~1700 pairs.
+  bodyList() {
+    if (this._bl && this._blN === this.parts.length) return this._bl;
+    const map = new Map();
+    for (const p of this.parts) { const k = p.body || p; let e = map.get(k); if (!e) map.set(k, e = { parts: [], x: 0, y: 0, z: 0, r: 0, on: false }); e.parts.push(p); }
+    this._bl = [...map.values()]; this._blN = this.parts.length;
+    return this._bl;
+  }
   collidePairs() {
-    const ps = this.parts, n = ps.length;
-    for (let i = 0; i < n; i++) {
-      const a = ps[i]; if (!a.active || a.noPair) continue;
-      for (let j = i + 1; j < n; j++) {
-        const b = ps[j]; if (!b.active || b.noPair || a.body === b.body) continue;
-        if (a.ignore === b.body || b.ignore === a.body) continue;
-        const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, rr = a.r + b.r;
-        if (dx > rr || dx < -rr || dy > rr || dy < -rr || dz > rr || dz < -rr) continue;
-        const d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 >= rr * rr || d2 < 1e-10) continue;
-        const d = Math.sqrt(d2), pen = (rr - d) / d;
-        const wa = a.pinned ? 0 : a.im, wb = b.pinned ? 0 : b.im, w = wa + wb;
-        if (w <= 0) continue;
-        if (this.onBump) {
-          const rvx = (b.x - b.ox) - (a.x - a.ox), rvy = (b.y - b.oy) - (a.y - a.oy), rvz = (b.z - b.oz) - (a.z - a.oz);
-          const appr = -(rvx * dx + rvy * dy + rvz * dz) / d / SDT;
-          if (appr > 6) this.onBump(a, b, appr);
+    const bl = this.bodyList(), nb = bl.length;
+    for (const e of bl) {
+      let x = 0, y = 0, z = 0, n = 0;
+      for (const p of e.parts) if (p.active && !p.noPair) { x += p.x; y += p.y; z += p.z; n++; }
+      e.on = n > 0; if (!n) continue;
+      x /= n; y /= n; z /= n;
+      let r = 0;
+      for (const p of e.parts) if (p.active && !p.noPair) { const d = Math.sqrt((p.x - x) ** 2 + (p.y - y) ** 2 + (p.z - z) ** 2) + p.r; if (d > r) r = d; }
+      e.x = x; e.y = y; e.z = z; e.r = r;
+    }
+    for (let i = 0; i < nb; i++) {
+      const A = bl[i]; if (!A.on) continue;
+      for (let j = i + 1; j < nb; j++) {
+        const B = bl[j]; if (!B.on) continue;
+        const rr = A.r + B.r, dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z;
+        if (dx * dx + dy * dy + dz * dz > rr * rr) continue;
+        for (const a of A.parts) {
+          if (!a.active || a.noPair) continue;
+          for (const b of B.parts) if (b.active && !b.noPair) this.pair(a, b);
         }
-        const f = pen * 0.9 / w;
-        a.x -= dx * f * wa; a.y -= dy * f * wa; a.z -= dz * f * wa;
-        b.x += dx * f * wb; b.y += dy * f * wb; b.z += dz * f * wb;
       }
     }
+  }
+  pair(a, b) {
+    if (a.ignore === b.body || b.ignore === a.body) return;
+    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, rr = a.r + b.r;
+    if (dx > rr || dx < -rr || dy > rr || dy < -rr || dz > rr || dz < -rr) return;
+    const d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 >= rr * rr || d2 < 1e-10) return;
+    const d = Math.sqrt(d2), pen = (rr - d) / d;
+    const wa = a.pinned ? 0 : a.im, wb = b.pinned ? 0 : b.im, w = wa + wb;
+    if (w <= 0) return;
+    if (this.onBump) {
+      const rvx = (b.x - b.ox) - (a.x - a.ox), rvy = (b.y - b.oy) - (a.y - a.oy), rvz = (b.z - b.oz) - (a.z - a.oz);
+      const appr = -(rvx * dx + rvy * dy + rvz * dz) / d / SDT;
+      if (appr > 6) this.onBump(a, b, appr);
+    }
+    const f = pen * 0.9 / w;
+    a.x -= dx * f * wa; a.y -= dy * f * wa; a.z -= dz * f * wa;
+    b.x += dx * f * wb; b.y += dy * f * wb; b.z += dz * f * wb;
   }
   collideShapes(p) {
     for (const s of this.shapes) {
@@ -287,51 +322,55 @@ export class World {
       const d2 = qx * qx + qy * qy + qz * qz - tc * tc;
       if (d2 > s.br * s.br) continue;
       if (tc + s.br < 0 || tc - s.br > bt) continue;
-      const lo = s.toLocal(ox, oy, oz, [0, 0, 0]);
-      const ld = mtv(s.m, dx, dy, dz, [0, 0, 0]);
-      const hit = s.type === 'box' ? rayBox(lo, ld, s.h) : rayCyl(lo, ld, s.h);
-      if (hit && hit.t >= 0 && hit.t < bt) {
-        bt = hit.t;
-        const n = mv(s.m, hit.n[0], hit.n[1], hit.n[2], [0, 0, 0]);
-        best = { t: hit.t, shape: s, nx: n[0], ny: n[1], nz: n[2], x: ox + dx * hit.t, y: oy + dy * hit.t, z: oz + dz * hit.t };
+      const lo = s.toLocal(ox, oy, oz, RL);
+      const ld = mtv(s.m, dx, dy, dz, RD);
+      const t = s.type === 'box' ? rayBox(lo, ld, s.h) : rayCyl(lo, ld, s.h);
+      if (t >= 0 && t < bt) {
+        bt = t;
+        const n = mv(s.m, RN[0], RN[1], RN[2], T3);
+        if (!best) best = {};
+        best.t = t; best.shape = s; best.nx = n[0]; best.ny = n[1]; best.nz = n[2]; best.x = ox + dx * t; best.y = oy + dy * t; best.z = oz + dz * t;
       }
     }
     return best;
   }
 }
 
+// ray helpers in shape-local space: return hit distance (or -1) and leave the local normal in RN
+const RL = [0, 0, 0], RD = [0, 0, 0], RN = [0, 0, 0];
 function rayBox(o, d, h) {
   let tmin = -1e9, tmax = 1e9, axis = -1, sgn = 1;
   for (let i = 0; i < 3; i++) {
-    if (Math.abs(d[i]) < 1e-9) { if (Math.abs(o[i]) > h[i]) return null; continue; }
+    if (Math.abs(d[i]) < 1e-9) { if (Math.abs(o[i]) > h[i]) return -1; continue; }
     let t1 = (-h[i] - o[i]) / d[i], t2 = (h[i] - o[i]) / d[i], s = -1;
     if (t1 > t2) { const tt = t1; t1 = t2; t2 = tt; s = 1; }
     if (t1 > tmin) { tmin = t1; axis = i; sgn = s; }
     if (t2 < tmax) tmax = t2;
-    if (tmin > tmax) return null;
+    if (tmin > tmax) return -1;
   }
-  if (tmax < 0 || tmin < 0 || axis < 0) return null;
-  const n = [0, 0, 0]; n[axis] = sgn;
-  return { t: tmin, n };
+  if (tmax < 0 || tmin < 0 || axis < 0) return -1;
+  RN[0] = RN[1] = RN[2] = 0; RN[axis] = sgn;
+  return tmin;
 }
 function rayCyl(o, d, h) {
   const R = h[0], H = h[1];
-  let best = null;
+  let best = -1;
   const a = d[0] * d[0] + d[2] * d[2];
   if (a > 1e-9) {
     const b = 2 * (o[0] * d[0] + o[2] * d[2]), c = o[0] * o[0] + o[2] * o[2] - R * R, disc = b * b - 4 * a * c;
     if (disc >= 0) {
       const t = (-b - Math.sqrt(disc)) / (2 * a);
-      if (t >= 0 && Math.abs(o[1] + d[1] * t) <= H) { const x = o[0] + d[0] * t, z = o[2] + d[2] * t; best = { t, n: [x / R, 0, z / R] }; }
+      if (t >= 0 && Math.abs(o[1] + d[1] * t) <= H) { best = t; RN[0] = (o[0] + d[0] * t) / R; RN[1] = 0; RN[2] = (o[2] + d[2] * t) / R; }
     }
   }
   if (Math.abs(d[1]) > 1e-9) {
-    for (const cy of [H, -H]) {
+    for (let k = 0; k < 2; k++) {
+      const cy = k ? -H : H;
       if (cy > 0 ? !(o[1] > H && d[1] < 0) : !(o[1] < -H && d[1] > 0)) continue;
       const t = (cy - o[1]) / d[1];
       if (t < 0) continue;
       const x = o[0] + d[0] * t, z = o[2] + d[2] * t;
-      if (x * x + z * z <= R * R && (!best || t < best.t)) best = { t, n: [0, cy > 0 ? 1 : -1, 0] };
+      if (x * x + z * z <= R * R && (best < 0 || t < best)) { best = t; RN[0] = 0; RN[1] = cy > 0 ? 1 : -1; RN[2] = 0; }
     }
   }
   return best;

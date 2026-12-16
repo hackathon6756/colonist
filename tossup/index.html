@@ -117,6 +117,9 @@
   .code { font-size:44px; font-weight:1000; letter-spacing:4px; text-align:center; background:#0006; border-radius:16px; padding:8px; margin:6px 0 10px; }
   .plist { display:flex; flex-wrap:wrap; gap:8px; }
   .plist span { background:#ffffff14; border-radius:12px; padding:6px 10px 6px 6px; display:inline-flex; align-items:center; gap:7px; font-weight:800; font-size:14px; }
+  #fps { position:fixed; left:12px; bottom:12px; z-index:31; background:#000b; color:#bff7d8; font:700 12px ui-monospace, monospace; padding:4px 8px; border-radius:8px; pointer-events:none; white-space:pre; }
+  .setrow { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:10px 0; border-bottom:1px solid var(--line); }
+  .setrow:last-of-type { border-bottom:0; }
   #toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:#000d; padding:10px 18px; border-radius:14px; font-weight:800; z-index:60; transition: opacity .3s; }
   .cols { display:grid; grid-template-columns: 1fr 1fr; gap:18px; }
   @media (max-width:760px) { .cols { grid-template-columns: 1fr; } .big { min-width:220px; font-size:19px; } #feed { top:auto; bottom:110px; } }
@@ -150,6 +153,7 @@
   <span class="grow"></span>
   <button class="pill hidden" id="bPause" title="Pause (Esc)">II</button>
   <button class="pill" id="bHelp">How to play</button>
+  <button class="pill" id="bSet" title="Settings">⚙</button>
   <button class="pill" id="bMute" title="Mute (M)">🔊</button>
 </div>
 
@@ -224,16 +228,17 @@
 <div id="modal" class="hidden"><div class="panel" id="modalBody"></div></div>
 <div id="touch" class="hidden"><div class="stick"><div class="knob"></div></div><div class="btns"><button data-btn="punch">Punch</button><button data-btn="jump">Jump</button><button data-btn="grab">Grab</button></div></div>
 <div id="toast" class="hidden"></div>
+<div id="fps" class="hidden"></div>
 
 <template id="tplHelp">
   <button class="x" data-close>✕</button>
   <h2>How to play</h2>
   <p class="note" style="font-size:16px">Be the last Dumpling standing. Knock everyone off the arena, into the ocean, the oven, the gears, wherever is handy. Win a round to score a pip. First to 3 pips takes the match (or 1 or 5, your call in setup).</p>
   <div class="keys">
-    <div><b>Player 1</b><br>Move <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><br>Jump <kbd>Space</kbd> or <kbd>F</kbd><br>Punch <kbd>G</kbd> &nbsp; Grab <kbd>H</kbd> (hold)</div>
-    <div><b>Player 2</b><br>Move <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd><br>Jump <kbd>Right Ctrl</kbd> or <kbd>L</kbd><br>Punch <kbd>K</kbd> &nbsp; Grab <kbd>J</kbd> (hold)</div>
+    <div><b>Playing solo? (recommended)</b><br>Move <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows<br>Jump <kbd>Space</kbd> &nbsp; Punch <kbd>K</kbd> &nbsp; Grab: hold <kbd>J</kbd><br>No mouse needed. <kbd>Esc</kbd> menu &nbsp; <kbd>M</kbd> mute</div>
+    <div><b>Sharing a keyboard: Player 1</b><br>Move <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><br>Jump <kbd>Space</kbd> or <kbd>F</kbd><br>Punch <kbd>G</kbd> &nbsp; Grab <kbd>H</kbd> (hold)</div>
+    <div><b>Sharing a keyboard: Player 2</b><br>Move <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd><br>Jump <kbd>Right Ctrl</kbd> or <kbd>L</kbd><br>Punch <kbd>K</kbd> &nbsp; Grab <kbd>J</kbd> (hold)</div>
     <div><b>Controller</b><br>Move: left stick<br>Jump <kbd>A</kbd> &nbsp; Punch <kbd>X</kbd><br>Grab: hold <kbd>B</kbd>, <kbd>RB</kbd> or <kbd>RT</kbd></div>
-    <div><b>Playing solo?</b><br>Both key sets work for you.<br>Mouse: left click punch, right click grab.<br><kbd>Esc</kbd> pause &nbsp; <kbd>M</kbd> mute</div>
   </div>
   <h3>The moves</h3>
   <ul class="note" style="font-size:15px;line-height:1.6;padding-left:20px;margin:0">

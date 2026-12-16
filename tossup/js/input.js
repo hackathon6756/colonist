@@ -1,5 +1,6 @@
 // Keyboard (two players), gamepads (up to 4) and touch controls.
 const down = new Set();
+const pressed = new Set(); // keys pressed since the last frame, so a tap shorter than a frame is never lost
 const SCHEMES = {
   kb1: { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], jump: ['Space', 'KeyF'], punch: ['KeyG'], grab: ['KeyH'] },
   kb2: { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], jump: ['ControlRight', 'KeyL'], punch: ['KeyK'], grab: ['KeyJ'] },
@@ -15,16 +16,18 @@ export function initInput(canvas) {
   addEventListener('keydown', e => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     if (GAME_KEYS.has(e.code)) e.preventDefault();
-    if (!e.repeat) keyListeners.forEach(f => f(e));
+    if (!e.repeat) { keyListeners.forEach(f => f(e)); pressed.add(e.code); }
     down.add(e.code);
   });
   addEventListener('keyup', e => down.delete(e.code));
   addEventListener('blur', () => { down.clear(); mouse.l = mouse.r = false; });
-  canvas.addEventListener('mousedown', e => { if (e.button === 0) mouse.l = true; if (e.button === 2) mouse.r = true; });
+  // optional mouse extras (never required): the canvas can be swapped when graphics settings change
+  addEventListener('mousedown', e => { if (!e.target || e.target.tagName !== 'CANVAS') return; if (e.button === 0) mouse.l = true; if (e.button === 2) mouse.r = true; });
   addEventListener('mouseup', e => { if (e.button === 0) mouse.l = false; if (e.button === 2) mouse.r = false; });
-  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  addEventListener('contextmenu', e => { if (e.target && e.target.tagName === 'CANVAS') e.preventDefault(); });
 }
-const any = list => list.some(k => down.has(k));
+export function consumePresses() { pressed.clear(); }
+const any = list => list.some(k => down.has(k) || pressed.has(k));
 
 export function readKeys(scheme, useMouse) {
   const s = SCHEMES[scheme];

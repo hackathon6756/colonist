@@ -12,7 +12,21 @@ const course = buildCourse();
 const zoneY = course.zoneY;
 const TOP = course.summitY;
 const DT = 1 / 120;
-const SETTINGS = Object.assign({ sens: 1, invert: false, assist: true, shadows: true }, safeJSON(localStorage.getItem('tethered_settings')));
+const SETTINGS = Object.assign({ sens: 1, invert: false, assist: true, quality: 'auto', fps: false, shake: true, mouseLook: false, camSpeed: 1 }, safeJSON(localStorage.getItem('tethered_settings')));
+if (!['auto', 'low', 'medium', 'high'].includes(SETTINGS.quality)) SETTINGS.quality = 'auto';
+function saveSettings() { localStorage.setItem('tethered_settings', JSON.stringify(SETTINGS)); }
+// Graphics ladder. Low = 1, Medium = 3, High = 5. Auto walks the whole ladder based on measured frame rate.
+const QL = [
+  { name: 'Lowest', pr: 0.6, shadow: 0, low: true, part: 0.35, draw: 80, clouds: 0.3, city: false },
+  { name: 'Low', pr: 0.75, shadow: 0, low: true, part: 0.5, draw: 100, clouds: 0.45, city: false },
+  { name: 'Medium-', pr: 0.9, shadow: 1024, low: false, part: 0.75, draw: 160, clouds: 0.7, city: true },
+  { name: 'Medium', pr: 1, shadow: 1024, low: false, part: 1, draw: 220, clouds: 1, city: true },
+  { name: 'High-', pr: 1.25, shadow: 2048, low: false, part: 1, draw: 500, clouds: 1, city: true },
+  { name: 'High', pr: 1.5, shadow: 2048, low: false, part: 1, draw: 500, clouds: 1, city: true },
+];
+const FIXED_Q = { low: 1, medium: 3, high: 5 };
+let autoLvl = parseInt(localStorage.getItem('tethered_autolvl'), 10); if (!(autoLvl >= 0 && autoLvl <= 5)) autoLvl = 3;
+let qLevel = SETTINGS.quality === 'auto' ? autoLvl : FIXED_Q[SETTINGS.quality];
 const BEST_KEY = 'tethered_best_v1';
 let BEST = safeJSON(localStorage.getItem(BEST_KEY));
 function safeJSON(s) { try { return JSON.parse(s || '{}') || {}; } catch (e) { return {}; } }
@@ -28,16 +42,16 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 // ---------------------------------------------------------------- renderer + scene
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.shadowMap.enabled = !!SETTINGS.shadows; renderer.shadowMap.type = THREE.PCFShadowMap;
+// antialiasing is fixed when the context is created: on for Medium and up (Auto remembers where it settled last time)
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: qLevel >= 2, powerPreference: 'high-performance' });
+renderer.shadowMap.enabled = QL[qLevel].shadow > 0; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x1d3a3c, 40, 300);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 3000);
 const hemi = new THREE.HemisphereLight(0x9fd6cf, 0x2a3328, 1.3); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048); const SC = sun.shadow.camera; SC.left = -24; SC.right = 24; SC.top = 24; SC.bottom = -24; SC.near = 1; SC.far = 160; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+sun.shadow.mapSize.set(QL[qLevel].shadow || 1024, QL[qLevel].shadow || 1024); const SC = sun.shadow.camera; SC.left = -24; SC.right = 24; SC.top = 24; SC.bottom = -24; SC.near = 1; SC.far = 105; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
 scene.add(sun); scene.add(sun.target);
 const SUN_DIR = new THREE.Vector3(0.45, 0.8, 0.35).normalize();
 const sky = ART.makeSky(); scene.add(sky);
@@ -55,13 +69,27 @@ const chainView = new ART.ChainView(scene);
 const platViews = [];
 const beltMaps = [];
 const netView = ART.makeNets(course.nets.map(id => course.plats[id])); scene.add(netView);
+// Static platforms are merged into tall vertical chunks (one mesh per material per chunk) so the whole
+// tower costs a few dozen draw calls instead of a thousand. Moving and breakable ones stay separate.
+const CHUNK_H = 18, chunks = new Map();
+const isStatic = (p) => !p.motion && p.t !== 'crumble' && p.t !== 'vanish' && !p.conv && !p.summit;
 for (const p of course.plats) {
   if (p.net) { platViews[p.id] = netView; continue; }
-  const v = ART.buildPlatform(p); v.position.set(p.bx, p.by, p.bz); v.rotation.y = p.byaw; scene.add(v); platViews[p.id] = v;
+  let v;
+  if (isStatic(p)) {
+    const band = Math.floor((p.by + p.hy) / CHUNK_H);
+    let ch = chunks.get(band); if (!ch) { ch = new THREE.Group(); ch.userData.y = (band + 0.5) * CHUNK_H; chunks.set(band, ch); }
+    const raw = ART.buildPlatform(p, { raw: true }); raw.position.set(p.bx, p.by, p.bz); raw.rotation.y = p.byaw; ch.add(raw);
+    v = new THREE.Group(); // stand-in that only carries userData (checkpoint ring, flag)
+  } else {
+    v = ART.buildPlatform(p, { raw: !!p.conv }); v.position.set(p.bx, p.by, p.bz); v.rotation.y = p.byaw; scene.add(v);
+  }
+  platViews[p.id] = v;
   if (p.conv) {
-    const main = v.userData.main; const mats = main.material.slice(); const top = mats[2].clone(); top.map = mats[2].map.clone(); top.map.needsUpdate = true;
+    const main = v.children[0]; const mats = main.material.slice(); const top = mats[2].clone(); top.map = mats[2].map.clone(); top.map.needsUpdate = true;
     top.map.repeat.set(p.hx * 2 / 2.5, p.hz * 2 / 2.5); if (p.conv < 0) { top.map.center.set(0.5, 0.5); top.map.rotation = Math.PI; }
     mats[2] = top; main.material = mats; beltMaps.push([p, top.map]);
+    ART.bake(v, { proxy: true });
   }
   if (p.cp && !p.start) {
     const zc = new THREE.Color(ZONES[p.zone].accent);
@@ -74,9 +102,13 @@ for (const p of course.plats) {
     flag.position.set(pole.position.x, pole.position.y + 1.0, pole.position.z); flag.position.x += 0.45 * Math.cos(p.th + 1.57); flag.position.z += 0.45 * Math.sin(p.th + 1.57); flag.rotation.y = -p.th; scene.add(flag); v.userData.flag = flag;
   }
 }
+// each chunk also gets a single shadow-only proxy (seen by the sun's shadow camera, not the main camera)
+for (const ch of chunks.values()) { ART.bake(ch, { tint: true, proxy: true }); scene.add(ch); }
+const SHADOW_LAYER = ART.SHADOW_LAYER;
+sun.shadow.camera.layers.enable(SHADOW_LAYER);
+const chunkList = [...chunks.values()];
 const hazViews = course.hazards.map(h => { const g = ART.buildHazard(h); scene.add(g); return g; });
 const signViews = course.signs.map(s => { const p = course.plats[s.pid]; const sp = ART.makeSign(s.text, ZONES[p.zone].accent); sp.position.set(p.bx, p.by + p.hy + 3.1, p.bz); scene.add(sp); return sp; });
-const rayTargets = [];
 // mark the platforms right before teamwork spots so we can coach players the first time they get there
 for (let i = 0; i + 1 < course.route.length; i++) {
   const A = course.plats[course.route[i]], B = course.plats[course.route[i + 1]];
@@ -85,7 +117,7 @@ for (let i = 0; i + 1 < course.route.length; i++) {
   else if (Math.hypot(B.bx - A.bx, B.bz - A.bz) - A.hx - B.hx > 3.3) A.tip = 'gap';
 }
 const TIPS = {
-  solo: { gap: 'Solo tip: sprint at the gap, tap E to lob Clunk, then jump right after it.', boost: 'Solo tip: heave Clunk to the wall, hop on it, jump up, then walk away to haul it in.' },
+  solo: { gap: 'Solo tip: sprint at the gap, tap F to lob Clunk, then jump right after it.', boost: 'Solo tip: heave Clunk (F) to the wall, hop on it, jump up, then walk away to haul it in.' },
   team: { gap: 'Too far for one chain. Everyone jump at the same time. Count it down out loud.', boost: 'Boost wall: one of you stands at the wall, the other jumps on their head. Then haul.' },
 };
 // wind streak emitters
@@ -102,6 +134,7 @@ function viewFor(b) {
   blob.rotation.x = -Math.PI / 2; blob.renderOrder = 1; scene.add(blob); v.blob = blob;
   if (b.tag) { v.tag = ART.makeNameTag(b.tag, '#' + b.color.toString(16).padStart(6, '0')); scene.add(v.tag); }
   scene.add(v.group); v.yaw = b.yaw; bodyViews.set(b, v);
+  if (lowMats) ART.setLowMaterials(v.group, true);
   return v;
 }
 function clearViews() { for (const [, v] of bodyViews) { scene.remove(v.group); scene.remove(v.blob); if (v.tag) scene.remove(v.tag); } bodyViews.clear(); }
@@ -111,9 +144,9 @@ let world = null;
 const G = {
   phase: 'menu', kind: 'solo', mode: 'normal', bodies: [], players: [], locals: [], ball: null,
   time: 0, running: false, best: 0, cpIdx: 0, zoneSeen: 0, falls: 0, bigFall: 0, tideY: -5, ended: false,
-  regroupT: 0, startDelay: 0, countdown: 0, hintT: 0, simAcc: 0, net: null,
+  regroupT: 0, startDelay: 0, countdown: 0, hintT: 0, simAcc: 0, alpha: 1, net: null,
 };
-const cam = { yaw: 0, pitch: 0.32, dist: 8, focus: new THREE.Vector3(0, 2, -11), shake: 0, lastMouse: -10, curDist: 8 };
+const cam = { yaw: 0, pitch: 0.32, dist: 8, focus: new THREE.Vector3(0, 2, -11), shake: 0, lastMouse: -10, curDist: 8, turnV: 0, tiltV: 0 };
 window.__T = { G, course, C, get world() { return world; } };
 
 function startPositions(n) {
@@ -168,7 +201,7 @@ function startRun(kind, mode, opts = {}) {
   showScreen(null); $('hud').classList.add('on');
   $('hMode').textContent = (kind === 'solo' ? 'SOLO · ' : kind === 'local2' ? 'COUCH · ' : 'ONLINE · ') + MODES[mode].label.toUpperCase();
   buildBar();
-  showHint(kind === 'local2' ? 'P1: WASD + Space · P2: Arrows + Enter · Click to aim the camera' : kind === 'solo' ? 'WASD move · Space jump · Shift sprint · E heave Clunk · Click to aim the camera' : 'WASD move · Space jump · Shift sprint · Click to aim the camera', 7);
+  showHint(kind === 'local2' ? 'P1: WASD + Space + Left Shift · P2: Arrows + Enter + Right Shift · Q / E turn the camera' : kind === 'solo' ? 'WASD move · Space jump · Shift sprint · F heave Clunk · Q / E turn the camera' : 'WASD move · Space jump · Shift sprint · Q / E turn the camera', 8);
   $('netTag').style.display = kind === 'online' ? 'block' : 'none';
   sfx.unlock();
 }
@@ -202,19 +235,24 @@ addEventListener('keydown', (e) => {
   if (e.target && e.target.tagName === 'INPUT') return;
   sfx.unlock();
   const k = e.code;
+  // a HUD button tapped with the touchpad keeps focus; in play the keyboard belongs to the climber, not that button
+  // (otherwise Enter, the solo jump alias, would re-press Pause or Mute)
+  if ((G.phase === 'play' || G.phase === 'paused') && document.activeElement && document.activeElement.tagName === 'BUTTON' && document.activeElement.closest('#hud')) {
+    document.activeElement.blur(); if (k === 'Enter' || k === 'NumpadEnter' || k === 'Space') e.preventDefault();
+  }
   if (!e.repeat) {
     if (k === 'Escape') { if (G.phase === 'play') pause(); else if (G.phase === 'paused') resume(); }
     if (k === 'KeyM') toggleMute();
-    if (k === 'KeyC' && G.phase === 'play') { cam.yaw = camAssistYaw(G.locals[0] ? G.locals[0].pos : cam.focus); cam.pitch = 0.3; }
+    if (k === 'KeyC' && G.phase === 'play') { cam.yaw = camAssistYaw(G.locals[0] ? G.locals[0].pos : cam.focus); cam.pitch = 0.3; cam.dist = 8; }
     if (G.phase === 'play' && G.countdown <= 0) {
       const p1 = G.locals[0], p2 = G.kind === 'local2' ? G.locals[1] : null;
       if (k === 'Space' && p1) p1.input.jumpPressed = true;
       if ((k === 'Enter' || k === 'NumpadEnter' || k === 'Numpad0') && p2) p2.input.jumpPressed = true;
       if ((k === 'Enter' || k === 'NumpadEnter') && !p2 && p1 && G.kind !== 'local2') p1.input.jumpPressed = true;
-      if (k === 'KeyE' && p1) p1.input.heavePressed = true;
+      if (k === 'KeyF' && p1) p1.input.heavePressed = true;
     }
   }
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k) && G.phase === 'play') e.preventDefault();
+  if (G.phase === 'play' && (k === 'Space' || k.startsWith('Arrow') || k === 'Minus' || k === 'Equal' || k === 'Tab')) e.preventDefault();
   keys.add(k);
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
@@ -222,7 +260,7 @@ addEventListener('blur', () => keys.clear());
 let dragging = false, lastMX = 0, lastMY = 0;
 canvas.addEventListener('mousedown', (e) => {
   sfx.unlock();
-  if (G.phase === 'play' && !document.pointerLockElement && canvas.requestPointerLock) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (err) { } }
+  if (G.phase === 'play' && SETTINGS.mouseLook && !document.pointerLockElement && canvas.requestPointerLock) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (err) { } }
   dragging = true; lastMX = e.clientX; lastMY = e.clientY;
 });
 addEventListener('mouseup', () => { dragging = false; });
@@ -236,7 +274,8 @@ addEventListener('mousemove', (e) => {
   cam.yaw -= dx * s; cam.pitch = clamp(cam.pitch + dy * s * (SETTINGS.invert ? -1 : 1), -0.45, 1.25);
   if (Math.abs(dx) + Math.abs(dy) > 1) cam.lastMouse = performance.now() / 1000;
 });
-canvas.addEventListener('wheel', (e) => { cam.dist = clamp(cam.dist + Math.sign(e.deltaY) * 0.8, 4, 15); e.preventDefault(); }, { passive: false });
+// two-finger touchpad scroll zooms smoothly (touchpads send many small deltas, mouse wheels a few big ones)
+canvas.addEventListener('wheel', (e) => { const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; cam.dist = clamp(cam.dist + clamp(d, -120, 120) * 0.008, 4, 15); e.preventDefault(); }, { passive: false });
 let hadLock = false;
 document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement === canvas) hadLock = true;
@@ -264,6 +303,20 @@ function applyInput(dt) {
   for (const [i, pd] of pads.entries()) if (pd && pd.startPressed) { if (G.phase === 'play') pause(); else if (G.phase === 'paused') resume(); }
   // camera from right sticks
   for (const pd of pads) if (pd && (pd.rx || pd.ry)) { cam.yaw -= pd.rx * dt * 2.6 * SETTINGS.sens; cam.pitch = clamp(cam.pitch + pd.ry * dt * 1.8 * SETTINGS.sens * (SETTINGS.invert ? -1 : 1), -0.45, 1.25); cam.lastMouse = performance.now() / 1000; }
+  // keyboard camera: Q / E turn, Z / X tilt, - / = zoom (eased so it never snaps)
+  if (G.phase === 'play') {
+    let turn = 0, tilt = 0, zoom = 0;
+    if (keys.has('KeyQ')) turn += 1; if (keys.has('KeyE')) turn -= 1;
+    if (keys.has('KeyZ')) tilt -= 1; if (keys.has('KeyX')) tilt += 1;
+    if (keys.has('Minus') || keys.has('NumpadSubtract')) zoom += 1; if (keys.has('Equal') || keys.has('NumpadAdd')) zoom -= 1;
+    const k = 1 - Math.exp(-dt * 14);
+    cam.turnV += (turn * 2.1 * SETTINGS.camSpeed - cam.turnV) * k; cam.tiltV += (tilt * 1.2 * SETTINGS.camSpeed - cam.tiltV) * k;
+    if (Math.abs(cam.turnV) > 1e-3 || Math.abs(cam.tiltV) > 1e-3) {
+      cam.yaw += cam.turnV * dt; cam.pitch = clamp(cam.pitch + cam.tiltV * dt * (SETTINGS.invert ? -1 : 1), -0.45, 1.25);
+      if (turn || tilt) cam.lastMouse = performance.now() / 1000;
+    }
+    if (zoom) cam.dist = clamp(cam.dist + zoom * 7 * dt, 4, 15);
+  } else { cam.turnV = cam.tiltV = 0; }
   const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
   const frozen = G.phase !== 'play' || G.countdown > 0;
   G.locals.forEach((b, i) => {
@@ -431,12 +484,12 @@ function rules(dt) {
     const rate = 0.3 + 0.025 * zoneAt(G.tideY);
     if (T > 18) G.tideY += rate * dt; else G.tideY = -6 + 0;
     const gap = Math.min(...G.players.map(b => b.pos.y)) - G.tideY;
-    const tag = $('tideTag'); tag.style.display = 'block'; tag.textContent = gap > 0 ? 'Tide ' + Math.max(0, gap).toFixed(0) + ' m below' : 'Rinsed!';
-    tag.classList.toggle('warn', gap < 7);
+    const tag = $('tideTag'); hudStyle(tag, 'tideD', 'display', 'block');
+    hudSet(tag, 'tideT', T < 18 && T > 0.5 ? 'Tide rises in ' + Math.ceil(18 - T) + 's' : gap > 0 ? 'Tide ' + Math.max(0, gap).toFixed(0) + ' m below' : 'Rinsed!');
+    if (HUDC.get('tideW') !== (gap < 7)) { HUDC.set('tideW', gap < 7); tag.classList.toggle('warn', gap < 7); }
     if (gap < 7 && performance.now() - (G.tideWarned || 0) > 1500) { G.tideWarned = performance.now(); sfx.tideWarn(); }
-    if (T < 18 && T > 0.5) tag.textContent = 'Tide rises in ' + Math.ceil(18 - T) + 's';
     for (const b of G.players) if (b.local && b.pos.y + b.waist < G.tideY) { particles.burst(b.pos.x, G.tideY, b.pos.z, 40, [0xff6ad5, 0xffffff, 0x7ff5e8], 6, 1, 0.35, 4); endRun(false, 'Rinsed by the Tide'); return; }
-  } else $('tideTag').style.display = 'none';
+  } else hudStyle($('tideTag'), 'tideD', 'display', 'none');
   // summit
   const sp = course.plats[course.summitId];
   if (G.players.every(b => b.pos.y >= TOP - 0.15 && world.overlapXZ(b, sp, 0.1) && (b.local ? b.grounded : b.remoteGround))) endRun(true);
@@ -457,14 +510,14 @@ function coach(dt) {
   if (hanging) {
     cc.hangT += dt;
     if (cc.hangT > 0.6) {
-      if (hanging.kind === 'ball' && !cc.ballTold) { cc.ballTold = true; showHint('Clunk is hanging. Walk away from the edge to haul it up, or tap E to yank it.', 5); }
+      if (hanging.kind === 'ball' && !cc.ballTold) { cc.ballTold = true; showHint('Clunk is hanging. Walk away from the edge to haul it up, or tap F to yank it.', 5); }
       else if (hanging.kind === 'player' && !cc.hangTold && !G.ball) { cc.hangTold = true; showHint('Dangling! Stay calm. Your crew hauls you up by walking away from the edge.', 5); }
     }
   } else cc.hangT = 0;
   // you are holding someone up: say what to do about it (once per run)
   const anchor = G.locals.find(b => b.grounded && b.load > 0 && b.load <= 1);
   cc.anchorT = anchor ? (cc.anchorT || 0) + dt : 0;
-  if (cc.anchorT > 1.5 && !cc.anchorTold) { cc.anchorTold = true; showHint(G.ball && !G.players.some(p => !p.local) ? 'Clunk is hanging. Walk away from the edge to haul it up, or tap E to yank it.' : 'You are the anchor! Stand still to hold them. Walk away from the edge to haul them up.', 5); cc.ballTold = true; }
+  if (cc.anchorT > 1.5 && !cc.anchorTold) { cc.anchorTold = true; showHint(G.ball && !G.players.some(p => !p.local) ? 'Clunk is hanging. Walk away from the edge to haul it up, or tap F to yank it.' : 'You are the anchor! Stand still to hold them. Walk away from the edge to haul them up.', 5); cc.ballTold = true; }
   // first visit to a teamwork spot
   for (const b of G.locals) {
     const t = b.grounded && b.ground && b.ground.tip; if (!t) continue;
@@ -496,11 +549,38 @@ function camAssistYaw(pos) {
   const ox = Math.cos(phi) * 1 + Math.sin(phi) * 0.75, oz = Math.sin(phi) * 1 - Math.cos(phi) * 0.75;
   return Math.atan2(ox, oz);
 }
-const ray = new THREE.Raycaster(); const tmpV = new THREE.Vector3(), tmpD = new THREE.Vector3();
+const tmpV = new THREE.Vector3(), tmpD = new THREE.Vector3();
+// render position of a body: interpolated between the last two fixed physics steps
+function rpos(b) {
+  const r = b.rp || (b.rp = { x: 0, y: 0, z: 0 }), a = G.alpha;
+  if (b.px === undefined || Math.abs(b.pos.x - b.px) + Math.abs(b.pos.y - b.py) + Math.abs(b.pos.z - b.pz) > 3) { r.x = b.pos.x; r.y = b.pos.y; r.z = b.pos.z; }
+  else { r.x = b.px + (b.pos.x - b.px) * a; r.y = b.py + (b.pos.y - b.py) * a; r.z = b.pz + (b.pos.z - b.pz) * a; }
+  return r;
+}
+// analytic ray vs platform (box or round), returns hit distance or Infinity. Cheaper than mesh raycasts.
+function rayPlat(p, ox, oy, oz, dx, dy, dz, far) {
+  // puffy cloud platforms are drawn well past their collider: give the camera a fatter box for them
+  const pad = p.look === 'cloud' || p.look === 'cloudrock' ? 1 : 0;
+  const wx = ox - p.x, wz = oz - p.z, ly = oy - (p.y - pad * 0.6);
+  let lx, lz, ldx, ldz;
+  if (p.kind === 'box') { lx = wx * p.cos - wz * p.sin; lz = wx * p.sin + wz * p.cos; ldx = dx * p.cos - dz * p.sin; ldz = dx * p.sin + dz * p.cos; }
+  else { lx = wx; lz = wz; ldx = dx; ldz = dz; }
+  let t0 = 0, t1 = far;
+  const slab = (o, d, e) => { if (Math.abs(d) < 1e-9) return o >= -e && o <= e; let a = (-e - o) / d, b = (e - o) / d; if (a > b) { const t = a; a = b; b = t; } if (a > t0) t0 = a; if (b < t1) t1 = b; return t0 <= t1; };
+  if (!slab(ly, dy, p.hy + pad * 0.9)) return Infinity;
+  if (p.kind === 'box') { if (!slab(lx, ldx, p.hx + pad) || !slab(lz, ldz, p.hz + pad)) return Infinity; return t0; }
+  // vertical cylinder
+  const A = ldx * ldx + ldz * ldz, B = 2 * (lx * ldx + lz * ldz), Cc = lx * lx + lz * lz - p.r * p.r;
+  if (A < 1e-9) return Cc <= 0 ? t0 : Infinity;
+  const D = B * B - 4 * A * Cc; if (D < 0) return Infinity;
+  const sq = Math.sqrt(D), c0 = (-B - sq) / (2 * A), c1 = (-B + sq) / (2 * A);
+  const a = Math.max(t0, c0), b = Math.min(t1, c1);
+  return a <= b ? a : Infinity;
+}
 function updateCamera(dt, now) {
   let fx = 0, fy = 0, fz = 0, n = 0;
   const focusBodies = G.phase === 'menu' ? [] : (G.locals.length ? G.locals : G.players);
-  for (const b of focusBodies) { fx += b.pos.x; fy += b.pos.y; fz += b.pos.z; n++; }
+  for (const b of focusBodies) { const r = rpos(b); fx += r.x; fy += r.y; fz += r.z; n++; }
   if (G.phase === 'menu' || !n) {
     // attract: slow spiral up the course
     const t = now * 0.001;
@@ -511,32 +591,52 @@ function updateCamera(dt, now) {
     return;
   }
   fx /= n; fy /= n; fz /= n;
-  const target = tmpV.set(fx, fy + 1.3, fz);
-  cam.focus.lerp(target, 1 - Math.exp(-dt * 10));
-  if (SETTINGS.assist && now / 1000 - cam.lastMouse > 2.5 && G.phase === 'play') {
-    const sp = G.locals[0] ? Math.hypot(G.locals[0].vel.x, G.locals[0].vel.z) : 0;
-    if (sp > 1.5) { const ty = camAssistYaw(cam.focus); let d = ty - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); cam.yaw += d * Math.min(1, dt * 0.9); }
+  const ty = fy + 1.3;
+  // follow: smooth sideways, snappier vertically, and never more than a couple of meters behind (big falls stay framed)
+  const kh = 1 - Math.exp(-dt * 9), kv = 1 - Math.exp(-dt * 12);
+  cam.focus.x += (fx - cam.focus.x) * kh; cam.focus.z += (fz - cam.focus.z) * kh; cam.focus.y += (ty - cam.focus.y) * kv;
+  const lagH = Math.hypot(fx - cam.focus.x, fz - cam.focus.z); if (lagH > 2.5) { const k = 1 - 2.5 / lagH; cam.focus.x += (fx - cam.focus.x) * k; cam.focus.z += (fz - cam.focus.z) * k; }
+  if (cam.focus.y < ty - 2.2) cam.focus.y = ty - 2.2; else if (cam.focus.y > ty + 2.2) cam.focus.y = ty + 2.2;
+  // auto camera: eases around to look along the climb (outside the spiral, slightly behind you) a moment after you stop steering it
+  const lead = G.locals[0] || G.players[0];
+  if (SETTINGS.assist && G.phase === 'play' && lead) {
+    const idle = now / 1000 - cam.lastMouse, sp = Math.hypot(lead.vel.x, lead.vel.z);
+    const wait = sp > 1 ? 1.0 : 2.5;
+    // never swing the camera mid-jump: movement is camera relative, so that would bend the jump under the player
+    if (idle > wait && !(lead.local && !lead.grounded)) {
+      const ease = Math.min(1, (idle - wait) / 0.8);
+      const yt = camAssistYaw(cam.focus); let d = yt - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      cam.yaw += d * (1 - Math.exp(-dt * (sp > 1 ? 1.7 : 0.7) * ease));
+      if (sp > 1) cam.pitch += (0.32 - cam.pitch) * (1 - Math.exp(-dt * 0.8 * ease));
+    }
   }
   // local co-op: zoom out a bit when the pair spreads
   let want = cam.dist;
-  if (G.locals.length > 1) { const a = G.locals[0].pos, b = G.locals[1].pos; want += Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) * 0.6; }
+  if (G.locals.length > 1) { const a = G.locals[0].pos, b = G.locals[1].pos; want += Math.min(10, Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) * 0.6); }
   const cp = Math.cos(cam.pitch), dir = tmpD.set(Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp);
-  // collide camera with the spire (analytic) and nearby platforms (raycast)
+  // keep the camera out of the spire and nearby platforms
   let dist = want;
   const ox = cam.focus.x, oz = cam.focus.z, dx = dir.x, dz = dir.z;
   const a2 = dx * dx + dz * dz, b2 = 2 * (ox * dx + oz * dz), c2 = ox * ox + oz * oz - 4.9 * 4.9;
   const disc = b2 * b2 - 4 * a2 * c2;
   if (a2 > 1e-6 && disc > 0) { const t1 = (-b2 - Math.sqrt(disc)) / (2 * a2); if (t1 > 0 && t1 < dist) dist = Math.max(1.5, t1 - 0.3); }
-  rayTargets.length = 0;
-  for (const p of world.query(cam.focus.y - 10, cam.focus.y + 12)) { if (p.solid && !p.net && platViews[p.id].visible) rayTargets.push(platViews[p.id].userData.main); }
-  ray.set(cam.focus, dir); ray.far = dist;
-  const hits = ray.intersectObjects(rayTargets, true);
-  if (hits.length) dist = Math.max(1.4, hits[0].distance - 0.3);
+  for (const p of world.query(cam.focus.y - 12, cam.focus.y + 14)) {
+    if (!p.solid || p.net || !platViews[p.id].visible) continue;
+    const h = rayPlat(p, ox, cam.focus.y, oz, dx, dir.y, dz, dist);
+    if (h < dist) dist = Math.max(1.4, h - 0.3);
+  }
   cam.curDist = dist < cam.curDist ? dist : lerp(cam.curDist, dist, 1 - Math.exp(-dt * 3));
   camera.position.copy(cam.focus).addScaledVector(dir, cam.curDist);
   if (camera.position.y < 0.4) camera.position.y = 0.4;
   camera.lookAt(cam.focus);
-  if (cam.shake > 0.001) { camera.position.x += (Math.random() - 0.5) * cam.shake; camera.position.y += (Math.random() - 0.5) * cam.shake; camera.position.z += (Math.random() - 0.5) * cam.shake; cam.shake *= Math.exp(-dt * 7); }
+  // screen shake: small, smooth (no per-frame random jitter), and optional
+  if (cam.shake > 0.001) {
+    const s = SETTINGS.shake ? Math.min(cam.shake, 0.35) : 0, t = now * 0.001;
+    camera.position.x += s * 0.5 * (Math.sin(t * 41) + Math.sin(t * 27.3 + 1.3));
+    camera.position.y += s * 0.5 * (Math.sin(t * 37.7 + 2.1) + Math.sin(t * 23.1));
+    camera.position.z += s * 0.5 * (Math.sin(t * 33.9 + 0.7) + Math.sin(t * 29.6 + 2.6));
+    cam.shake *= Math.exp(-dt * 8);
+  }
 }
 
 // ---------------------------------------------------------------- environment by height
@@ -581,12 +681,19 @@ function updateEnv(dt) {
 const tmpQ = new THREE.Quaternion();
 function updateVisuals(dt, now) {
   const t = world.t;
-  for (const p of world.moving) { const v = platViews[p.id]; v.position.set(p.x, p.y, p.z); v.rotation.y = p.yaw; }
+  const tR = world.t - (1 - G.alpha) * DT; // render time between the last two physics steps
+  const camY = camera.position.y, far = drawDist;
+  for (const ch of chunkList) ch.visible = Math.abs(ch.userData.y - camY) < far + CHUNK_H;
+  for (const p of world.moving) {
+    const v = platViews[p.id]; const pp = world.platPose(p, tR);
+    v.visible = Math.abs(pp[1] - camY) < far + 10;
+    v.position.set(pp[0], pp[1], pp[2]); v.rotation.y = pp[3];
+  }
   for (const p of world.special) {
     const v = platViews[p.id];
     if (p.t === 'vanish') {
       const mats = v.userData.mats; const op = p.warn ? (Math.sin(now * 0.03) > 0 ? 0.45 : 0.85) * p.fade : p.fade;
-      v.visible = p.fade > 0.02; for (const m of mats) m.opacity = op;
+      v.visible = p.fade > 0.02; for (const m of mats) { m.opacity = op; const tw = ART.twinOf(m); if (tw) tw.opacity = op; }
     } else {
       const ud = v.userData;
       if (p.cr === 1) { v.position.set(p.bx + (Math.random() - 0.5) * 0.12, p.by, p.bz + (Math.random() - 0.5) * 0.12); ud.drop = 0; }
@@ -595,8 +702,10 @@ function updateVisuals(dt, now) {
     }
   }
   for (const [p, map] of beltMaps) map.offset.x -= Math.abs(p.conv) * dt / 2.5;
+  world.hazardSpheres(tR); // pose hazards at render time too
   course.hazards.forEach((h, i) => {
     const g = hazViews[i], c = h.cur; if (!c) return;
+    g.visible = Math.abs(h.top - camY) < far + 10; if (!g.visible) return;
     if (h.type === 'pend') { const arm = g.userData.arm; arm.rotation.order = 'YXZ'; arm.rotation.y = Math.atan2(c.dir[0], c.dir[1]); arm.rotation.x = -c.ang; }
     else if (h.type === 'bar') g.userData.spin.rotation.y = -c.a;
     else if (h.type === 'orb') { g.position.set(c.x, c.y, c.z); g.userData.core.rotation.x += dt * 1.3; g.userData.core.rotation.y += dt * 2; }
@@ -611,22 +720,23 @@ function updateVisuals(dt, now) {
   if (tide.visible) { tide.position.y = G.tideY; tide.material.uniforms.t.value = now * 0.001; }
   // wind streaks
   for (const w of course.winds) {
+    if (particles.density < 0.6 && Math.random() > particles.density) continue;
     if (!world.windActive(w, t)) continue;
     if (Math.abs(w.y0 - camera.position.y) > 40) continue;
     for (let k = 0; k < 2; k++) { const a = Math.random() * Math.PI * 2, r = Math.random() * w.rad; particles.emit(w.x + Math.cos(a) * r - w.dir[0] * 2, w.y0 + 1 + Math.random() * 4, w.z + Math.sin(a) * r - w.dir[2] * 2, w.dir[0] * w.f * 1.6, 0, w.dir[2] * w.f * 1.6, 0xeef3ff, 0.6, 0.12, 0, 0); }
   }
   // bodies
   for (const b of G.bodies) {
-    const v = viewFor(b);
-    v.group.position.set(b.pos.x, b.pos.y, b.pos.z);
+    const v = viewFor(b), rp = rpos(b);
+    v.group.position.set(rp.x, rp.y, rp.z);
     if (v.kind === 'player') animClimber(b, v, dt, now);
     else animClunk(b, v, dt, now);
-    const [gy] = world.groundBelow(b.pos.x, b.pos.z, b.pos.y + 0.05, 30);
-    if (gy > -Infinity) { const h = b.pos.y - gy; v.blob.visible = true; v.blob.position.set(b.pos.x, gy + 0.03, b.pos.z); const s = clamp(1 - h / 14, 0.25, 1) * (b.kind === 'ball' ? 1.1 : 1); v.blob.scale.set(s, s, s); v.blob.material.opacity = 0.4 * clamp(1 - h / 25, 0.15, 1); }
+    const gy = world.groundBelow(rp.x, rp.z, rp.y + 0.05, 30)[0];
+    if (gy > -Infinity) { const h = rp.y - gy; v.blob.visible = true; v.blob.position.set(rp.x, gy + 0.03, rp.z); const s = clamp(1 - h / 14, 0.25, 1) * (b.kind === 'ball' ? 1.1 : 1); v.blob.scale.set(s, s, s); v.blob.material.opacity = 0.4 * clamp(1 - h / 25, 0.15, 1); }
     else v.blob.visible = false;
-    if (v.tag) { v.tag.position.set(b.pos.x, b.pos.y + 2.2, b.pos.z); }
+    if (v.tag) { v.tag.position.set(rp.x, rp.y + 2.2, rp.z); }
   }
-  chainView.update(world.links);
+  chainView.update(world.links, G.alpha);
   // chain rattle when the chain is moving
   let sp = 0, cnt = 0; for (const L of world.links) { for (let i = 1; i < L.n; i += 3) { const k = i * 3; sp += Math.hypot(L.p[k] - L.o[k], L.p[k + 1] - L.o[k + 1], L.p[k + 2] - L.o[k + 2]); cnt++; } }
   if (cnt && sp / cnt / DT > 2.2 && G.phase === 'play') sfx.rattle();
@@ -676,19 +786,23 @@ function animClunk(b, v, dt) {
 }
 
 // ---------------------------------------------------------------- HUD
+// HUD writes only touch the DOM when the text actually changes (cheap on slow laptops)
+const HUDC = new Map();
+function hudSet(el, key, v, html) { if (HUDC.get(key) === v) return; HUDC.set(key, v); if (html) el.innerHTML = v; else el.textContent = v; }
+function hudStyle(el, key, prop, v) { if (HUDC.get(key) === v) return; HUDC.set(key, v); el.style[prop] = v; }
 function updateHUD() {
   if (G.phase === 'menu') return;
   const th = teamHeight();
-  $('hH').innerHTML = Math.max(0, Math.round(th)) + '<span>m</span>';
+  hudSet($('hH'), 'h', Math.max(0, Math.round(th)) + '<span>m</span>', true);
   const rec = BEST[G.mode] || {};
-  $('hSub').textContent = 'Run best ' + Math.round(G.best) + ' m · All-time ' + Math.max(rec.h || 0, Math.round(G.best)) + ' m / ' + Math.round(TOP) + ' m';
-  const z = zoneAt(th); $('hZone').textContent = ZONES[z].name; $('hZone').style.color = ZONES[z].accent;
-  $('hTime').textContent = fmtTime(G.time);
-  if (G.barDots) G.players.forEach((b, i) => { const d = G.barDots[i]; if (d) d.style.bottom = clamp(b.pos.y / TOP * 100, 0, 100) + '%'; });
-  if (G.barBest) G.barBest.style.bottom = clamp(G.best / TOP * 100, 0, 100) + '%';
-  if (G.barTide) G.barTide.style.height = clamp(G.tideY / TOP * 100, 0, 100) + '%';
+  hudSet($('hSub'), 'sub', 'Run best ' + Math.round(G.best) + ' m · All-time ' + Math.max(rec.h || 0, Math.round(G.best)) + ' m / ' + Math.round(TOP) + ' m');
+  const z = zoneAt(th); hudSet($('hZone'), 'zone', ZONES[z].name); hudStyle($('hZone'), 'zc', 'color', ZONES[z].accent);
+  hudSet($('hTime'), 'time', fmtTime(G.time));
+  if (G.barDots) G.players.forEach((b, i) => { const d = G.barDots[i]; if (d) hudStyle(d, d, 'bottom', clamp(b.pos.y / TOP * 100, 0, 100).toFixed(1) + '%'); });
+  if (G.barBest) hudStyle(G.barBest, G.barBest, 'bottom', clamp(G.best / TOP * 100, 0, 100).toFixed(1) + '%');
+  if (G.barTide) hudStyle(G.barTide, G.barTide, 'height', clamp(G.tideY / TOP * 100, 0, 100).toFixed(1) + '%');
   if (G.kind === 'online' && G.net) {
-    $('netTag').innerHTML = G.players.map(b => `<span style="color:#${b.color.toString(16).padStart(6, '0')}">●</span> ${esc(b.name || '')} ${Math.round(b.pos.y)} m${b.local ? ' (you)' : ''}`).join('<br>') + `<br><span style="opacity:.6">Room ${G.net.code}</span>`;
+    hudSet($('netTag'), 'net', G.players.map(b => `<span style="color:#${b.color.toString(16).padStart(6, '0')}">●</span> ${esc(b.name || '')} ${Math.round(b.pos.y)} m${b.local ? ' (you)' : ''}`).join('<br>') + `<br><span style="opacity:.6">Room ${G.net.code}</span>`, true);
   }
 }
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -699,22 +813,82 @@ function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h
 addEventListener('resize', resize); resize();
 
 function simulate(dt) {
-  // fixed 120 Hz steps; online runs follow the shared clock
+  // fixed 120 Hz steps with an accumulator (identical gameplay at 30, 60 or 144 fps); online runs follow the shared clock.
+  // G.alpha is how far we are between the last two steps, for smooth rendering on any refresh rate.
   if (G.kind === 'online' && G.phase !== 'menu' && G.t0Local) {
     const target = (Date.now() - G.t0Local) / 1000;
     if (target - world.t > 1.0) world.t = target - DT; // tab was asleep: skip ahead
     let n = 0; while (world.t + DT <= target && n < 30) { netRemote(DT); world.step(DT); n++; }
+    G.alpha = clamp((target - world.t) / DT, 0, 1);
     return n;
   }
   G.simAcc += dt; let n = 0;
-  while (G.simAcc >= DT && n < 12) { world.step(DT); G.simAcc -= DT; n++; }
-  if (n >= 12) G.simAcc = 0;
+  while (G.simAcc >= DT && n < 13) { world.step(DT); G.simAcc -= DT; n++; }
+  if (n >= 13) G.simAcc = 0; // way behind (a hitch): drop the backlog instead of spiraling
+  G.alpha = clamp(G.simAcc / DT, 0, 1);
   return n;
+}
+
+// ---------------------------------------------------------------- graphics quality (Auto / Low / Medium / High)
+let drawDist = QL[qLevel].draw, lowMats = false, qChangedAt = 0;
+function markMaterials() { scene.traverse(o => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => m.needsUpdate = true); } }); }
+function applyQuality(l) {
+  l = clamp(l | 0, 0, QL.length - 1);
+  const Q = QL[l]; qLevel = l;
+  const dpr = window.devicePixelRatio || 1;
+  renderer.setPixelRatio(Math.min(Q.pr, Math.max(1, dpr)));
+  resize();
+  const sh = Q.shadow > 0;
+  if (renderer.shadowMap.enabled !== sh) { renderer.shadowMap.enabled = sh; markMaterials(); }
+  sun.castShadow = sh;
+  if (sh && sun.shadow.mapSize.x !== Q.shadow) { sun.shadow.mapSize.set(Q.shadow, Q.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  if (lowMats !== Q.low) { lowMats = Q.low; ART.setLowMaterials(scene, lowMats); }
+  particles.density = Q.part;
+  for (const c of [stormClouds, lowClouds]) c.count = Math.max(4, Math.round(c.userData.full * Q.clouds));
+  city.visible = Q.city;
+  drawDist = Q.draw;
+  qChangedAt = performance.now();
+}
+function setQualitySetting(q) {
+  SETTINGS.quality = q; saveSettings();
+  applyQuality(q === 'auto' ? autoLvl : FIXED_Q[q]);
+}
+// Auto: step down when the frame rate stays under ~50, step back up when it is comfortably smooth.
+// A level that just failed is not retried for a while (longer each time) so it never flip-flops.
+const AUTO = { t0: 0, frames: 0, low: 0, high: 0, ban: {}, strikes: {}, fps: 0 };
+function autoTick(now, rawDt) {
+  if (SETTINGS.quality !== 'auto' || G.phase !== 'play' || document.hidden || now - qChangedAt < 2500 || rawDt > 1) { AUTO.t0 = now; AUTO.frames = 0; return; }
+  AUTO.frames++;
+  const el = now - AUTO.t0; if (el < 2000) return;
+  const fps = AUTO.frames * 1000 / el; AUTO.t0 = now; AUTO.frames = 0; AUTO.fps = fps;
+  if (fps < 50) {
+    AUTO.high = 0;
+    if (++AUTO.low >= 2 && qLevel > 0) { const s = AUTO.strikes[qLevel] = (AUTO.strikes[qLevel] || 0) + 1; AUTO.ban[qLevel] = now + 45000 * Math.pow(2, s - 1); setAuto(Math.max(0, qLevel - (fps < 30 ? 2 : 1))); } // way too slow: skip a step
+  } else if (fps >= 57) {
+    AUTO.low = 0;
+    if (++AUTO.high >= 4 && qLevel < QL.length - 1 && !(AUTO.ban[qLevel + 1] > now)) setAuto(qLevel + 1);
+  } else { AUTO.low = 0; AUTO.high = 0; }
+}
+function setAuto(l) { AUTO.low = AUTO.high = 0; autoLvl = l; localStorage.setItem('tethered_autolvl', String(l)); applyQuality(l); }
+
+// performance meter (FPS counter in settings, also read by tests)
+const PERF = { sim: 0, logic: 0, visuals: 0, render: 0, calls: 0, tris: 0, steps: 0, frames: 0, t0: 0, fps: 0 };
+function perfAvg(k, v) { PERF[k] += (v - PERF[k]) * 0.05; }
+function updateFps(now) {
+  PERF.frames++;
+  if (now - PERF.t0 < 500) return;
+  PERF.fps = PERF.frames * 1000 / (now - PERF.t0); PERF.frames = 0; PERF.t0 = now;
+  const el = $('fpsBox'); if (!SETTINGS.fps) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  const cpu = PERF.sim + PERF.logic + PERF.visuals + PERF.render;
+  el.textContent = `${Math.round(PERF.fps)} fps · CPU ${cpu.toFixed(1)} ms · ${Math.round(PERF.calls)} draws · ${SETTINGS.quality === 'auto' ? 'Auto: ' + QL[qLevel].name : QL[qLevel].name}`;
 }
 
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const rawDt = (now - last) / 1000;
+  const dt = Math.min(0.05, rawDt); last = now;
+  const t0 = performance.now();
   if (G.countdown > 0 && G.phase === 'play') {
     if (G.kind === 'online' && G.t0Local) G.countdown = Math.min(G.countdown, (G.t0Local - Date.now()) / 1000); else G.countdown -= dt;
     const c = $('count');
@@ -723,10 +897,14 @@ function frame(now) {
   } else $('count').style.opacity = 0;
   applyInput(dt);
   const paused = G.phase === 'paused' && G.kind !== 'online';
-  if (!paused && !window.__T.manual) simulate(dt);
+  let steps = 0;
+  // the simulation keeps real time down to 10 fps (weak laptops play at full speed); only a worse hitch slows it
+  if (!paused && !window.__T.manual) steps = simulate(Math.min(0.1, rawDt));
+  const t1 = performance.now();
   handleEvents();
-  rules(paused ? 0 : dt);
+  rules(steps * DT); // game rules advance with simulated time, not wall time
   if (G.kind === 'online' && G.net) netTick(now);
+  const t2 = performance.now();
   updateCamera(dt, now);
   updateEnv(dt);
   updateVisuals(dt, now);
@@ -734,9 +912,16 @@ function frame(now) {
   if (G.hintT > 0) { G.hintT -= dt; if (G.hintT <= 0) $('hint').classList.remove('on'); }
   sun.position.copy(cam.focus).addScaledVector(SUN_DIR, 60); sun.target.position.copy(cam.focus);
   const z = zoneAt(camera.position.y);
-  let wind = 0; if (G.locals[0]) { const [wx, wz] = world.windAt(G.locals[0].pos.x, G.locals[0].pos.y, G.locals[0].pos.z, world.t); wind = Math.hypot(wx, wz) + Math.max(0, -G.locals[0].vel.y - 8) * 0.4; }
+  let wind = 0; if (G.locals[0]) { const w = world.windAt(G.locals[0].pos.x, G.locals[0].pos.y, G.locals[0].pos.z, world.t); wind = Math.hypot(w[0], w[1]) + Math.max(0, -G.locals[0].vel.y - 8) * 0.4; }
   sfx.ambience(z, wind, G.phase === 'play');
+  const t3 = performance.now();
   renderer.render(scene, camera);
+  const t4 = performance.now();
+  perfAvg('sim', t1 - t0); perfAvg('logic', t2 - t1); perfAvg('visuals', t3 - t2); perfAvg('render', t4 - t3);
+  perfAvg('calls', renderer.info.render.calls); perfAvg('tris', renderer.info.render.triangles); PERF.steps = steps;
+  if (window.__PERF) window.__PERF.push([t1 - t0, t2 - t1, t3 - t2, t4 - t3, renderer.info.render.calls, renderer.info.render.triangles]); // test hook
+  autoTick(now, rawDt);
+  updateFps(now);
 }
 
 // ---------------------------------------------------------------- online
@@ -762,7 +947,7 @@ function onlineHome(err) {
 async function joinRoom(code, creating) {
   $('onView').innerHTML = `<h2 style="text-align:center">Connecting to ${code}...</h2>`;
   if (G.net && G.net.room) { try { await G.net.room.leave(); } catch (e) { } }
-  const net = G.net = { code, room: null, remote: new Map(), lastSend: 0, inRun: false, order: [], mode: selMode, seq: 0 };
+  const net = G.net = { code, room: null, remote: new Map(), lastSend: 0, inRun: false, order: [], mode: selMode, seq: 0, byes: new Set() };
   const room = new Room(code, { id: myId, name: myName(), mode: selMode, inRun: false }, {
     onPlayers: (list) => onPlayers(list),
     onMsg: (m) => onNetMsg(m),
@@ -772,24 +957,102 @@ async function joinRoom(code, creating) {
   try { await room.join(); }
   catch (e) { console.warn(e); if (G.net === net) { G.net = null; onlineHome(e.message || 'Could not connect'); } return; }
   history.replaceState(null, '', location.pathname + '#room=' + code);
+  // late joiners and people coming back through the link hop onto a run that is already going
+  net.jreqTimer = setInterval(() => {
+    if (G.net !== net || net.room.closed) { clearInterval(net.jreqTimer); return; }
+    if (!net.inRun && net.room.players.some(p => p.id !== myId && p.inRun)) net.room.send('jreq', { name: myName(), j: net.room.joinedAt });
+    // hidden tab (no animation frames): keep a heartbeat going so the crew does not think we dropped
+    if (net.inRun && document.hidden && G.locals[0]) { net.lastSend = 0; netTick(performance.now()); }
+  }, 1500);
   renderLobby();
+}
+// The in-run player who answers join requests: the first present climber (presence order) who is in the run.
+// Everyone derives the same answer from presence, so this survives the original host leaving.
+function runKeeper() {
+  const net = G.net; if (!net || !net.room) return null;
+  // skip anyone who said goodbye or whose climber we already dropped (presence can lag a few seconds behind)
+  const p = net.room.players.find(p => p.inRun && !net.byes.has(p.id) && (p.id === myId ? net.inRun : (!net.inRun || G.bodies.some(b => b.id === p.id))));
+  return p ? p.id : null;
+}
+// Canonical chain order: everyone sorts climbers by when they joined the room (then id), so the chain is identical on
+// every screen no matter who answered a join request or in what order messages arrived (e.g. after a wifi blip).
+// The same id twice keeps its newest session. Colors that collide are reassigned the same way everywhere.
+function canonOrder(list) {
+  const by = new Map();
+  for (const o of list) { if (!o || !o.id) continue; const p = by.get(o.id); if (!p || (o.j || 0) > (p.j || 0) || ((o.j || 0) === (p.j || 0) && (o.c | 0) < (p.c | 0))) by.set(o.id, { ...o }); }
+  const out = [...by.values()].sort((a, b) => ((a.j || 0) - (b.j || 0)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).slice(0, MAX_PLAYERS);
+  const used = new Set();
+  for (const o of out) { let c = o.c | 0; if (c < 0 || c >= MAX_PLAYERS || used.has(c)) { c = 0; while (used.has(c)) c++; } o.c = c; used.add(c); }
+  return out;
+}
+// rebuild the chain from net.order (keeps everyone's color, drops Clunk once there is a second climber)
+function rebuildChain() {
+  const net = G.net, ids = net.order.map(o => o.id);
+  const ps = G.bodies.filter(b => b.kind === 'player' && ids.includes(b.id)).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+  for (const b of G.bodies) if (!ps.includes(b) && !(b.kind === 'ball' && ps.length === 1)) { const v = bodyViews.get(b); if (v) { scene.remove(v.group); scene.remove(v.blob); if (v.tag) scene.remove(v.tag); bodyViews.delete(b); } }
+  const bodies = ps.length === 1 && G.ball ? [ps[0], G.ball] : ps;
+  if (bodies.length < 2 || !bodies.includes(G.ball)) G.ball = bodies.find(b => b.kind === 'ball') || null;
+  bodies.forEach((b, i) => { b.idx = i; });
+  world.bodies = bodies; world.links = [];
+  for (let i = 0; i + 1 < bodies.length; i++) world.link(bodies[i], bodies[i + 1], (bodies[i].kind === 'ball' || bodies[i + 1].kind === 'ball') ? C.BALL_LINK : C.LINK);
+  G.bodies = bodies.slice(); G.players = ps; G.locals = ps.filter(b => b.local);
+  buildBar();
+}
+function answerJoin(from, name, j) {
+  // someone wants onto the running chain; the run keeper (derived from presence) answers
+  const net = G.net;
+  if (!net.inRun || G.ended || runKeeper() !== myId) return;
+  if (!(j > 0)) { const pr = net.room.players.find(p => p.id === from); j = pr && pr.joinedAt; }
+  if (!(j > 0)) return; // presence has not caught up yet; they ask again in a moment
+  let order = net.order.filter(o => G.bodies.some(b => b.id === o.id));
+  const known = order.find(o => o.id === from);
+  if (!known || (known.j || 0) < j) {
+    order = order.filter(o => o.id !== from);
+    if (order.length >= MAX_PLAYERS) { net.room.send('full', { to: from }); return; }
+    // a climber coming back keeps their old color if it is still free
+    const used = new Set(order.map(o => o.c)), prev = net.colorOf && net.colorOf.get(from);
+    let c = prev != null && !used.has(prev) ? prev : 0; while (used.has(c)) c++;
+    order = [...order, { id: from, name: String(name || 'Climber').slice(0, 14), c, j }];
+  }
+  order = canonOrder(order);
+  const tail = G.players[G.players.length - 1] || G.locals[0]; const at = tail ? [tail.pos.x, tail.pos.y, tail.pos.z] : [0, 1, 0];
+  const at3 = at.map(v => Math.round(v * 100) / 100);
+  net.room.send('add', { order, mode: G.mode, to: from, wt: world.t, time: G.time, best: G.best, cp: G.cpIdx, tide: G.tideY, at: at3 });
+  applyAdd(order, at3);
+}
+// drop remote climbers from the chain (they left, closed the tab, or went silent)
+function dropRemote(ids, why) {
+  const net = G.net;
+  const gone = G.bodies.filter(b => b.kind === 'player' && !b.local && ids.includes(b.id));
+  if (!gone.length) return;
+  for (const b of gone) { toast((b.name || 'A climber') + (why === 'lost' ? ' lost connection and let go' : ' dropped the chain')); net.remote.delete(b.id); }
+  net.order = net.order.filter(o => !gone.some(b => b.id === o.id));
+  rebuildChain();
+}
+function applyAdd(order, at) {
+  const net = G.net;
+  // merge (never replace): whoever answered, everyone ends up with the same canonical chain
+  order = net.order = canonOrder([...net.order, ...order.filter(o => !net.byes.has(o.id) || o.id === myId)]);
+  net.colorOf = net.colorOf || new Map(); for (const o of order) net.colorOf.set(o.id, o.c);
+  for (const o of order) {
+    let b = G.bodies.find(x => x.id === o.id);
+    if (b) { if (!b.local) net.remote.set(o.id, { seq: -1, at: performance.now() }); continue; } // came back before presence noticed they left: resync
+    b = new Body({ kind: 'player', local: false, color: ART.CREW[o.c].color, tag: o.name, name: o.name, id: o.id });
+    b.pos = { x: at[0], y: at[1], z: at[2] }; b.remoteGround = true;
+    world.addBody(b); if (G.bodies !== world.bodies) G.bodies.push(b); viewFor(b);
+    net.remote.set(o.id, { seq: -1, at: performance.now() }); // grace period before the silence check
+    toast(o.name + ' grabbed the chain');
+  }
+  rebuildChain();
 }
 
 function onPlayers(list) {
   const net = G.net; if (!net) return;
   if (G.phase === 'play' || G.phase === 'paused' || G.phase === 'result') {
     if (net.inRun) {
-      // someone left mid-run: drop them from the chain
+      // someone left mid-run: drop them from the chain, the run carries on for everyone else
       const ids = new Set(list.map(p => p.id));
-      const gone = G.bodies.filter(b => b.kind === 'player' && !ids.has(b.id));
-      if (gone.length) {
-        for (const b of gone) { toast((b.name || 'A climber') + ' dropped the chain'); const v = bodyViews.get(b); if (v) { scene.remove(v.group); scene.remove(v.blob); if (v.tag) scene.remove(v.tag); bodyViews.delete(b); } }
-        const keep = G.bodies.filter(b => !gone.includes(b));
-        world.bodies = keep; world.links = [];
-        for (let i = 0; i + 1 < keep.length; i++) world.link(keep[i], keep[i + 1], C.LINK);
-        G.bodies = keep; G.players = keep.filter(b => b.kind === 'player'); G.locals = G.players.filter(b => b.local);
-        buildBar();
-      }
+      dropRemote(G.bodies.filter(b => b.kind === 'player' && !b.local && !ids.has(b.id)).map(b => b.id), 'left');
     }
     return;
   }
@@ -800,7 +1063,7 @@ function renderLobby() {
   const net = G.net; if (!net || !net.room) return;
   if (G.phase === 'play' || G.phase === 'paused') return;
   const room = net.room, list = room.players;
-  const host = list[0], hostRunning = host && host.inRun && !room.isHost;
+  const host = list[0], hostRunning = list.some(p => p.inRun && p.id !== myId);
   const mode = room.isHost ? selMode : (host && host.mode) || selMode;
   showScreen('online');
   const link = location.origin + location.pathname + '#room=' + net.code;
@@ -811,7 +1074,7 @@ function renderLobby() {
     ${list.length > MAX_PLAYERS ? '<p style="opacity:.8">Room is full. Extra climbers will watch from the bench.</p>' : ''}
     <h3>Difficulty</h3>
     <div class="row modes">${Object.keys(MODES).map(k => `<button class="m${k === mode ? ' sel' : ''}" data-m="${k}" ${room.isHost ? '' : 'disabled'}><b>${MODES[k].label}</b><span>${MODES[k].desc}</span></button>`).join('')}</div>
-    <div class="row" style="margin-top:14px">${room.isHost ? `<button class="big" id="bStartOn">${list.length < 2 ? 'Start solo (with Clunk)' : 'Start the climb'}</button>` : `<button class="big" disabled>${hostRunning ? 'Run in progress. You are up next round.' : 'Waiting for the host to start'}</button>`}<button class="big ghost" id="bLeave" style="flex:0 0 120px">Leave</button></div>
+    <div class="row" style="margin-top:14px">${room.isHost ? `<button class="big" id="bStartOn">${list.length < 2 ? 'Start solo (with Clunk)' : 'Start the climb'}</button>` : `<button class="big" disabled>${hostRunning ? (net.full ? 'Run in progress and the chain is full. You are up next round.' : 'Run in progress. Grabbing the chain...') : 'Waiting for the host to start'}</button>`}<button class="big ghost" id="bLeave" style="flex:0 0 120px">Leave</button></div>
     <p style="opacity:.65;font-size:12px;margin:10px 0 0">Tip: share the link. Anyone who opens it lands right in this lobby.</p>`;
   $('bCopy').onclick = () => copyText(link, 'Invite link copied');
   $('bCopyCode').onclick = () => copyText(net.code, 'Code copied');
@@ -821,7 +1084,7 @@ function renderLobby() {
 }
 function copyText(t, msg) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast(msg)).catch(() => { prompt('Copy this:', t); }); }
 async function leaveOnline() {
-  const net = G.net; G.net = null;
+  const net = G.net; G.net = null; if (net && net.jreqTimer) clearInterval(net.jreqTimer);
   if (net && net.room) await net.room.leave();
   history.replaceState(null, '', location.pathname);
   attract(); $('hud').classList.remove('on'); showScreen('menu');
@@ -829,29 +1092,50 @@ async function leaveOnline() {
 
 function hostStart() {
   const net = G.net, room = net.room; if (!room.isHost) return;
-  const order = room.players.slice(0, MAX_PLAYERS).map(p => ({ id: p.id, name: p.name }));
+  const order = room.players.slice(0, MAX_PLAYERS).map((p, i) => ({ id: p.id, name: p.name, c: i, j: p.joinedAt }));
   const t0 = room.hostNow() + 2500;
   room.send('start', { order, mode: selMode, t0 });
   beginOnline(order, selMode, t0);
 }
-function beginOnline(order, mode, t0Host) {
+function beginOnline(order, mode, t0Host, join) {
   const net = G.net; const room = net.room;
-  net.inRun = true; net.order = order; net.remote.clear();
+  order = canonOrder(order.map((o, i) => ({ ...o, c: o.c ?? i })));
+  net.colorOf = net.colorOf || new Map(); for (const o of order) net.colorOf.set(o.id, o.c);
+  net.inRun = true; net.order = order; net.remote.clear(); net.full = false; net.runAt = performance.now() + Math.max(0, (join ? 0 : t0Host - room.offset - Date.now()));
   room.update({ inRun: true });
-  const spec = order.map((o, i) => ({ kind: 'player', local: o.id === myId, color: ART.CREW[i].color, tag: o.id === myId ? null : o.name, name: o.name, id: o.id }));
+  const spec = order.map((o) => ({ kind: 'player', local: o.id === myId, color: ART.CREW[o.c].color, tag: o.id === myId ? null : o.name, name: o.name, id: o.id }));
   if (spec.length === 1) spec.push({ kind: 'ball', local: true });
   if (!spec.some(s => s.local)) { toast('Room is full, you are spectating'); }
-  const t0Local = t0Host - room.offset;
-  startRun('online', mode, { spec, t0Local, countdown: Math.max(0.5, (t0Local - Date.now()) / 1000) });
+  // joining a run in progress: the shared clock comes from the elapsed run time (no dependency on who the host was)
+  const t0Local = join ? Date.now() - join.wt * 1000 - 60 : t0Host - room.offset;
+  startRun('online', mode, { spec, t0Local, countdown: join ? 0 : Math.max(0.5, (t0Local - Date.now()) / 1000) });
   world.t = (Date.now() - t0Local) / 1000;
+  if (join) {
+    G.time = join.time || 0; G.best = join.best || 0; G.cpIdx = join.cp || 0; G.zoneSeen = zoneAt(join.at[1]); if (join.tide != null) G.tideY = join.tide;
+    const me = G.locals[0];
+    G.bodies.forEach((b, i) => { b.pos = { x: join.at[0] + (b === me ? 0.3 : (i - 1) * 0.2), y: join.at[1] + 0.05, z: join.at[2] }; b.vel = { x: 0, y: 0, z: 0 }; b.px = undefined; });
+    for (const L of world.links) L.reset();
+    cam.focus.set(join.at[0], join.at[1] + 1.3, join.at[2]);
+    callout('On the chain!', 'The climb started without you. Rude.', '#7ff5e8');
+  }
 }
 function onNetMsg(m) {
   const net = G.net; if (!net) return;
   if (m.t === 'start') { if (!net.inRun || G.phase === 'result' || G.phase === 'menu' || $('online').classList.contains('on')) { beginOnline(m.order, m.mode, m.t0); } return; }
+  if (m.t === 'jreq') { net.byes.delete(m.from); answerJoin(m.from, m.name, m.j); return; }
+  if (m.t === 'bye') { net.byes.add(m.from); if (net.inRun) dropRemote([m.from], 'left'); return; }
+  if (m.t === 'full') { if (m.to === myId && !net.full) { net.full = true; renderLobby(); } return; }
+  if (m.t === 'add') {
+    const mine = m.order.some(o => o.id === myId);
+    if (mine && (!net.inRun || G.phase === 'result' || G.phase === 'menu' || !G.locals.some(b => b.id === myId))) { if (m.to === myId || net.inRun) beginOnline(m.order, m.mode, 0, m); return; }
+    if (net.inRun && !G.ended) applyAdd(m.order, m.at);
+    return;
+  }
   if (m.t === 'lobby') { if (net.inRun) { net.inRun = false; net.room.update({ inRun: false }); G.phase = 'menu'; $('hud').classList.remove('on'); attract(); renderLobby(); } return; }
   if (!net.inRun) return;
   if (m.t === 'st') {
-    const b = G.bodies.find(x => x.id === m.from && !x.local); if (!b) return;
+    const b = G.bodies.find(x => x.id === m.from && !x.local);
+    if (!b) { if (!net.byes.has(m.from) && !G.bodies.some(x => x.id === m.from) && net.room.players.some(p => p.id === m.from && p.inRun)) answerJoin(m.from, (net.room.players.find(p => p.id === m.from) || {}).name); return; }
     let r = net.remote.get(m.from); if (!r) { r = { seq: -1 }; net.remote.set(m.from, r); }
     if (m.k <= r.seq) return; r.seq = m.k;
     r.p = m.p; r.v = m.v; r.at = performance.now(); r.y = m.y; r.g = m.g;
@@ -876,6 +1160,12 @@ function netRemote(dt) {
 }
 function netTick(now) {
   const net = G.net; if (!net.inRun || !net.room) return;
+  // a climber we have not heard from in 8 s (crashed tab, dead wifi) lets go so the rest are not anchored to a statue
+  if (now - (net.silentCheck || 0) > 1000) {
+    net.silentCheck = now; net.runAt = net.runAt || now;
+    const quiet = G.bodies.filter(b => b.kind === 'player' && !b.local && now - ((net.remote.get(b.id) || {}).at || net.runAt) > 8000).map(b => b.id);
+    if (quiet.length && G.countdown <= 0) dropRemote(quiet, 'lost');
+  }
   const me = G.locals[0]; if (!me) return;
   const hz = G.players.length >= 4 ? 15 : 20;
   if (now - net.lastSend < 1000 / hz) return;
@@ -914,33 +1204,52 @@ function bind() {
     startRun(G.kind, G.mode);
   };
   $('bMenu').onclick = () => { if (G.kind === 'online') { leaveOnline(); return; } attract(); $('hud').classList.remove('on'); renderModes(); showScreen('menu'); };
-  $('bSetOk').onclick = () => { localStorage.setItem('tethered_settings', JSON.stringify(SETTINGS)); showScreen(screenStack.pop() || 'menu'); };
+  $('bSetOk').onclick = () => { saveSettings(); showScreen(screenStack.pop() || 'menu'); };
   $('sSens').oninput = (e) => SETTINGS.sens = +e.target.value;
+  $('sCamSpd').oninput = (e) => SETTINGS.camSpeed = +e.target.value;
   $('sInv').onchange = (e) => SETTINGS.invert = e.target.checked;
   $('sAssist').onchange = (e) => SETTINGS.assist = e.target.checked;
-  $('sShadow').onchange = (e) => { SETTINGS.shadows = e.target.checked; renderer.shadowMap.enabled = SETTINGS.shadows; scene.traverse(o => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => m.needsUpdate = true); } }); };
+  $('sMouse').onchange = (e) => { SETTINGS.mouseLook = e.target.checked; if (!SETTINGS.mouseLook && document.exitPointerLock) document.exitPointerLock(); };
+  $('sShake').onchange = (e) => SETTINGS.shake = e.target.checked;
+  $('sFps').onchange = (e) => { SETTINGS.fps = e.target.checked; PERF.t0 = 0; };
+  $('sQual').onchange = (e) => { setQualitySetting(e.target.value); qualNote(); };
   $('bMobileAnyway').onclick = () => showScreen('menu');
 }
-function openSettings() { $('sSens').value = SETTINGS.sens; $('sInv').checked = SETTINGS.invert; $('sAssist').checked = SETTINGS.assist; $('sShadow').checked = SETTINGS.shadows; showScreen('settings'); }
+function qualNote() {
+  const aa = qLevel >= 2;
+  $('qNote').textContent = (SETTINGS.quality === 'auto' ? 'Auto is on ' + QL[qLevel].name + ' right now. It lowers detail when the frame rate dips and raises it when things are smooth. ' : '')
+    + (renderer.getContext().getContextAttributes().antialias !== aa ? 'Edge smoothing switches after a page reload.' : '');
+}
+function openSettings() {
+  $('sSens').value = SETTINGS.sens; $('sCamSpd').value = SETTINGS.camSpeed; $('sInv').checked = SETTINGS.invert; $('sAssist').checked = SETTINGS.assist;
+  $('sMouse').checked = SETTINGS.mouseLook; $('sShake').checked = SETTINGS.shake; $('sFps').checked = SETTINGS.fps; $('sQual').value = SETTINGS.quality;
+  qualNote(); showScreen('settings');
+}
 
 // ---------------------------------------------------------------- test hooks
 Object.assign(window.__T, {
-  startRun, attract, endRun, regroupAt, unstuck, joinRoom, hostStart, leaveOnline,
+  startRun, attract, endRun, runKeeper, regroupAt, unstuck, joinRoom, hostStart, leaveOnline,
   teleport(i, x, y, z) { const b = G.bodies[i]; b.pos = { x, y, z }; b.vel = { x: 0, y: 0, z: 0 }; b.grounded = false; b.ground = null; b.airPeak = y; for (const L of world.links) L.reset(); },
   // place body i on top of platform pid (offset along the path tangent)
   onPlat(i, pid, off = 0, side = 0) { const p = course.plats[pid]; const th = p.th ?? Math.atan2(p.z, p.x); const tx = -Math.sin(th), tz = Math.cos(th), rx = Math.cos(th), rz = Math.sin(th); window.__T.teleport(i, p.x + tx * off + rx * side, p.y + p.hy + 0.02, p.z + tz * off + rz * side); },
   // run the physics synchronously (no rendering) with an optional per-step callback
   simulate(sec, fn) { const n = Math.round(sec / DT); for (let k = 0; k < n; k++) { if (fn && fn(k * DT) === false) break; world.step(DT); handleEvents(); rules(DT); if (G.phase !== 'play') break; } return { t: world.t }; },
+  // one rendered frame's worth of simulation at an arbitrary frame time (framerate independence tests)
+  simFrame(dt) { const n = simulate(Math.min(0.1, dt)); handleEvents(); rules(n * DT); return n; },
   state() { return { phase: G.phase, kind: G.kind, mode: G.mode, time: G.time, best: G.best, tideY: G.tideY, falls: G.falls, cp: G.cpIdx, zone: G.zoneSeen, bodies: G.bodies.map(b => ({ x: b.pos.x, y: b.pos.y, z: b.pos.z, vx: b.vel.x, vy: b.vel.y, vz: b.vel.z, g: b.grounded, rg: b.remoteGround, local: b.local, kind: b.kind, ground: b.ground ? (b.ground.isBody ? 'body' : b.ground.id) : null })), links: world.links.map(L => ({ path: L.pathLen, tension: L.tension })) }; },
   net() { const n = G.net; return n ? { code: n.code, inRun: n.inRun, players: n.room ? n.room.players.map(p => p.name) : [], isHost: n.room ? n.room.isHost : false, order: n.order } : null; },
   setName(n) { localStorage.setItem(NAME_KEY, n); },
-  settings: SETTINGS, cam, renderer, scene, camera,
+  settings: SETTINGS, cam, renderer, scene, camera, PERF, QL, AUTO, applyQuality, setQualitySetting, chunkList,
 });
 
 Object.defineProperty(window.__T, 'bodies', { get() { return G.bodies; } });
+Object.defineProperty(window.__T, 'qLevel', { get() { return qLevel; } });
+
+addEventListener('pagehide', () => { const n = G.net; if (n && n.room) { try { n.room.send('bye', {}); n.room.leave(); } catch (e) { } } });
 
 // ---------------------------------------------------------------- boot
 bind();
+applyQuality(qLevel);
 attract();
 const coarse = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
 if (coarse) showScreen('mobile');

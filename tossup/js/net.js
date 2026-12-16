@@ -69,8 +69,10 @@ export class Room {
     this.h.onPlayers && this.h.onPlayers(list, prevHost !== this.hostId);
   }
   send(type, data) {
-    if (!this.chan) return;
-    this.chan.send({ type: 'broadcast', event: 'm', payload: { t: type, from: this.me.id, ...data } }).catch(() => { });
+    // only over a live channel: otherwise supabase-js falls back to one HTTP request per message (20 a second
+    // from a host whose connection dropped), which floods a weak network just as it is trying to recover
+    if (!this.chan || this.chan.state !== 'joined') return;
+    this.chan.send({ type: 'broadcast', event: 'm', payload: { ...data, t: type, from: this.me.id } }).catch(() => { });
   }
   async leave() {
     this.closed = true;

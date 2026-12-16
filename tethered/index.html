@@ -94,6 +94,8 @@ kbd{display:inline-block;padding:1px 7px;border-radius:6px;border:1px solid rgba
 #hint.on{opacity:1}
 #netTag{position:absolute;left:18px;top:150px;font-size:12px;font-weight:800;opacity:.85;display:none;line-height:1.6;text-shadow:0 2px 8px rgba(0,0,0,.7)}
 #count{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:90px;font-weight:1000;opacity:0;text-shadow:0 8px 30px rgba(0,0,0,.6)}
+#fpsBox{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:95;padding:3px 9px;border-radius:8px;background:rgba(0,0,0,.55);font:700 12px system-ui,sans-serif;color:#b8ffcf;pointer-events:none;display:none;white-space:nowrap}
+select{padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:#161b2c;color:#fff;font:inherit;font-weight:700}
 #toast{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:90;padding:10px 16px;border-radius:12px;background:#121a2e;border:1px solid var(--b);color:#e8fffb;font-weight:800;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 #flash{position:fixed;inset:0;z-index:15;pointer-events:none;background:#fff;opacity:0}
 .res-h{font-size:clamp(34px,6vw,58px);font-weight:1000;text-align:center;margin:0}
@@ -139,7 +141,7 @@ kbd{display:inline-block;padding:1px 7px;border-radius:6px;border:1px solid rgba
     <button class="big alt" id="bOnline">Online Co-op<small>2 to 4 friends, room code</small></button>
   </div>
   <div class="bests" id="bests"></div>
-  <div class="foot"><div class="row"><button class="small" id="bHow">How to play</button><button class="small" id="bSet">Settings</button><button class="small" id="bMute">🔊 Sound</button></div><div>PC game · keyboard + mouse or controller</div></div>
+  <div class="foot"><div class="row"><button class="small" id="bHow">How to play</button><button class="small" id="bSet">Settings</button><button class="small" id="bMute">🔊 Sound</button></div><div>Keyboard only (touchpad is fine) · controllers work too</div></div>
 </div></div>
 
 <div class="screen" id="howto"><div class="panel">
@@ -157,11 +159,12 @@ kbd{display:inline-block;padding:1px 7px;border-radius:6px;border:1px solid rgba
       <li>Normal has no checkpoints. You land wherever you land. Beginner saves you at every zone. Rising Tide adds a flood that chases you up.</li>
     </ul></div>
     <div><h3>Controls</h3><ul>
-      <li><kbd>W A S D</kbd> move, <kbd>Mouse</kbd> camera (click to lock)</li>
-      <li><kbd>Space</kbd> jump (hold for higher), <kbd>Shift</kbd> sprint</li>
-      <li><kbd>E</kbd> heave Clunk forward (Solo)</li>
-      <li><kbd>C</kbd> reset camera, <kbd>Scroll</kbd> zoom, <kbd>M</kbd> mute, <kbd>Esc</kbd> pause</li>
-      <li><b>Couch P2:</b> <kbd>Arrows</kbd> move, <kbd>Enter</kbd> or <kbd>Num 0</kbd> jump, <kbd>Right Shift</kbd> sprint</li>
+      <li>Keyboard only. No mouse needed, a touchpad is plenty for the menus.</li>
+      <li><kbd>W A S D</kbd> or <kbd>Arrows</kbd> move, <kbd>Space</kbd> jump (hold for higher), <kbd>Shift</kbd> sprint</li>
+      <li><kbd>Q</kbd> <kbd>E</kbd> turn the camera, <kbd>Z</kbd> <kbd>X</kbd> tilt it, <kbd>-</kbd> <kbd>=</kbd> zoom, <kbd>C</kbd> snap it behind you. Leave it alone and it follows the climb by itself.</li>
+      <li><kbd>F</kbd> heave Clunk forward (Solo)</li>
+      <li><kbd>M</kbd> mute, <kbd>Esc</kbd> pause. Two-finger scroll also zooms. Mouse look is optional in Settings.</li>
+      <li><b>Couch P2:</b> <kbd>Arrows</kbd> move, <kbd>Enter</kbd> or <kbd>Num 0</kbd> jump, <kbd>Right Shift</kbd> sprint. The camera frames you both.</li>
       <li><b>Controller:</b> left stick move, right stick camera, <kbd>A</kbd> jump, <kbd>RT</kbd> or <kbd>B</kbd> sprint, <kbd>X</kbd> heave, <kbd>Start</kbd> pause. Pad 1 is P1, pad 2 is P2.</li>
     </ul>
     <h3>Zones</h3><ul id="zlist"></ul></div>
@@ -172,11 +175,16 @@ kbd{display:inline-block;padding:1px 7px;border-radius:6px;border:1px solid rgba
 <div class="screen" id="settings"><div class="panel" style="width:min(480px,96vw)">
   <h2 style="margin:0 0 12px">Settings</h2>
   <div class="set">
-    <span>Mouse sensitivity</span><input type="range" id="sSens" min="0.3" max="2.5" step="0.1">
-    <span>Invert camera Y</span><input type="checkbox" id="sInv">
-    <span>Camera assist (swings behind you when idle)</span><input type="checkbox" id="sAssist">
-    <span>Real-time shadows</span><input type="checkbox" id="sShadow">
+    <span>Graphics</span><select id="sQual"><option value="auto">Auto (recommended)</option><option value="low">Low (school laptop)</option><option value="medium">Medium</option><option value="high">High</option></select>
+    <span>Show FPS counter</span><input type="checkbox" id="sFps">
+    <span>Screen shake</span><input type="checkbox" id="sShake">
+    <span>Auto camera (follows the climb when you stop turning it)</span><input type="checkbox" id="sAssist">
+    <span>Camera turn speed (Q / E keys)</span><input type="range" id="sCamSpd" min="0.4" max="2" step="0.1">
+    <span>Invert camera tilt</span><input type="checkbox" id="sInv">
+    <span>Mouse look (click the game to lock the pointer)</span><input type="checkbox" id="sMouse">
+    <span>Mouse / drag sensitivity</span><input type="range" id="sSens" min="0.3" max="2.5" step="0.1">
   </div>
+  <div id="qNote" style="font-size:12px;opacity:.7;margin-top:10px;min-height:16px"></div>
   <div class="row" style="margin-top:16px"><button class="big" id="bSetOk">Done</button></div>
 </div></div>
 
@@ -207,11 +215,12 @@ kbd{display:inline-block;padding:1px 7px;border-radius:6px;border:1px solid rgba
 
 <div class="screen" id="mobile"><div class="panel" style="width:min(460px,94vw);text-align:center">
   <h2 style="margin:0 0 8px">Grab a keyboard</h2>
-  <p style="opacity:.85">Tethered is a PC and controller game. It needs a keyboard and mouse or a gamepad, plus a GPU that can handle 3D. Phones will have a rough time.</p>
+  <p style="opacity:.85">Tethered is a laptop and controller game. It needs a keyboard or a gamepad. No mouse required. Phones will have a rough time.</p>
   <div class="row" style="flex-direction:column;align-items:stretch"><button class="big" id="bMobileAnyway" style="flex:0 0 auto">Try anyway</button><a class="big ghost" href="../" style="flex:0 0 auto;display:block;text-decoration:none;text-align:center">Back to the arcade</a></div>
 </div></div>
 
 <div id="toast"></div>
+<div id="fpsBox"></div>
 <script type="module" src="main.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // Noodle Tag: main game.
 import * as THREE from './three.min.js';
-import { World, buildVisuals, skyTexture, R, H } from './world.js';
+import { World, buildVisuals, skyTexture, mergeGeos, R, H } from './world.js';
 import { MAPS, MAP_BY_ID } from './maps.js';
 import { SFX, play, unlock, setMuted, setMusic, startMusic, stopMusic } from './audio.js';
 import * as NET from './net.js';
@@ -12,7 +12,9 @@ const rnd = (a = 1, b) => b == null ? Math.random() * a : a + Math.random() * (b
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
-const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+// Touch controls only for phones/tablets (coarse primary pointer). Touchscreen laptops report touch support too,
+// but their players use the keyboard: the on-screen stick appears only once someone actually touches the screen.
+let isTouch = matchMedia('(pointer: coarse)').matches;
 
 const COLORS = ['#ff4d4d', '#29b6ff', '#2ee59d', '#ffd23f', '#b06bff', '#ff8a1a'];
 const BOT_NAMES = ['Linguine', 'Rigatoni', 'Udon', 'Ramen', 'Fusilli', 'Soba', 'Penne', 'Orzo', 'Gnocchi', 'Vermicelli', 'Ziti', 'Farfalle'];
@@ -25,65 +27,180 @@ const BRAINS = { snack: { name: 'Snack', sp: 0.84, react: 0.45, dive: 0.25 }, no
 const SPEED = 6.6, NO_TAG_BACK = 1.5, FREEZE_MELT = 6;
 let PID = localStorage.getItem('nt_pid'); if (!PID) { PID = 'p' + Math.random().toString(36).slice(2, 10); localStorage.setItem('nt_pid', PID); }
 
-// ====================================================================== renderer
-const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isTouch ? 1.6 : 2));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-const scene = new THREE.Scene();
+// ====================================================================== renderer + graphics quality
+// Quality tiers, lowest first. pr = pixel ratio cap (values under 1 render below native resolution),
+// sh = shadow map size (0 = off, blob shadows instead), part = particle density, far = draw distance mode.
+const TIERS = [
+  { pr: 0.6, sh: 0, part: 0.35, near: true },
+  { pr: 0.75, sh: 0, part: 0.5, near: true },
+  { pr: 0.9, sh: 0, part: 0.7, near: false },
+  { pr: 1.0, sh: 1024, part: 0.85, near: false },
+  { pr: 1.25, sh: 1024, part: 1, near: false },
+  { pr: 1.5, sh: 2048, part: 1, near: false },
+];
+const PRESETS = { low: { pr: 0.85, sh: 0, part: 0.5, near: true, aa: false }, medium: { pr: 1.0, sh: 1024, part: 0.8, near: false, aa: true }, high: { pr: 1.5, sh: 2048, part: 1, near: false, aa: true } };
+const GFX = {
+  mode: ['auto', 'low', 'medium', 'high'].includes(localStorage.getItem('nt_gfx')) ? localStorage.getItem('nt_gfx') : 'auto',
+  fps: localStorage.getItem('nt_fps') === '1', shake: localStorage.getItem('nt_shake') !== '0',
+  tier: clamp(+(localStorage.getItem('nt_tier') ?? 4) || 0, 1, 5), autoAA: localStorage.getItem('nt_autoaa') !== '0' || +(localStorage.getItem('nt_tier') || 0) >= 3,
+  cur: null, part: 1,
+};
+let canvas = $('c'), renderer = null;
+function makeRenderer(aa) {
+  if (renderer) { const old = renderer; const nc = document.createElement('canvas'); nc.id = 'c'; canvas.replaceWith(nc); canvas = nc; old.dispose(); try { old.forceContextLoss(); } catch (e) { } }
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: aa, powerPreference: 'high-performance' });
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.aa = aa;
+  GFX.cur = null;
+}
+const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; // updated once per frame by hand (instancing needs it before render)
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
 const worldRoot = new THREE.Group(); scene.add(worldRoot);
 const hemi = new THREE.HemisphereLight('#fff', '#444', 1.2); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff', 2); sun.castShadow = true; scene.add(sun); scene.add(sun.target);
-sun.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
 const amb = new THREE.AmbientLight('#fff', 0.25); scene.add(amb);
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
-addEventListener('resize', resize); resize();
+function wantedQuality() { return GFX.mode === 'auto' ? Object.assign({ aa: GFX.autoAA }, TIERS[GFX.tier]) : PRESETS[GFX.mode]; }
+function applyQuality() {
+  const q = wantedQuality();
+  if (!renderer || renderer.aa !== q.aa) makeRenderer(q.aa);
+  const dpr = devicePixelRatio || 1, pr = q.pr < 1 ? q.pr * Math.min(1, dpr) : Math.min(dpr, q.pr);
+  const c = GFX.cur || {};
+  if (c.pr !== pr) { renderer.setPixelRatio(pr); resize(); }
+  if (c.sh !== q.sh) {
+    renderer.shadowMap.enabled = q.sh > 0; sun.castShadow = q.sh > 0;
+    if (q.sh) { sun.shadow.mapSize.set(q.sh, q.sh); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+    Noodles.setShadows(q.sh > 0);
+  }
+  GFX.part = q.part; GFX.near = q.near;
+  GFX.cur = { pr, sh: q.sh, aa: q.aa };
+  applyFar(); FPS.reset();
+}
+function applyFar() { camera.far = GFX.near && scene.fog ? scene.fog.far + 30 : 400; camera.updateProjectionMatrix(); }
+function resize() { const w = innerWidth, h = innerHeight; if (renderer) renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); Pts.scale(); }
+addEventListener('resize', resize);
+// frame-time watcher: drives the Auto tier and the FPS counter
+const FPS = {
+  frames: 0, acc: 0, win: 0, low: 0, high: 0, shown: 0, el: null, block: {}, fails: {}, floor: 0, probe: null, useless: 0,
+  reset() { this.frames = 0; this.acc = 0; this.low = 0; this.high = 0; },
+  tick(dtMs) {
+    if (dtMs > 250) { this.reset(); return; } // tab switch or a loading hitch: ignore
+    this.frames++; this.acc += dtMs;
+    if (this.acc < 2000) return;
+    const fps = this.frames * 1000 / this.acc; this.last = fps; this.reset();
+    if (GFX.fps) showFps(fps);
+    if (GFX.mode !== 'auto' || window.__ntNoAuto) return;
+    const now = performance.now();
+    // did the last step down actually buy frames? Two useless steps in a row mean the limit is not the GPU
+    // (CPU-bound, or a 30 fps battery-saver cap): undo the last step and stop lowering quality this session.
+    if (this.probe != null) {
+      const helped = fps >= 50 || fps > this.probe * 1.08; this.probe = null;
+      this.useless = helped ? 0 : (this.useless || 0) + 1;
+      if (this.useless >= 2) { this.useless = 0; this.low2 = 0; this.floor = GFX.tier + 1; setTier(GFX.tier + 1); return; }
+    }
+    if (fps < 50) { this.low2 = (this.low2 || 0) + (fps < 35 ? 2 : 1); this.high2 = 0; }
+    else { this.low2 = 0; this.high2 = fps >= 57 ? (this.high2 || 0) + 1 : 0; }
+    if (this.low2 >= 2) {
+      this.low2 = 0;
+      if (GFX.tier > (this.floor || 0)) {
+        this.probe = fps;
+        // back-off: a tier that failed is retried after 1.5, 4.5, then 13.5 min, so a borderline laptop does not
+        // keep flipping shadows on and off (each flip recompiles shaders, a visible hitch on integrated GPUs)
+        const f = this.fails[GFX.tier] = (this.fails[GFX.tier] || 0) + 1; this.block[GFX.tier] = now + 90000 * Math.pow(3, f - 1); setTier(GFX.tier - 1);
+      }
+      else if (GFX.autoAA && !this.floor) { GFX.autoAA = false; localStorage.setItem('nt_autoaa', '0'); applyQuality(); }
+    } else if (this.high2 >= 3) {
+      this.high2 = 0;
+      if (GFX.tier < TIERS.length - 1 && !((this.block[GFX.tier + 1] || 0) > now)) setTier(GFX.tier + 1);
+    }
+  },
+};
+function setTier(t) { GFX.tier = t; localStorage.setItem('nt_tier', String(Math.max(1, t))); applyQuality(); }
+function showFps(fps) {
+  if (!FPS.el) return; const p = PERF.snapshot();
+  FPS.el.textContent = `${fps.toFixed(0)} fps · ${GFX.mode === 'auto' ? 'Auto ' + (GFX.tier + 1) + '/6' : GFX.mode} · cpu ${(p.sim + p.vis + p.ren).toFixed(1)}ms · ${p.calls | 0} draws`;
+}
+// CPU cost per frame, split by section
+const PERF = {
+  n: 0, sim: 0, vis: 0, ren: 0, calls: 0, tris: 0, _s: null,
+  reset() { this.n = this.sim = this.vis = this.ren = this.calls = this.tris = 0; },
+  add(s, v, r) { this.n++; this.sim += s; this.vis += v; this.ren += r; this.calls += renderer.info.render.calls; this.tris += renderer.info.render.triangles; if (this.n > 600) { this._s = this.snapshot(); this.reset(); } },
+  snapshot() { const n = this.n || 1; return this.n ? { sim: this.sim / n, vis: this.vis / n, ren: this.ren / n, calls: this.calls / n, tris: this.tris / n } : (this._s || { sim: 0, vis: 0, ren: 0, calls: 0, tris: 0 }); },
+};
 
 // ====================================================================== textures
 function dotTex(kind) {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
   if (kind === 'star') { g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 30, a = i * Math.PI / 5 - Math.PI / 2; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.fill(); }
   else if (kind === 'flake') { g.strokeStyle = '#fff'; g.lineWidth = 5; for (let i = 0; i < 3; i++) { g.save(); g.translate(32, 32); g.rotate(i * Math.PI / 3); g.beginPath(); g.moveTo(-26, 0); g.lineTo(26, 0); g.stroke(); g.restore(); } }
+  else if (kind === 'blob') { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(0.6, 'rgba(0,0,0,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
   else { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-const TEX = { soft: dotTex('soft'), star: dotTex('star'), flake: dotTex('flake') };
+const TEX = { soft: dotTex('soft'), star: dotTex('star'), flake: dotTex('flake'), blob: dotTex('blob') };
 
 // ====================================================================== particles
+// One THREE.Points per (texture, blend) layer: a burst of 30 particles is 1 draw call instead of 30.
+const Pts = {
+  layers: {}, uScale: { value: 400 },
+  scale() { if (!renderer) return; const h = renderer.getDrawingBufferSize(new THREE.Vector2()).y; this.uScale.value = h / (2 * Math.tan(camera.fov * Math.PI / 360)); },
+  layer(tex, add) {
+    const key = tex + (add ? '+' : ''); let L = this.layers[key]; if (L) return L;
+    const cap = 256, g = new THREE.BufferGeometry();
+    const A = { pos: new Float32Array(cap * 3), col: new Float32Array(cap * 3), a: new Float32Array(cap), s: new Float32Array(cap), r: new Float32Array(cap) };
+    g.setAttribute('position', new THREE.BufferAttribute(A.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aCol', new THREE.BufferAttribute(A.col, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('aA', new THREE.BufferAttribute(A.a, 1).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aS', new THREE.BufferAttribute(A.s, 1).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aR', new THREE.BufferAttribute(A.r, 1).setUsage(THREE.DynamicDrawUsage));
+    g.setDrawRange(0, 0);
+    const m = new THREE.ShaderMaterial({
+      uniforms: { map: { value: TEX[tex] }, uScale: this.uScale }, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
+      vertexShader: 'attribute vec3 aCol; attribute float aA, aS, aR; uniform float uScale; varying vec3 vC; varying float vA, vR;\nvoid main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = aS * uScale / max(0.1, -mv.z); vC = aCol; vA = aA; vR = aR; }',
+      fragmentShader: 'uniform sampler2D map; varying vec3 vC; varying float vA, vR;\nvoid main(){ vec2 p = gl_PointCoord - 0.5; float c = cos(vR), s = sin(vR); p = vec2(c * p.x - s * p.y, s * p.x + c * p.y) + 0.5; vec4 t = texture2D(map, vec2(p.x, 1.0 - p.y)); gl_FragColor = vec4(vC * t.rgb, t.a * vA); if (gl_FragColor.a < 0.004) discard;\n#include <colorspace_fragment>\n}',
+    });
+    const P = new THREE.Points(g, m); P.frustumCulled = false; P.renderOrder = 5; worldRoot.add(P);
+    L = this.layers[key] = { P, A, g, cap, n: 0 }; return L;
+  },
+};
+const _col = new THREE.Color();
 const FX = {
-  pool: [], live: [],
-  init() { for (let i = 0; i < 220; i++) { const m = new THREE.SpriteMaterial({ map: TEX.soft, transparent: true, depthWrite: false, fog: false }); const s = new THREE.Sprite(m); s.visible = false; worldRoot.add(s); this.pool.push(s); } },
+  live: [], free: [],
   spawn(o) {
-    const s = this.pool.pop() || this.live.shift(); if (!s) return;
-    if (!s.parent) worldRoot.add(s);
-    s.material.map = TEX[o.tex || 'soft']; s.material.color.set(o.c || '#fff'); s.material.blending = o.add ? THREE.AdditiveBlending : THREE.NormalBlending; s.material.opacity = o.op ?? 0.9;
-    s.position.set(o.x, o.y, o.z); s.visible = true; s.scale.setScalar(o.s || 0.4);
-    s.userData = { vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0, life: o.life || 0.6, t: 0, s0: o.s || 0.4, s1: o.s1 ?? (o.s || 0.4) * 1.8, g: o.g ?? 0, op: o.op ?? 0.9, drag: o.drag ?? 1.5, rot: o.rot || 0 };
-    this.live.push(s);
+    if (GFX.part < 1 && !o.keep && Math.random() > GFX.part) return;
+    if (this.live.length >= 600) return;
+    const p = this.free.pop() || {};
+    _col.set(o.c || '#fff');
+    p.L = Pts.layer(o.tex || 'soft', !!o.add); p.x = o.x; p.y = o.y; p.z = o.z; p.vx = o.vx || 0; p.vy = o.vy || 0; p.vz = o.vz || 0;
+    p.life = o.life || 0.6; p.t = 0; p.s0 = o.s || 0.4; p.s1 = o.s1 ?? (o.s || 0.4) * 1.8; p.g = o.g ?? 0; p.op = o.op ?? 0.9; p.drag = o.drag ?? 1.5; p.rv = o.rot || 0; p.r = Math.random() * 6.28;
+    p.cr = _col.r; p.cg = _col.g; p.cb = _col.b;
+    this.live.push(p);
   },
   update(dt) {
-    for (let i = this.live.length - 1; i >= 0; i--) {
-      const s = this.live[i], u = s.userData; u.t += dt; const k = u.t / u.life;
-      if (k >= 1) { s.visible = false; this.live.splice(i, 1); this.pool.push(s); continue; }
-      u.vy -= u.g * dt; const d = Math.exp(-u.drag * dt); u.vx *= d; u.vz *= d; u.vy *= u.g ? 1 : d;
-      s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt;
-      s.scale.setScalar(lerp(u.s0, u.s1, k)); s.material.opacity = u.op * (1 - k * k); s.material.rotation += u.rot * dt;
+    for (const k in Pts.layers) Pts.layers[k].n = 0;
+    const live = this.live;
+    for (let i = live.length - 1; i >= 0; i--) {
+      const p = live[i]; p.t += dt; const k = p.t / p.life;
+      if (k >= 1) { live[i] = live[live.length - 1]; live.pop(); this.free.push(p); continue; }
+      const d = Math.exp(-p.drag * dt); p.vx *= d; p.vz *= d; if (p.g) p.vy -= p.g * dt; else p.vy *= d;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.rv * dt;
+      const L = p.L; if (L.n >= L.cap) continue; const j = L.n++, A = L.A;
+      A.pos[j * 3] = p.x; A.pos[j * 3 + 1] = p.y; A.pos[j * 3 + 2] = p.z; A.col[j * 3] = p.cr; A.col[j * 3 + 1] = p.cg; A.col[j * 3 + 2] = p.cb;
+      A.a[j] = p.op * (1 - k * k); A.s[j] = p.s0 + (p.s1 - p.s0) * k; A.r[j] = p.r;
+    }
+    for (const key in Pts.layers) {
+      const L = Pts.layers[key]; L.g.setDrawRange(0, L.n); L.P.visible = L.n > 0;
+      if (L.n) for (const nm of ['position', 'aCol', 'aA', 'aS', 'aR']) { const at = L.g.attributes[nm]; at.clearUpdateRanges(); at.addUpdateRange(0, L.n * at.itemSize); at.needsUpdate = true; }
     }
   },
+  clear() { while (this.live.length) this.free.push(this.live.pop()); },
   dust(x, y, z, n = 6, c = '#e8dcc8', sp = 2) { for (let i = 0; i < n; i++) { const a = rnd(6.28); this.spawn({ x: x + Math.cos(a) * 0.3, y: y + 0.1, z: z + Math.sin(a) * 0.3, vx: Math.cos(a) * sp * rnd(0.4, 1), vy: rnd(0.3, 1.2), vz: Math.sin(a) * sp * rnd(0.4, 1), s: rnd(0.25, 0.45), s1: rnd(0.7, 1.1), life: rnd(0.35, 0.7), c, op: 0.7 }); } },
-  stars(x, y, z, n = 10, c = '#ffe14a') { for (let i = 0; i < n; i++) { const a = rnd(6.28), u = rnd(-0.3, 1); this.spawn({ x, y, z, vx: Math.cos(a) * 6, vy: 3 + u * 5, vz: Math.sin(a) * 6, tex: 'star', s: 0.45, s1: 0.2, life: 0.8, c, g: 12, rot: 6, op: 1 }); } },
-  burst(x, y, z, n, c, sp = 6, s = 0.6, life = 0.6, tex = 'soft', add = true) { for (let i = 0; i < n; i++) { const a = rnd(6.28), b = rnd(-1, 1); this.spawn({ x, y, z, vx: Math.cos(a) * sp * rnd(0.3, 1), vy: b * sp * 0.7 + 1, vz: Math.sin(a) * sp * rnd(0.3, 1), s, s1: s * 2.2, life: life * rnd(0.6, 1.2), c, add, tex }); } },
+  stars(x, y, z, n = 10, c = '#ffe14a') { for (let i = 0; i < n; i++) { const a = rnd(6.28), u = rnd(-0.3, 1); this.spawn({ x, y, z, vx: Math.cos(a) * 6, vy: 3 + u * 5, vz: Math.sin(a) * 6, tex: 'star', s: 0.45, s1: 0.2, life: 0.8, c, g: 12, rot: 6, op: 1, keep: i < 4 }); } },
+  burst(x, y, z, n, c, sp = 6, s = 0.6, life = 0.6, tex = 'soft', add = true) { for (let i = 0; i < n; i++) { const a = rnd(6.28), b = rnd(-1, 1); this.spawn({ x, y, z, vx: Math.cos(a) * sp * rnd(0.3, 1), vy: b * sp * 0.7 + 1, vz: Math.sin(a) * sp * rnd(0.3, 1), s, s1: s * 2.2, life: life * rnd(0.6, 1.2), c, add, tex, keep: i < 3 }); } },
 };
-FX.init();
 // expanding ring
-const rings = [];
+const rings = []; const G_RING = new THREE.RingGeometry(0.85, 1, 40);
 function ring(x, y, z, c = '#fff', r1 = 3, life = 0.45) {
-  const m = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 40), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+  const m = new THREE.Mesh(G_RING, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, fog: false }));
   m.rotation.x = -Math.PI / 2; m.position.set(x, y + 0.08, z); worldRoot.add(m); rings.push({ m, t: 0, life, r1 });
 }
-function updRings(dt) { for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; const k = r.t / r.life; if (k >= 1) { worldRoot.remove(r.m); r.m.geometry.dispose(); r.m.material.dispose(); rings.splice(i, 1); continue; } r.m.scale.setScalar(0.3 + r.r1 * k); r.m.material.opacity = 0.9 * (1 - k); } }
+function updRings(dt) { for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; const k = r.t / r.life; if (k >= 1) { worldRoot.remove(r.m); r.m.material.dispose(); rings.splice(i, 1); continue; } r.m.scale.setScalar(0.3 + r.r1 * k); r.m.material.opacity = 0.9 * (1 - k); } }
 // floating text
 const ptxt = $('ptxt'); const pops = [];
 function popText(x, y, z, text, color = '#fff', size = 26, life = 1.1) {
@@ -100,12 +217,79 @@ function updPops(dt) {
   }
 }
 
-// ====================================================================== noodle visuals
-const capGeo = (r, l) => new THREE.CapsuleGeometry(r, l, 5, 12);
-const G_BODY = capGeo(0.34, 0.4), G_LEG = capGeo(0.13, 0.26), G_ARM = capGeo(0.1, 0.2), G_HEAD = new THREE.SphereGeometry(0.35, 18, 14);
+// ====================================================================== noodle visuals (instanced)
+// Every noodle is a tree of invisible Object3D "bones". Once per frame their world matrices are copied
+// into one InstancedMesh per body part, so 6 noodles cost ~15 draw calls instead of ~150.
+const capGeo = (r, l) => new THREE.CapsuleGeometry(r, l, 4, 10);
+const G_BODY = capGeo(0.34, 0.4), G_LEG = capGeo(0.13, 0.26), G_ARM = capGeo(0.1, 0.2), G_HEAD = new THREE.SphereGeometry(0.35, 16, 12);
 const G_EYE = new THREE.SphereGeometry(0.1, 10, 8), G_PUP = new THREE.SphereGeometry(0.055, 8, 6), G_HAND = new THREE.SphereGeometry(0.12, 10, 8), G_NECK = new THREE.CylinderGeometry(0.11, 0.13, 0.3, 10);
-const M_WHITE = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#555' }), M_BLACK = new THREE.MeshBasicMaterial({ color: '#111' });
+const G_BELLY = new THREE.SphereGeometry(0.22, 12, 10), G_FOOT = new THREE.SphereGeometry(0.15, 10, 8), G_MOUTH = new THREE.TorusGeometry(0.08, 0.025, 6, 12, Math.PI), G_BROW = new THREE.BoxGeometry(0.16, 0.035, 0.03);
+const M_BLACK = new THREE.MeshBasicMaterial({ color: '#111' });
 const UP = new THREE.Vector3(0, 1, 0);
+const HAT_COLS = ['#1b1530', '#ffffff', '#ffd23f', '#ff4fa3', '#2ee59d', '#29b6ff'];
+function hatGeo(i) {
+  const o = new THREE.Group(); const hc = new THREE.Color(HAT_COLS[i]); const black = new THREE.Color('#111');
+  const add = (geo, x, y, z, col = hc, rx = 0, rz = 0) => { const m = new THREE.Mesh(geo); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.userData.col = col; o.add(m); return m; };
+  switch (i) {
+    case 0: add(new THREE.SphereGeometry(0.36, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0.06, 0); add(new THREE.SphereGeometry(0.09, 8, 6), 0, 0.46, 0); break;
+    case 1: add(new THREE.CylinderGeometry(0.22, 0.22, 0.28, 14), 0, 0.42, 0); add(new THREE.CylinderGeometry(0.36, 0.36, 0.04, 16), 0, 0.29, 0); break;
+    case 2: add(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 6), 0, 0.48, 0, black); add(new THREE.SphereGeometry(0.09, 8, 6), 0, 0.7, 0); break;
+    case 3: { const g = new THREE.Group(); o.add(g); g.rotation.z = 0.3; const a = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.24, 8)); a.rotation.z = Math.PI / 2; a.position.set(0.13, 0.33, 0); const b = new THREE.Mesh(a.geometry); b.rotation.z = -Math.PI / 2; b.position.set(-0.13, 0.33, 0); const k = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6)); k.position.y = 0.33; for (const m of [a, b, k]) { m.userData.col = hc; g.add(m); } break; }
+    case 4: add(new THREE.ConeGeometry(0.24, 0.5, 12), 0, 0.52, 0, hc, 0, -0.15); break;
+    default: add(new THREE.SphereGeometry(0.33, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0.08, 0); add(new THREE.BoxGeometry(0.4, 0.03, 0.3), 0, 0.1, 0.32); break;
+  }
+  o.updateMatrixWorld(true); const geos = [];
+  o.traverse(m => { if (!m.isMesh) return; const g = m.geometry.clone(); g.applyMatrix4(m.matrixWorld); g.userData.col = [m.userData.col.r, m.userData.col.g, m.userData.col.b]; geos.push(g); });
+  return mergeGeos(geos, 'color');
+}
+function instMat(o = {}) {
+  const m = new THREE.MeshLambertMaterial(Object.assign({ color: '#fff' }, o));
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 iEm; varying vec3 vEm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEm = iEm;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vEm;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vEm;');
+  };
+  m.customProgramCacheKey = () => 'nt-inst' + (o.vertexColors ? 'v' : '');
+  return m;
+}
+const Noodles = {
+  types: {}, list: new Set(), shadows: true, blob: null,
+  type(name, geo, cast, mat) {
+    const cap = 48, m = new THREE.InstancedMesh(geo, mat || instMat(), cap);
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.setColorAt(0, new THREE.Color()); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    const em = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3).setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iEm', em);
+    m.count = 0; m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = true; m.userData.cast = cast; scene.add(m);
+    return this.types[name] = { m, em, n: 0, cap };
+  },
+  init() {
+    const T = (n, g, cast) => this.type(n, g, cast);
+    T('body', G_BODY, true); T('belly', G_BELLY, false); T('neck', G_NECK, false); T('head', G_HEAD, true); T('eye', G_EYE, false); T('pupil', G_PUP, false);
+    T('mouth', G_MOUTH, false); T('brow', G_BROW, false); T('leg', G_LEG, true); T('foot', G_FOOT, false); T('arm', G_ARM, true); T('hand', G_HAND, false);
+    for (let i = 0; i < 6; i++) this.type('hat' + i, hatGeo(i), false, instMat({ vertexColors: true }));
+    const bg = new THREE.PlaneGeometry(1, 1); bg.rotateX(-Math.PI / 2);
+    this.blob = new THREE.InstancedMesh(bg, new THREE.MeshBasicMaterial({ map: TEX.blob, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 48);
+    this.blob.count = 0; this.blob.frustumCulled = false; this.blob.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.blob.renderOrder = 1; scene.add(this.blob);
+  },
+  setShadows(on) { this.shadows = on; for (const k in this.types) { const t = this.types[k]; t.m.castShadow = on && t.m.userData.cast; } },
+  flush() {
+    for (const k in this.types) this.types[k].n = 0;
+    let nb = 0; const bm = this.blob;
+    for (const v of this.list) {
+      if (!v.root.visible) continue;
+      for (const p of v.parts) {
+        const t = p.t; if (t.n >= t.cap || !p.o.visible) continue; const i = t.n++;
+        t.m.setMatrixAt(i, p.o.matrixWorld); t.m.setColorAt(i, p.c); const e = p.e; t.em.setXYZ(i, e.r, e.g, e.b);
+      }
+      if (!this.shadows && nb < 48) {
+        const h = Math.max(0, v.ch.ry - v.ch.rgy), s = 1.25 / (1 + h * 0.35);
+        _m4.makeScale(s, 1, s); _m4.setPosition(v.ch.rx, v.ch.rgy + 0.04, v.ch.rz); _m4.premultiply(worldRoot.matrixWorld); bm.setMatrixAt(nb++, _m4);
+      }
+    }
+    for (const k in this.types) { const t = this.types[k]; t.m.count = t.n; t.m.visible = t.n > 0; if (t.n) { t.m.instanceMatrix.needsUpdate = true; t.m.instanceColor.needsUpdate = true; t.em.needsUpdate = true; } }
+    bm.count = nb; bm.visible = nb > 0; if (nb) bm.instanceMatrix.needsUpdate = true;
+  },
+};
+const _m4 = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _sh = new THREE.Vector3(), _T = new THREE.Vector3();
+const C_WHITE = new THREE.Color('#ffffff'), C_CREAM = new THREE.Color('#fff7e8'), C_BLACK = new THREE.Color('#111111'), EM_EYE = new THREE.Color('#555555'), EM_NONE = new THREE.Color(0, 0, 0);
 function makeLabel(text, color) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
   g.font = '900 34px Trebuchet MS, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -115,35 +299,34 @@ function makeLabel(text, color) {
 }
 class NoodleVis {
   constructor(color, hat, label) {
-    this.color = new THREE.Color(color);
-    const mat = new THREE.MeshLambertMaterial({ color, emissive: this.color.clone().multiplyScalar(0.12) }); this.mat = mat;
-    const dark = new THREE.MeshLambertMaterial({ color: this.color.clone().multiplyScalar(0.6) });
+    this.color = new THREE.Color(color); this.dark = this.color.clone().multiplyScalar(0.6); this.em = this.color.clone().multiplyScalar(0.12);
+    this.parts = [];
+    const P = (type, parent, c = this.color, e = EM_NONE) => { const o = new THREE.Object3D(); parent.add(o); this.parts.push({ t: Noodles.types[type], o, c, e }); return o; };
     this.root = new THREE.Group(); this.yaw = new THREE.Group(); this.root.add(this.yaw);
     this.hip = new THREE.Group(); this.hip.position.y = 0.56; this.yaw.add(this.hip);
-    this.body = new THREE.Mesh(G_BODY, mat); this.body.position.y = 0.36; this.body.castShadow = true; this.hip.add(this.body);
-    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), new THREE.MeshLambertMaterial({ color: '#fff7e8' })); belly.scale.set(1, 1.2, 0.5); belly.position.set(0, 0.3, 0.2); this.hip.add(belly);
-    this.neck = new THREE.Mesh(G_NECK, dark); this.neck.position.y = 0.92; this.hip.add(this.neck);
+    this.body = P('body', this.hip, this.color, this.em); this.body.position.y = 0.36;
+    const belly = P('belly', this.hip, C_CREAM); belly.scale.set(1, 1.2, 0.5); belly.position.set(0, 0.3, 0.2);
+    this.neck = P('neck', this.hip, this.dark); this.neck.position.y = 0.92;
     this.headG = new THREE.Group(); this.headG.position.y = 1.12; this.hip.add(this.headG);
-    const head = new THREE.Mesh(G_HEAD, mat); head.castShadow = true; this.headG.add(head);
+    P('head', this.headG, this.color, this.em);
     this.eyes = [];
     for (const sx of [-1, 1]) {
-      const e = new THREE.Mesh(G_EYE, M_WHITE); e.position.set(sx * 0.13, 0.06, 0.29); this.headG.add(e);
-      const p = new THREE.Mesh(G_PUP, M_BLACK); p.position.set(0, 0, 0.075); e.add(p); this.eyes.push({ e, p });
+      const e = P('eye', this.headG, C_WHITE, EM_EYE); e.position.set(sx * 0.13, 0.06, 0.29);
+      const p = P('pupil', e, C_BLACK); p.position.set(0, 0, 0.075); this.eyes.push({ e, p });
     }
-    this.mouth = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.025, 6, 12, Math.PI), M_BLACK); this.mouth.position.set(0, -0.12, 0.32); this.mouth.rotation.z = Math.PI; this.headG.add(this.mouth);
+    this.mouth = P('mouth', this.headG, C_BLACK); this.mouth.position.set(0, -0.12, 0.32); this.mouth.rotation.z = Math.PI;
     this.brows = [];
-    for (const sx of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.035, 0.03), M_BLACK); b.position.set(sx * 0.13, 0.2, 0.31); this.headG.add(b); this.brows.push(b); }
-    this.addHat(hat, dark);
+    for (const sx of [-1, 1]) { const b = P('brow', this.headG, C_BLACK); b.position.set(sx * 0.13, 0.2, 0.31); this.brows.push(b); }
+    P('hat' + (hat % 6), this.headG, C_WHITE);
     this.legs = [];
-    for (const sx of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(sx * 0.17, 0.04, 0); const l = new THREE.Mesh(G_LEG, dark); l.position.y = -0.26; l.castShadow = true; piv.add(l); const foot = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), dark); foot.scale.set(1, 0.6, 1.4); foot.position.set(0, -0.48, 0.06); piv.add(foot); this.hip.add(piv); this.legs.push(piv); }
+    for (const sx of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(sx * 0.17, 0.04, 0); const l = P('leg', piv, this.dark); l.position.y = -0.26; const foot = P('foot', piv, this.dark); foot.scale.set(1, 0.6, 1.4); foot.position.set(0, -0.48, 0.06); this.hip.add(piv); this.legs.push(piv); }
     // arms live in world space, verlet
-    this.arms = [];
+    this.arms = []; this.armG = new THREE.Group(); worldRoot.add(this.armG);
     for (const sx of [-1, 1]) {
-      const up = new THREE.Mesh(G_ARM, mat), lo = new THREE.Mesh(G_ARM, mat), hand = new THREE.Mesh(G_HAND, M_WHITE);
-      up.castShadow = lo.castShadow = true; worldRoot.add(up, lo, hand);
+      const up = P('arm', this.armG, this.color, this.em), lo = P('arm', this.armG, this.color, this.em), hand = P('hand', this.armG, C_WHITE, EM_EYE);
       this.arms.push({ sx, up, lo, hand, e: new THREE.Vector3(), h: new THREE.Vector3(), pe: new THREE.Vector3(), ph: new THREE.Vector3(), init: false });
     }
-    // markers
+    // markers (rare, so plain meshes)
     this.itRing = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 32), new THREE.MeshBasicMaterial({ color: '#ff3b30', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     this.itRing.rotation.x = -Math.PI / 2; this.itRing.position.y = 0.06; this.root.add(this.itRing);
     this.arrow = new THREE.Group();
@@ -162,24 +345,16 @@ class NoodleVis {
     // springs
     this.pitch = 0; this.pv = 0; this.roll = 0; this.rv = 0; this.hy = 0.56; this.hyv = 0; this.hx = 0; this.hz = 0; this.hvx = 0; this.hvz = 0;
     this.phase = rnd(6); this.blink = rnd(3); this.sq = 1; this.sqv = 0; this.lastV = new THREE.Vector3(); this.rollDir = 1;
+    Noodles.list.add(this);
   }
-  addHat(i, dark) {
-    const m = new THREE.MeshLambertMaterial({ color: ['#1b1530', '#ffffff', '#ffd23f', '#ff4fa3', '#2ee59d', '#29b6ff'][i % 6] });
-    let o;
-    switch (i % 6) {
-      case 0: o = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), m); o.position.y = 0.06; { const p = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), m); p.position.y = 0.4; o.add(p); } break;
-      case 1: o = new THREE.Group(); { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.28, 14), m); c.position.y = 0.42; const b = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.04, 16), m); b.position.y = 0.29; o.add(c, b); } break;
-      case 2: o = new THREE.Group(); { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 6), M_BLACK); s.position.y = 0.48; const b = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), m); b.position.y = 0.7; o.add(s, b); } break;
-      case 3: o = new THREE.Group(); { const a = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.24, 8), m); a.rotation.z = Math.PI / 2; a.position.set(0.13, 0.33, 0); const b = a.clone(); b.rotation.z = -Math.PI / 2; b.position.x = -0.13; const k = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), m); k.position.y = 0.33; o.add(a, b, k); o.rotation.z = 0.3; } break;
-      case 4: o = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.5, 12), m); o.position.y = 0.52; o.rotation.z = -0.15; break;
-      default: o = new THREE.Group(); { const c = new THREE.Mesh(new THREE.SphereGeometry(0.33, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), m); c.position.y = 0.08; const v = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.03, 0.3), m); v.position.set(0, 0.1, 0.32); o.add(c, v); } break;
-    }
-    this.headG.add(o);
+  dispose() {
+    worldRoot.remove(this.root); worldRoot.remove(this.armG); Noodles.list.delete(this);
+    this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map && o.material.map !== TEX.soft && o.material.map !== TEX.star) o.material.map.dispose(); o.material.dispose(); } });
   }
-  dispose() { worldRoot.remove(this.root); for (const a of this.arms) worldRoot.remove(a.up, a.lo, a.hand); }
-  setVisible(v) { this.root.visible = v; for (const a of this.arms) a.up.visible = a.lo.visible = a.hand.visible = v; }
+  setVisible(v) { this.root.visible = v; this.armG.visible = v; }
   // ch: char (for pos/vel/state), role: {it, bomb, freezer, frozen, out}, dt, t
   update(ch, role, dt, t) {
+    this.ch = ch;
     const r = this.root;
     r.position.set(ch.rx, ch.ry, ch.rz);
     this.yaw.rotation.y = ch.rface;
@@ -188,7 +363,7 @@ class NoodleVis {
     // forward/side velocity in local frame
     const fx = Math.sin(ch.rface), fz = Math.cos(ch.rface);
     const ax = (ch.rvx - this.lastV.x) / Math.max(dt, 1e-3), az = (ch.rvz - this.lastV.z) / Math.max(dt, 1e-3); this.lastV.set(ch.rvx, 0, ch.rvz);
-    const aF = ax * fx + az * fz, aS = ax * fz - az * fx;
+    const aF = clamp(ax * fx + az * fz, -80, 80), aS = clamp(ax * fz - az * fx, -80, 80);
     let tp = clamp(sp / SPEED * 0.22 + aF * 0.012, -0.35, 0.5), tr = clamp(-aS * 0.01, -0.3, 0.3), thy = 0.56;
     const st = ch.st;
     if (st === 1) { tp = 1.35; thy = 0.5; }
@@ -196,14 +371,19 @@ class NoodleVis {
     else if (st === 3) { tp = ch.flopBack ? -1.2 : 1.2; tr = 0.6 * this.rollDir; thy = 0.5; }
     if (!ch.rground && st === 0) { tp -= 0.15; thy = 0.58; }
     if (!frozen) {
-      const k = st >= 2 ? 60 : 90, c = st >= 2 ? 9 : 11;
-      this.pv += (k * (tp - this.pitch) - c * this.pv) * dt; this.pitch += this.pv * dt;
-      this.rv += (k * (tr - this.roll) - c * this.rv) * dt; this.roll += this.rv * dt;
-      this.hyv += (200 * (thy - this.hy) - 16 * this.hyv) * dt; this.hy += this.hyv * dt;
-      // head lag
-      this.hvx += (-90 * this.hx - 7 * this.hvx - aS * 0.02) * dt; this.hx += this.hvx * dt;
-      this.hvz += (-90 * this.hz - 7 * this.hvz - aF * 0.02) * dt; this.hz += this.hvz * dt;
-      this.sqv += (300 * (1 - this.sq) - 14 * this.sqv) * dt; this.sq += this.sqv * dt;
+      // springs sub-stepped at <= 1/60 s so they behave the same at 30 and 144 fps
+      const k = st >= 2 ? 60 : 90, c = st >= 2 ? 9 : 11; let left = dt;
+      while (left > 1e-6) {
+        const h = Math.min(left, 1 / 60); left -= h;
+        this.pv += (k * (tp - this.pitch) - c * this.pv) * h; this.pitch += this.pv * h;
+        this.rv += (k * (tr - this.roll) - c * this.rv) * h; this.roll += this.rv * h;
+        this.hyv += (200 * (thy - this.hy) - 16 * this.hyv) * h; this.hy += this.hyv * h;
+        // head lag
+        this.hvx += (-90 * this.hx - 7 * this.hvx - aS * 0.02) * h; this.hx += this.hvx * h;
+        this.hvz += (-90 * this.hz - 7 * this.hvz - aF * 0.02) * h; this.hz += this.hvz * h;
+        this.sqv += (300 * (1 - this.sq) - 14 * this.sqv) * h; this.sq += this.sqv * h;
+      }
+      this.sq = clamp(this.sq, 0.55, 1.5);
       this.phase += dt * (ch.rground && st === 0 ? sp * 2.3 : 2);
     }
     this.hip.position.y = this.hy + (st === 0 && ch.rground ? Math.abs(Math.sin(this.phase)) * 0.07 * Math.min(1, sp / 3) : 0);
@@ -219,7 +399,7 @@ class NoodleVis {
     for (const e of this.eyes) { e.e.scale.y = st >= 2 ? 0.2 : bl; e.p.position.x = clamp(-this.hx * 0.3, -0.03, 0.03); e.p.scale.setScalar(scared ? 0.7 : 1); }
     this.brows[0].rotation.z = role.it ? -0.45 : scared ? 0.35 : 0; this.brows[1].rotation.z = role.it ? 0.45 : scared ? -0.35 : 0;
     this.mouth.scale.set(scared || st >= 1 ? 0.8 : 1, scared || st >= 1 ? 1.6 : 1, 1); this.mouth.rotation.z = role.it ? 0 : Math.PI;
-    this.mat.emissive.copy(this.color).multiplyScalar(role.it ? 0.25 + 0.2 * Math.sin(t * 10) : 0.12);
+    this.em.copy(this.color).multiplyScalar(role.it ? 0.25 + 0.2 * Math.sin(t * 10) : 0.12);
     // markers
     const pulse = 0.5 + 0.5 * Math.sin(t * 8);
     this.itRing.visible = !!(role.it || role.bomb);
@@ -237,23 +417,20 @@ class NoodleVis {
     this.label.position.y = role.bomb ? 3.25 : role.it ? 3.85 : 2.75;
     // arms (world space verlet)
     this.root.updateMatrixWorld(true);
-    const inv = worldRoot.matrixWorld.clone().invert();
+    const inv = _inv; // worldRoot inverse, refreshed once per frame
     for (const a of this.arms) {
-      const sh = new THREE.Vector3(a.sx * 0.4, 0.68, 0).applyMatrix4(this.hip.matrixWorld).applyMatrix4(inv);
+      const sh = _sh.set(a.sx * 0.4, 0.68, 0).applyMatrix4(this.hip.matrixWorld).applyMatrix4(inv);
       // pose target relative to body
       let lx = a.sx * 0.32, ly = -0.55, lz = 0.05;
       if (st === 0) { if (role.it && !role.bomb) { lx = a.sx * 0.18; ly = 0.05; lz = 0.62; } else if (role.bomb) { lx = a.sx * 0.12; ly = 0.6; lz = 0.1; } else if (sp > 1) { const s = Math.sin(this.phase) * a.sx; lz = s * 0.45; ly = -0.4; lx = a.sx * 0.3; } if (scared && sp > 1) { ly = 0.35; lx = a.sx * 0.45; } }
       else if (st === 1) { lx = a.sx * 0.15; ly = 0.1; lz = 0.75; }
       else { ly = 0.0; lx = a.sx * 0.6; lz = 0.2; }
-      const T = new THREE.Vector3(a.sx * 0.4 + lx, 0.68 + ly, lz).applyMatrix4(this.hip.matrixWorld).applyMatrix4(inv);
+      const T = _T.set(a.sx * 0.4 + lx, 0.68 + ly, lz).applyMatrix4(this.hip.matrixWorld).applyMatrix4(inv);
       if (!a.init || frozen) {
         if (!a.init) { a.h.copy(T); a.ph.copy(T); a.e.copy(sh).lerp(T, 0.5); a.pe.copy(a.e); a.init = true; }
       } else {
         const d = Math.min(dt, 1 / 30);
-        for (const [p, pp, k] of [[a.e, a.pe, 0], [a.h, a.ph, 1]]) {
-          const vx = (p.x - pp.x) * 0.86, vy = (p.y - pp.y) * 0.86, vz = (p.z - pp.z) * 0.86; pp.copy(p);
-          p.x += vx; p.y += vy - 9 * d * d * (st >= 2 ? 1.5 : 0.6); p.z += vz;
-        }
+        verlet(a.e, a.pe, d, st); verlet(a.h, a.ph, d, st);
         const stiff = st === 0 ? 14 : st === 1 ? 18 : 3;
         a.h.lerp(T, clamp(stiff * d, 0, 1));
         // constraints
@@ -264,9 +441,11 @@ class NoodleVis {
     }
   }
 }
+function verlet(p, pp, d, st) { const vx = (p.x - pp.x) * 0.86, vy = (p.y - pp.y) * 0.86, vz = (p.z - pp.z) * 0.86; pp.copy(p); p.x += vx; p.y += vy - 9 * d * d * (st >= 2 ? 1.5 : 0.6); p.z += vz; }
 const _d = new THREE.Vector3();
 function cons(a, b, len, wb) { _d.subVectors(b, a); const L = _d.length() || 1e-6; const k = (L - len) / L; if (wb >= 1) b.addScaledVector(_d, -k); else { a.addScaledVector(_d, k * (1 - wb)); b.addScaledVector(_d, -k * wb); } }
 function seg(m, a, b) { m.position.addVectors(a, b).multiplyScalar(0.5); _d.subVectors(b, a); const L = _d.length(); if (L > 1e-5) m.quaternion.setFromUnitVectors(UP, _d.divideScalar(L)); m.scale.set(1, Math.max(0.6, L / 0.4), 1); }
+Noodles.init(); applyQuality();
 
 // ====================================================================== characters
 class Char {
@@ -281,14 +460,16 @@ class Char {
     this.snaps = []; this.stepT = 0; this.wasGround = true;
     this.brain = o.bot ? new Brain(this, o.brain || 'normal') : null;
   }
-  place(x, y, z, face = 0) { this.x = this.rx = x; this.y = this.ry = y; this.z = this.rz = z; this.vx = this.vy = this.vz = 0; this.face = this.rface = face; this.st = 0; this.stT = 0; this.onGround = true; this.gPrim = null; this.rgy = y; for (const a of this.vis.arms) a.init = false; }
+  place(x, y, z, face = 0) { this.px0 = null; this.x = this.rx = x; this.y = this.ry = y; this.z = this.rz = z; this.vx = this.vy = this.vz = 0; this.face = this.rface = face; this.st = 0; this.stT = 0; this.onGround = true; this.gPrim = null; this.rgy = y; for (const a of this.vis.arms) a.init = false; }
   pack() { return [+this.x.toFixed(2), +this.y.toFixed(2), +this.z.toFixed(2), +this.vx.toFixed(2), +this.vy.toFixed(2), +this.vz.toFixed(2), +this.face.toFixed(2), this.st, this.onGround ? 1 : 0, this.flopBack ? 1 : 0]; }
 }
 
 // ====================================================================== state
 let MODE = 'demo';           // demo | local | solo | online
 let map = null, world = null, vis = null, mapT = 0, starPts = null;
-let chars = new Map(); let G = null; let paused = false;
+let charsVer = 0;
+class CharMap extends Map { set(k, v) { charsVer++; return super.set(k, v); } delete(k) { charsVer++; return super.delete(k); } clear() { charsVer++; return super.clear(); } }
+let chars = new CharMap(); let G = null; let paused = false;
 let timeScale = 1, slowT = 0, shake = 0;
 let cfg = { variant: localStorage.getItem('nt_variant') || 'classic', map: localStorage.getItem('nt_map') || 'random', bots: 0, brain: localStorage.getItem('nt_brain') || 'normal' };
 let ON = null; // online context
@@ -298,12 +479,14 @@ const camState = { x: 0, y: 20, z: 20, tx: 0, ty: 0, tz: 0, init: false, dist: 2
 function disposeGroup(g) { g.traverse(o => { if (o.geometry && !o.geometry._keep) o.geometry.dispose(); }); }
 function loadMap(id) {
   map = MAP_BY_ID[id] || MAPS[0];
+  acc = 0; brainAcc = 0; timeScale = 1; slowT = 0; FX.clear();
   if (vis) { worldRoot.remove(vis.group); disposeGroup(vis.group); if (vis.extra.sea) { scene.remove(vis.extra.sea.mesh); } }
-  if (starPts) { scene.remove(starPts); starPts = null; }
+  if (starPts) { scene.remove(starPts); starPts.geometry.dispose(); starPts.material.dispose(); starPts = null; }
   world = new World(map); world.buildNav();
   vis = buildVisuals(world, { occlude: true, outer: scene });
   worldRoot.add(vis.group);
   if (vis.extra.sea && !vis.extra.sea.mesh.parent) scene.add(vis.extra.sea.mesh);
+  if (scene.background && scene.background.isTexture) scene.background.dispose();
   scene.background = skyTexture(map);
   scene.fog = new THREE.Fog(map.fog[0], map.fog[1], map.fog[2]);
   const L = map.light; hemi.color.set(L.hemi[0]); hemi.groundColor.set(L.hemi[1]); hemi.intensity = L.hemi[2]; sun.color.set(L.sunC); sun.intensity = L.sunI;
@@ -329,11 +512,15 @@ const keys = new Set(); const pressed = new Set();
 const GAME_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyL', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'Enter', 'Numpad0']);
 addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') return;
-  if (GAME_KEYS.has(e.code) && inGame()) e.preventDefault();
-  if (!keys.has(e.code)) pressed.add(e.code);
+  const ovOpen = ['ovSet', 'ovHelp', 'ovPause', 'ovResult'].some(id => !$(id).classList.contains('hide'));
+  // with a menu open, Enter/Space/arrows/Tab drive the focused button instead of the noodle
+  if (GAME_KEYS.has(e.code) && inGame() && !(ovOpen && (e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter'))) e.preventDefault();
+  if (!keys.has(e.code) && !(ovOpen && e.code === 'Enter')) pressed.add(e.code);
   keys.add(e.code); unlock();
+  if (e.code === 'Escape' && !$('ovSet').classList.contains('hide')) { closeSettings(); return; }
+  if (e.code === 'Escape' && !$('ovHelp').classList.contains('hide')) { $('ovHelp').classList.add('hide'); return; }
+  if (e.code === 'KeyO' && !e.repeat) { if ($('ovSet').classList.contains('hide')) showSettings(); else closeSettings(); return; }
   if ((e.code === 'Escape' || e.code === 'KeyP') && inGame()) { if (MODE === 'local' || MODE === 'solo') togglePause(); }
-  if (e.code === 'Escape') { $('ovHelp').classList.add('hide'); }
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
@@ -366,6 +553,9 @@ function readInput(ctrl) {
   act.addEventListener('pointerup', () => act.classList.remove('dn')); act.addEventListener('pointerleave', () => act.classList.remove('dn'));
 })();
 const inGame = () => !demoLike() && !!G;
+function touchUI() { $('touch').classList.toggle('hide', !(isTouch && inGame() && (MODE === 'solo' || (MODE === 'online' && chars.has(PID))))); }
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !isTouch) { isTouch = true; touchUI(); } }, true);
+addEventListener('keydown', e => { if (isTouch && GAME_KEYS.has(e.code) && e.code !== 'Enter' && !(e.target && e.target.tagName === 'INPUT')) { isTouch = false; touchUI(); } }, true);
 
 // ====================================================================== game rules (authority)
 const demoLike = () => MODE === 'demo' || (MODE === 'online' && !(ON && ON.playing));
@@ -482,11 +672,6 @@ function gameTick(dt) {
       }
     }
   }
-  // tags by authority-owned taggers (bots, local humans)
-  for (const c of chars.values()) {
-    if (!c.owned) continue;
-    checkContacts(c, true);
-  }
 }
 // contact test between tagger a and others (from a's owner's view)
 function touching(a, b) {
@@ -554,7 +739,7 @@ function applyEvent(ev) {
     }
     case 'thaw': { if (!Bc) break; const p = posOf(Bc); play.thaw(); FX.burst(p.x, p.y + 1, p.z, 18, '#d6f6ff', 5, 0.35, 0.6, 'flake', false); ring(p.x, p.y, p.z, '#2ee59d', 3); popText(p.x, p.y + 2.4, p.z, ev.a === ev.b ? 'MELTED!' : 'THAWED!', '#2ee59d'); break; }
     case 'boom': {
-      play.boom(); slow(0.5, 0.25); shake = 1.2;
+      play.boom(); slow(0.5, 0.25); shake = 0.95;
       FX.burst(ev.x, ev.y + 1, ev.z, 30, '#ff9a1a', 9, 0.9, 0.8); FX.burst(ev.x, ev.y + 1, ev.z, 16, '#555', 4, 1.2, 1.4, 'soft', false); ring(ev.x, ev.y, ev.z, '#ffb000', 8, 0.6);
       if (Bc) { Bc.vis.setVisible(false); popText(ev.x, ev.y + 2.5, ev.z, 'KABOOM!', '#ff9a1a', 34); }
       for (const c of chars.values()) { if (!c.owned || c.id === ev.b) continue; const dx = c.x - ev.x, dz = c.z - ev.z, d = Math.hypot(dx, dz); if (d < 5.5 && d > 0.01) knock(c, dx / d * 11 * (1 - d / 6), 6, dz / d * 11 * (1 - d / 6), 0.9); }
@@ -565,7 +750,8 @@ function applyEvent(ev) {
     case 'over': { showFinal(); break; }
   }
 }
-function localHumans() { return [...chars.values()].filter(c => c.owned && c.human); }
+let lhVer = -1, lhCache = [];
+function localHumans() { if (lhVer !== charsVer) { lhVer = charsVer; lhCache = [...chars.values()].filter(c => c.owned && c.human); } return lhCache; }
 function subForRound() {
   if (!G) return '';
   const it = G.its.map(i => chars.get(i)).filter(Boolean).map(c => c.name).join(' & ');
@@ -600,10 +786,13 @@ function stepOwned(c, dt) {
   const role = roleOf(c.id);
   if (G && G.out[c.id]) return;
   let inp = { mx: 0, mz: 0, act: false };
-  if (c.human && c.ctrl >= 0) inp = readInput(c.ctrl); else if (c.brain) inp = c.brain.inp;
+  if (c.human && c.ctrl >= 0) inp = readInput(c.ctrl); else if (c.brain) { inp = { mx: c.brain.inp.mx, mz: c.brain.inp.mz, act: c.brain.inp.act }; c.brain.inp.act = false; }
   const locked = !G || G.phase === 'count' || G.phase === 'over' || paused;
   if (locked || role.frozen) inp = { mx: 0, mz: 0, act: false };
   c.diveCd -= dt; c.knockCd -= dt; c.portalCd -= dt; c.stT += dt; if (c.stun > 0) c.stun -= dt;
+  // input buffer: a dive pressed up to 0.15 s early (still recovering, cooldown) fires the moment it can
+  if (inp.act) c.diveBuf = 0.15; else if (c.diveBuf > 0) c.diveBuf -= dt;
+  if (c.diveBuf > 0 && !locked && !role.frozen) inp.act = true;
   const brainSp = c.brain ? c.brain.sp : 1;
   let speed = SPEED * brainSp * (role.it && !role.bomb && !role.freezer ? 1.06 : 1) * (role.bomb ? 1.04 : 1) * (role.freezer ? 0.97 : 1);
   if (c.st === 0 && inp.act && c.diveCd <= 0 && !c.airDive) {
@@ -612,7 +801,7 @@ function stepOwned(c, dt) {
     const L = Math.hypot(dx, dz); dx /= L; dz /= L; c.face = Math.atan2(dx, dz);
     const gk = Math.sqrt(world.g / 24);
     c.vx = dx * 11.5 + c.vx * 0.15; c.vz = dz * 11.5 + c.vz * 0.15; c.vy = Math.max(c.vy, 4.6 * gk); c.onGround = false; c.gPrim = null;
-    c.st = 1; c.stT = 0; c.diveCd = 1.15; if (!c.wasGround) c.airDive = true;
+    c.st = 1; c.stT = 0; c.diveCd = 1.15; c.diveBuf = 0; if (!c.wasGround) c.airDive = true;
     play.dive(); FX.dust(c.x, c.y, c.z, 5, map.dust || '#e8dcc8', 2.5);
   }
   const noCtl = c.st !== 0 || (c.stun > 0) || role.frozen;
@@ -644,8 +833,9 @@ function stepOwned(c, dt) {
     respawn(c);
   }
 }
+const _sepL = [];
 function separate() {
-  const L = [...chars.values()].filter(c => !(G && G.out[c.id]));
+  const L = _sepL; L.length = 0; for (const c of chars.values()) if (!(G && G.out[c.id])) L.push(c);
   for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
     const a = L[i], b = L[j]; if (!a.owned && !b.owned) continue;
     const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz, min = 2 * R * 0.95;
@@ -665,7 +855,7 @@ function respawn(c) {
   let best = 0, bd = 1e9;
   for (let i = 0; i < map.spawns.length; i++) {
     const [x, , z] = spawnPoint(i); let near = 1e9;
-    for (const o of chars.values()) { if (o === c || !G || !G.its.includes(o.id)) continue; near = Math.min(near, Math.hypot(o.rx - x, o.rz - z)); }
+    for (const o of chars.values()) { if (o === c || !G || !G.its.includes(o.id)) continue; near = Math.min(near, Math.hypot(o.x - x, o.z - z)); }
     const score = Math.hypot(x - fx, z - fz) + (near < 4 ? 100 : 0);
     if (score < bd) { bd = score; best = i; }
   }
@@ -848,7 +1038,7 @@ function startLocalMatch(mode, opt) {
   for (const r of roster) chars.set(r.id, new Char(Object.assign({ owned: true }, r)));
   newMatch({ variant: mode === 'demo' ? 'classic' : opt.variant, map: mapId, roster });
   if (mode !== 'demo') { showScreen(null); $('hud').classList.remove('hide'); startMusic(map.music || {}); }
-  $('touch').classList.toggle('hide', !(isTouch && mode === 'solo'));
+  touchUI();
   $('chips').classList.toggle('local', mode === 'local');
   setTopButtons();
 }
@@ -872,7 +1062,11 @@ function updHud(dt) {
     const stars = '★'.repeat(G.wins[id] || 0);
     return `<div class="pc ${r.it || r.bomb ? 'it' : ''} ${G.out[id] ? 'out' : ''} ${G.frozen[id] ? 'frz' : ''}"><span class="sw" style="background:${c.color}"></span><span class="nm">${esc(c.name)}</span><span class="w">${stars}</span><span class="v">${v}</span></div>`;
   }).join('');
-  if ($('chips').innerHTML !== html) $('chips').innerHTML = html;
+  if (updHud.html !== html) { updHud.html = html; $('chips').innerHTML = html; } // compare to a cached string: reading innerHTML re-serializes the DOM
+  // controls reminder while each round counts down
+  const showKeys = !isTouch && G.phase === 'count';
+  const kh = $('keysHint'); kh.classList.toggle('hide', !showKeys);
+  if (showKeys && kh.dataset.m !== MODE) { kh.dataset.m = MODE; kh.innerHTML = MODE === 'local' ? 'P1 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> run, <kbd>F</kbd> dive &nbsp;·&nbsp; P2 <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> run, <kbd>L</kbd> dive &nbsp;·&nbsp; <kbd>Esc</kbd> pause' : '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows run &nbsp;·&nbsp; <kbd>Space</kbd> or <kbd>F</kbd> dive' + (MODE === 'solo' ? ' &nbsp;·&nbsp; <kbd>Esc</kbd> pause' : '') + ' &nbsp;·&nbsp; <kbd>O</kbd> settings'; }
   // countdown
   if (G.phase === 'count') { const n = Math.ceil(G.pt); if (n <= 3 && n >= 1 && n !== updHud.lastN) { showBig(String(n), subForRound(), 0.9); play.count(n); } updHud.lastN = n; }
   else updHud.lastN = null;
@@ -911,15 +1105,24 @@ function showFinal() {
     <p style="text-align:center">${youWin ? pick(['Certified floppy legend.', 'The noodle council is impressed.', 'Pure al dente greatness.']) : pick(['Good effort. Your noodle tried its best.', 'Overcooked, but heroic.', 'Run it back?'])}</p>
     ${rows.map(([id, c]) => `<div class="res ${G.champ.includes(id) ? 'win' : ''}"><span class="sw" style="background:${c.color}"></span><span class="n">${esc(c.name)}</span><span>${stat(id)}</span><b>${'★'.repeat(G.wins[id] || 0) || '·'}</b></div>`).join('')}
     <div class="menu" style="width:100%;margin-top:10px">
-    ${MODE === 'online' ? (host ? '<button class="big mint center" id="bLobby">Back to lobby</button>' : '<p class="note" style="text-align:center">Waiting for the host to head back to the lobby...</p>') : '<button class="big pink center" id="bRematch">Rematch</button><button class="big blue center" id="bSetup2">Change setup</button>'}
+    ${MODE === 'online' ? (host ? '<button class="big mint center" id="bLobby">Back to lobby</button>' : '<p class="note" id="waitHost" style="text-align:center">Waiting for the host to head back to the lobby...</p>') : '<button class="big pink center" id="bRematch">Rematch</button><button class="big blue center" id="bSetup2">Change setup</button>'}
     <button class="big ghost center" id="bMenu2">Main menu</button></div>`;
   $('ovResult').classList.remove('hide');
   confetti(champ.map(c => c.color));
   if (youWin || MODE === 'local') play.win(); else play.lose();
   const b1 = $('bRematch'); if (b1) b1.onclick = () => { hideResult(); stopConfetti(); rematch(); };
   const b2 = $('bSetup2'); if (b2) b2.onclick = () => { hideResult(); stopConfetti(); openSetup(MODE); };
-  const b3 = $('bLobby'); if (b3) b3.onclick = () => { hideResult(); stopConfetti(); ON.room.act(r => { r.phase = 'lobby'; r.votes = {}; }); };
+  const b3 = $('bLobby'); if (b3) b3.onclick = backToLobby;
   $('bMenu2').onclick = () => { hideResult(); stopConfetti(); goHome(); };
+  // keyboard players: focus the first button after a beat, so a late dive press does not hit Rematch by accident
+  setTimeout(() => { const b = $('ovResult').querySelector('.menu button'); if (b && !$('ovResult').classList.contains('hide')) b.focus({ preventScroll: true }); }, 1200);
+}
+function backToLobby() { hideResult(); stopConfetti(); if (ON && ON.room) ON.room.act(r => { r.phase = 'lobby'; r.votes = {}; }); }
+// the host left while everyone was looking at the results: whoever takes over gets the Back to lobby button
+function hostResultButtons() {
+  const w = $('waitHost'); if (!w) return;
+  const b = document.createElement('button'); b.className = 'big mint center'; b.id = 'bLobby'; b.textContent = 'Back to lobby'; b.onclick = backToLobby;
+  w.replaceWith(b); if (!$('ovResult').classList.contains('hide')) b.focus({ preventScroll: true });
 }
 // confetti
 let confT = null;
@@ -954,24 +1157,29 @@ function updCamera(dt) {
   if (!pts.length) pts = [{ rx: 0, ry: 0, rz: 0 }];
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, ys = 0;
   for (const p of pts) { x0 = Math.min(x0, p.rx); x1 = Math.max(x1, p.rx); z0 = Math.min(z0, p.rz); z1 = Math.max(z1, p.rz); ys += Math.max(p.ry, -2); }
-  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, cy = ys / pts.length;
+  let cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; const cy = ys / pts.length;
+  // look a little ahead of where the local noodle is running so fast moves never outrun the frame
+  let lvx = 0, lvz = 0; if (!demoLike() && MODE !== 'local' && lh[0]) { lvx = clamp(lh[0].rvx, -12, 12); lvz = clamp(lh[0].rvz, -12, 12); }
+  const kl = 1 - Math.exp(-dt * 3); camState.lx = lerp(camState.lx || 0, lvx * 0.2, kl); camState.lz = lerp(camState.lz || 0, lvz * 0.2, kl);
+  cx += camState.lx; cz += camState.lz;
   const ex = x1 - x0 + 7, ez = z1 - z0 + 6;
   const vf = camera.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
   const pitch = 0.92; // ~53 deg
   let dist = Math.max(demoLike() ? 22 : 15, ex / 2 / Math.tan(hf / 2) * 1.05, ez / 2 / Math.tan(vf / 2) / Math.sin(pitch) * 1.15);
   dist = Math.min(dist, MODE === 'local' ? 46 : 40);
   if (camera.aspect < 0.8 && MODE !== 'local') dist = Math.max(dist, camera.aspect < 0.6 ? 27 : 24);
-  const k = camState.init ? 1 - Math.exp(-dt * 4) : 1;
-  camState.tx = lerp(camState.tx, cx, k); camState.ty = lerp(camState.ty, cy, k); camState.tz = lerp(camState.tz, cz + 0.8, k); camState.dist = lerp(camState.dist, dist, camState.init ? 1 - Math.exp(-dt * 2) : 1);
+  const k = camState.init ? 1 - Math.exp(-dt * 6.5) : 1;
+  camState.tx = lerp(camState.tx, cx, k); camState.ty = lerp(camState.ty, cy, camState.init ? 1 - Math.exp(-dt * 3.5) : 1); camState.tz = lerp(camState.tz, cz + 0.8, k); camState.dist = lerp(camState.dist, dist, camState.init ? 1 - Math.exp(-dt * 2) : 1);
   camState.init = true;
   const d = camState.dist;
   camera.position.set(camState.tx, camState.ty + Math.sin(pitch) * d, camState.tz + Math.cos(pitch) * d);
-  if (shake > 0) { camera.position.x += rnd(-1, 1) * shake * 0.5; camera.position.y += rnd(-1, 1) * shake * 0.5; shake = Math.max(0, shake - dt * 2.5); }
+  // trauma-style shake: smooth (not per-frame random, which strobes at high fps), small, and optional
+  if (shake > 0) { if (GFX.shake) { const tt = performance.now() / 1000, a = shake * shake * 0.45; camera.position.x += a * (Math.sin(tt * 53) + 0.5 * Math.sin(tt * 31 + 2)); camera.position.y += a * (Math.sin(tt * 47 + 1) + 0.5 * Math.sin(tt * 29)); } shake = Math.max(0, shake - dt * 2.5); }
   camera.lookAt(camState.tx, camState.ty + 0.6, camState.tz);
   if (demoLike()) { /* gentle drift */ camera.position.x += Math.sin(performance.now() / 4000) * 2; camera.lookAt(camState.tx, camState.ty + 0.6, camState.tz); }
 }
 // fade map pieces that hide local players
-const ray = new THREE.Raycaster(); const _p = new THREE.Vector3();
+const ray = new THREE.Raycaster(); const _p = new THREE.Vector3(), _dir = new THREE.Vector3(); const _hits = [];
 function updOcclusion(dt) {
   if (!vis || !vis.occluders.length) return;
   const targets = demoLike() ? [] : (localHumans().length ? localHumans() : [...chars.values()].slice(0, 2));
@@ -979,60 +1187,76 @@ function updOcclusion(dt) {
   for (const c of targets) {
     for (const h of [0.9, 1.7]) {
       _p.set(c.rx, c.ry + h, c.rz); worldRoot.localToWorld(_p);
-      const dir = _p.clone().sub(camera.position); const L = dir.length(); ray.set(camera.position, dir.normalize()); ray.far = L - 0.4;
-      for (const i of ray.intersectObjects(vis.occluders, false)) hit.add(i.object);
+      const dir = _dir.copy(_p).sub(camera.position); const L = dir.length(); ray.set(camera.position, dir.normalize()); ray.far = L - 0.4;
+      _hits.length = 0; for (const i of ray.intersectObjects(vis.occluders, false, _hits)) hit.add(i.object);
     }
   }
   for (const m of vis.occluders) { const tgt = hit.has(m) ? 0.28 : 1; m.userData.fade += (tgt - m.userData.fade) * Math.min(1, dt * 8); const op = m.userData.fade * (m.userData.baseOp ?? (m.userData.baseOp = m.material.opacity)); m.material.opacity = op; m.material.depthWrite = op > 0.95; }
 }
 
 // ====================================================================== main loop
-let last = performance.now(), netT = 0, acc = 0;
-const STEP = 1 / 120;
+let last = performance.now(), netT = 0, acc = 0, brainAcc = 0, alpha = 1;
+const STEP = 1 / 120, BRAIN_STEP = 1 / 30;
+// Everything that affects gameplay (physics, bots, tag contacts) runs in fixed 1/120 s steps, so a match
+// plays out the same at 30 fps on a school laptop and at 144 fps on a gaming monitor. Catch-up is capped.
+function fixedStep() {
+  // slow-mo is stepped here too (in real seconds per step) so a slow-mo tag plays out identically at any fps
+  const realStep = STEP / timeScale;
+  if (slowT > 0) { slowT -= realStep; if (slowT <= 0) timeScale = 1; else timeScale += (1 - timeScale) * (1 - Math.exp(-realStep * 0.6)); }
+  // authority game logic (round clock, fuse, melts) runs per step; its clock is not slowed below half speed
+  if (isAuth()) gameTick(timeScale < 1 ? realStep * Math.max(timeScale, 0.5) : STEP);
+  if (!world) return;
+  mapT += STEP; world.update(mapT, STEP);
+  brainAcc += STEP;
+  if (brainAcc >= BRAIN_STEP - 1e-9) { brainAcc -= BRAIN_STEP; for (const c of chars.values()) if (c.owned && c.brain) c.brain.update(BRAIN_STEP); }
+  for (const c of chars.values()) if (c.owned) { c.px0 = c.x; c.py0 = c.y; c.pz0 = c.z; stepOwned(c, STEP); }
+  separate();
+  if (G && G.phase === 'play') {
+    const auth = isAuth();
+    if (auth || ON) for (const c of chars.values()) if (c.owned) checkContacts(c, auth);
+  }
+}
 function simUpdate(rdt) {
-    if (slowT > 0) { slowT -= rdt; if (slowT <= 0) timeScale = 1; else timeScale = lerp(timeScale, 1, rdt * 0.6); }
     const dt = rdt * timeScale;
     // map clock
     const netClient = MODE === 'online' && ON && ON.playing && !ON.isHost;
     if (netClient && ON.mtTarget != null) ON.mtTarget += rdt;
-    // fixed step physics for owned chars
     acc += dt; let steps = 0;
-    while (acc >= STEP && steps < 8) {
-      acc -= STEP; steps++;
-      mapT += STEP; world.update(mapT, STEP);
-      for (const c of chars.values()) if (c.owned) stepOwned(c, STEP);
-      separate();
-    }
+    while (acc >= STEP - 1e-9 && steps < 8) { acc -= STEP; steps++; fixedStep(); } // epsilon: float drift must not skip a step
+    if (steps >= 8) acc = Math.min(acc, STEP); // too far behind: drop the backlog instead of spiralling
     if (steps) { pressed.clear(); touch.actEdge = false; }
+    alpha = clamp(acc / STEP, 0, 1);
     if (netClient && ON.mtTarget != null) { const err = ON.mtTarget - mapT; if (Math.abs(err) > 1.0) { mapT = ON.mtTarget; world.update(mapT, 0); } else mapT += err * Math.min(1, rdt * 2); }
-    // bots
-    for (const c of chars.values()) if (c.owned && c.brain) c.brain.update(dt);
-    // authority game logic (real time, not slowed)
-    if (isAuth()) gameTick(rdt * (timeScale < 1 ? Math.max(timeScale, 0.5) : 1));
-    else if (G) { if (G.phase === 'play' && G.v !== 'potato') G.timeLeft -= rdt; if (G.phase === 'play' && G.v === 'potato') G.fuse -= rdt; if (G.phase === 'count' || G.phase === 'post') G.pt -= rdt; claimCd -= rdt; for (const c of chars.values()) if (c.owned) checkContacts(c, false); }
+    if (!isAuth() && G) { if (G.phase === 'play' && G.v !== 'potato') G.timeLeft -= rdt; if (G.phase === 'play' && G.v === 'potato') G.fuse -= rdt; if (G.phase === 'count' || G.phase === 'post') G.pt -= rdt; claimCd -= rdt; }
     // remote interpolation
     const nowMs = Date.now();
     for (const c of chars.values()) if (!c.owned) interpRemote(c, nowMs);
-    // render states
+    // render states: owned noodles are drawn between the last two physics steps (no judder at 144 Hz)
+    const ky = 1 - Math.exp(-rdt * 30), kf = 1 - Math.exp(-rdt * 18);
     for (const c of chars.values()) {
-      const k = c.owned ? 1 : 1;
-      c.rx = c.x; c.ry = lerp(c.ry, c.y, c.owned ? Math.min(1, rdt * 30) : 1); c.rz = c.z; c.rvx = c.vx; c.rvz = c.vz; c.rface = c.rface + angDiff(c.rface, c.face) * Math.min(1, rdt * 18); c.rground = c.onGround;
+      let x = c.x, y = c.y, z = c.z;
+      if (c.owned && c.px0 != null && Math.abs(c.x - c.px0) + Math.abs(c.z - c.pz0) < 1.5) { x = lerp(c.px0, c.x, alpha); y = lerp(c.py0, c.y, alpha); z = lerp(c.pz0, c.z, alpha); }
+      c.rx = x; c.ry = c.owned ? lerp(c.ry, y, Math.abs(y - c.ry) > 3 ? 1 : ky) : y; c.rz = z; c.rvx = c.vx; c.rvz = c.vz; c.rface = c.rface + angDiff(c.rface, c.face) * kf; c.rground = c.onGround;
       if (c.onGround || !c.rgyInit) { c.rgy = c.y; c.rgyInit = true; } else { const [gy] = world.groundAt(c.x, c.z, c.y + 0.1); c.rgy = gy > -50 ? gy : c.y; }
     }
     if (MODE === 'online' && ON) { netT -= rdt; if (netT <= 0) { netT = 0.1; netSend(); } }
 }
+let frameNo = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  let rdt = Math.min(0.05, (now - last) / 1000); last = now;
+  const rawMs = now - last; let rdt = Math.min(0.05, rawMs / 1000); last = now;
   if (document.hidden) return;
+  frameNo++; FPS.tick(rawMs);
+  const t0 = performance.now();
   const run = !paused; SFX.quiet = demoLike() || !!window.__ntQuiet;
   if (world && run && !window.__ntFrozen) simUpdate(rdt);
+  const t1 = performance.now(); let t2 = t1, t3 = t1;
   const dt = run ? rdt * timeScale : 0;
   // visuals
   if (world && vis) {
     const t = mapT;
     vis.tick(t, dt);
-    const ra = world.rockAngle(t); worldRoot.rotation.x = ra;
+    const ra = world.rockAngle(t); worldRoot.rotation.x = ra; worldRoot.updateMatrix(); worldRoot.updateMatrixWorld(false); _inv.copy(worldRoot.matrixWorld).invert();
     if (map.mech && map.mech.strobe) {
       const s = map.mech.strobe, u = t % s.per, dark = u > s.per - s.dark; const fl = dark ? (Math.sin(t * 40) > 0.6 ? 0.5 : 0.06) : 1;
       sun.intensity = sun.userData.base * fl; hemi.intensity = hemi.userData.base * (dark ? 0.15 : 1);
@@ -1051,7 +1275,11 @@ function frame(now) {
     // ambient particles
     ambient(dt);
     updCamera(rdt); updOcclusion(rdt); updHud(rdt);
+    scene.updateMatrixWorld(); Noodles.flush();
+    t2 = performance.now();
     renderer.render(scene, camera);
+    t3 = performance.now();
+    PERF.add(t1 - t0, t2 - t1, t3 - t2);
   }
 }
 let ambT = 0;
@@ -1109,7 +1337,8 @@ function actingHost(row, present) {
   const humans = (row.roster && row.phase === 'play' ? row.roster : row.players).filter(p => !p.bot).map(p => p.id);
   const pres = new Set(present);
   if (pres.has(row.host)) return row.host;
-  return humans.find(id => pres.has(id)) || row.host;
+  // nobody from the match roster is left: a spectator in the room takes over, so the room never stalls
+  return humans.find(id => pres.has(id)) || row.players.filter(p => !p.bot).map(p => p.id).find(id => pres.has(id)) || [...pres].sort()[0] || row.host;
 }
 async function enterRoom(code) {
   leaveOnline(); MODE = 'online'; if (!G || !chars.size) runDemo();
@@ -1148,7 +1377,7 @@ function startOnlineMatch(row) {
     const mine = p.id === PID; const owned = mine || (p.bot && ON.isHost);
     chars.set(p.id, new Char({ id: p.id, name: p.name, ci: p.ci, bot: p.bot, ctrl: mine ? 0 : -1, owned, brain: row.brain || 'normal' }));
   }
-  showScreen(null); $('hud').classList.remove('hide'); $('touch').classList.toggle('hide', !(isTouch && chars.has(PID))); $('chips').classList.remove('local');
+  showScreen(null); $('hud').classList.remove('hide'); touchUI(); $('chips').classList.remove('local');
   startMusic(map.music || {}); setTopButtons();
   if (ON.isHost) { newMatch({ variant: row.variant, map: row.map, roster: row.roster }); ON.gotG = true; }
   else { G = null; const me = chars.get(PID); if (me) { const [x, y, z] = spawnPoint(row.roster.findIndex(p => p.id === PID)); me.place(x, y, z); } }
@@ -1160,6 +1389,11 @@ function takeOverAsHost() {
   toast('You are the host now');
   for (const c of chars.values()) if (c.bot && !c.owned) { c.owned = true; c.brain = c.brain || new Brain(c, ON.row.brain || 'normal'); c.vx = c.vy = c.vz = 0; c.onGround = false; }
   if (!G) newMatch({ variant: ON.row.variant, map: ON.row.map, roster: ON.row.roster });
+  hostResultButtons();
+  // record the hand-over in the room row, so the old host coming back via the link joins as a guest
+  // instead of reclaiming host and restarting the match
+  const room = ON.room, oldHost = ON.row.host;
+  room.act(r => { if (r.host === PID || r.host !== oldHost || ON.present.includes(r.host)) return false; r.host = PID; }).catch(() => { });
 }
 function endOnlineMatch() { hideResult(); stopConfetti(); G = null; clearChars(); stopMusic(); showScreen('sLobby'); $('hud').classList.add('hide'); $('touch').classList.add('hide'); startDemoBackground(); renderLobby(); setTopButtons(); }
 // host watchdog: players who vanish
@@ -1169,6 +1403,12 @@ setInterval(() => {
   for (const id of G.roster) {
     const c = chars.get(id); if (!c || c.bot || id === PID) continue;
     const seen = ON.seen[id] || 0;
+    // came back through the invite link: back in the game (right away in Classic/Freeze, next round in Hot Potato)
+    if (ON.gone[id] && pres.has(id) && Date.now() - seen < 1500) {
+      delete ON.gone[id]; toast(c.name + ' is back!');
+      if (G.v !== 'potato' && G.out[id]) G.out[id] = false;
+      continue;
+    }
     if (!pres.has(id) && Date.now() - seen > 5000 && !G.out[id]) {
       G.out[id] = true; ON.gone[id] = true; toast(c.name + ' left the match');
       if (G.its.includes(id) && G.phase === 'play') { const left = G.roster.filter(i => !G.out[i]); if (left.length) { const n = pick(left); G.its = G.its.map(x => x === id ? n : x); emit({ k: 'bomb', b: n }); } }
@@ -1269,7 +1509,7 @@ function goHome() {
 }
 function startDemo() { leaveOnline(); MODE = 'demo'; paused = false; runDemo(); $('hud').classList.add('hide'); $('touch').classList.add('hide'); setTopButtons(); }
 function startDemoBackground() { if (MODE === 'online' && ON && !ON.playing) runDemo(); }
-function togglePause() { paused = !paused; $('ovPause').classList.toggle('hide', !paused); }
+function togglePause() { paused = !paused; $('ovPause').classList.toggle('hide', !paused); if (paused) $('bResume').focus({ preventScroll: true }); else closeSettings(); }
 let setupMode = 'local';
 function openSetup(mode) {
   setupMode = mode; hideResult(); showScreen('sSetup');
@@ -1327,7 +1567,7 @@ function showHelp() {
   <p>You are a noodle. Your legs are optional. Tag is serious business.</p>
   <h3>Controls</h3>
   <div class="keys"><div><b>Player 1</b><br><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> run<br><kbd>F</kbd> or <kbd>Space</kbd> dive</div><div><b>Player 2</b><br><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> run<br><kbd>L</kbd> or <kbd>Right Shift</kbd> dive</div></div>
-  <p>Solo and online: either set of keys works. On a phone, drag the left side to run and tap <b>DIVE</b>. <kbd>Esc</kbd> pauses local games.</p>
+  <p>Solo and online: either set of keys works. On a phone, drag the left side to run and tap <b>DIVE</b>. <kbd>Esc</kbd> pauses local games, <kbd>O</kbd> opens settings (graphics, FPS counter, screen shake). No mouse needed anywhere: a touchpad tap works for menu buttons, and <kbd>Tab</kbd> + <kbd>Enter</kbd> works too.</p>
   <h3>The dive</h3><p>Diving lunges you forward and tags from farther away, but you faceplant for a moment after. Miss and you are a sitting noodle. You can dive once in midair to cross gaps.</p>
   <h3>Modes</h3>
   <ul><li><b>🏃 Classic Tag</b>: the It noodle glows red. Touch someone to pass it. No tag-backs for ${NO_TAG_BACK} seconds. When the clock hits zero, whoever spent the least time as It wins the round.</li>
@@ -1338,6 +1578,30 @@ function showHelp() {
   <ul style="columns:2;font-size:13px">${MAPS.map(m => `<li><b>${m.icon} ${esc(m.name)}</b>: ${esc(m.sig)}</li>`).join('')}</ul>`;
   $('ovHelp').classList.remove('hide'); $('helpX').onclick = () => $('ovHelp').classList.add('hide');
 }
+// settings: graphics quality, fps counter, screen shake (all saved in localStorage)
+function showSettings() {
+  const chip = (grp, val, cur, label, tip) => `<button class="chip${val === cur ? ' on' : ''}" data-${grp}="${val}" title="${tip || ''}">${label}</button>`;
+  const q = GFX.mode;
+  $('setBody').innerHTML = `<div class="row" style="justify-content:space-between"><h2>⚙️ Settings</h2><button class="tb" id="setX">✕</button></div>
+  <h3>Graphics</h3>
+  <div class="chips">${chip('q', 'auto', q, 'Auto', 'Watches your frame rate and adjusts')}${chip('q', 'low', q, 'Low', 'For school laptops and potatoes')}${chip('q', 'medium', q, 'Medium')}${chip('q', 'high', q, 'High', 'Sharp shadows, full resolution')}</div>
+  <p class="note">Auto starts sharp and steps resolution, shadows and particles down if your frame rate dips under 50, then back up when it can. Low skips real shadows and renders a little below native resolution. ${q === 'auto' ? 'Auto is at level ' + (GFX.tier + 1) + ' of 6 right now.' : ''}</p>
+  <div class="setrow"><b>Show FPS counter</b><span class="chips">${chip('fps', '1', GFX.fps ? '1' : '0', 'On')}${chip('fps', '0', GFX.fps ? '1' : '0', 'Off')}</span></div>
+  <div class="setrow"><b>Screen shake</b><span class="chips">${chip('sh', '1', GFX.shake ? '1' : '0', 'On')}${chip('sh', '0', GFX.shake ? '1' : '0', 'Off')}</span></div>
+  <p class="note">Keyboard: <kbd>O</kbd> opens this panel, <kbd>Tab</kbd> and <kbd>Enter</kbd> pick options, <kbd>Esc</kbd> closes it.</p>`;
+  const ov = $('ovSet'); ov.classList.remove('hide');
+  $('setX').onclick = closeSettings;
+  ov.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { setGfxMode(b.dataset.q); showSettings(); });
+  ov.querySelectorAll('[data-fps]').forEach(b => b.onclick = () => { GFX.fps = b.dataset.fps === '1'; localStorage.setItem('nt_fps', GFX.fps ? '1' : '0'); $('fps').classList.toggle('hide', !GFX.fps); if (GFX.fps) $('fps').textContent = 'measuring...'; showSettings(); });
+  ov.querySelectorAll('[data-sh]').forEach(b => b.onclick = () => { GFX.shake = b.dataset.sh === '1'; localStorage.setItem('nt_shake', GFX.shake ? '1' : '0'); showSettings(); });
+  const f = ov.querySelector('.chip.on'); if (f) f.focus({ preventScroll: true });
+}
+function closeSettings() { $('ovSet').classList.add('hide'); }
+function setGfxMode(m) { if (m === 'auto' && GFX.mode !== 'auto') { GFX.tier = 4; FPS.block = {}; FPS.fails = {}; FPS.floor = 0; FPS.probe = null; FPS.useless = 0; } GFX.mode = m; localStorage.setItem('nt_gfx', m); applyQuality(); }
+$('bSet').onclick = () => showSettings();
+$('bPauseSet').onclick = () => showSettings();
+$('ovSet').addEventListener('click', e => { if (e.target === $('ovSet')) closeSettings(); });
+FPS.el = $('fps'); $('fps').classList.toggle('hide', !GFX.fps);
 $('ovHelp').addEventListener('click', e => { if (e.target === $('ovHelp')) $('ovHelp').classList.add('hide'); });
 let toastT = null;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
@@ -1355,8 +1619,11 @@ addEventListener('hashchange', () => { const hm = location.hash.match(/room=([A-
 boot();
 
 // test hooks
+window.__frame = t => frame(t);
 window.__nt = {
   get G() { return G; }, get chars() { return chars; }, get world() { return world; }, get map() { return map; }, get MODE() { return MODE; }, get ON() { return ON; }, get mapT() { return mapT; },
+  get renderer() { return renderer; }, scene, GFX, FPS, applyQuality, setTier, FX, fixedStep,
+  perf() { const p = PERF.snapshot(); return { extra: { cpu: +(p.sim + p.vis + p.ren).toFixed(2), sim: +p.sim.toFixed(2), vis: +p.vis.toFixed(2), ren: +p.ren.toFixed(2), calls: Math.round(p.calls), tris: Math.round(p.tris), tier: GFX.tier, pr: renderer.getPixelRatio() } }; }, perfReset() { PERF.reset(); PERF._s = null; },
   MAPS, startLocalMatch, loadMap, keys, pressed, renderThumb, setScale(k) { timeScale = k; }, STATS, readInput, PID, leaveOnline,
   botMatch(mapId, n = 6, variant = 'classic', brain = 'menace') {
     leaveOnline(); MODE = 'solo'; paused = false; loadMap(mapId); clearChars(); hideResult();
@@ -1364,6 +1631,6 @@ window.__nt = {
     for (const r of roster) chars.set(r.id, new Char(Object.assign({ owned: true }, r)));
     newMatch({ variant, map: mapId, roster }); showScreen(null); $('hud').classList.remove('hide');
   },
-  sim(sec, step = 1 / 30) { const n = Math.round(sec / step); for (let i = 0; i < n; i++) { simUpdate(step); if (G && G.phase === 'post') G.pt = Math.min(G.pt, 0.5); } },
+  sim(sec, step = 1 / 30, fastPost = true) { const n = Math.round(sec / step); for (let i = 0; i < n; i++) { simUpdate(step); if (fastPost && G && G.phase === 'post') G.pt = Math.min(G.pt, 0.5); } },
   resetStats() { for (const k in STATS) STATS[k] = 0; STATS.dlog = []; for (const c of chars.values()) { c.deaths = 0; if (c.brain) c.brain.stuck = 0; } },
 };
