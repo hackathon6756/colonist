@@ -201,7 +201,7 @@ function startRun(kind, mode, opts = {}) {
   showScreen(null); $('hud').classList.add('on');
   $('hMode').textContent = (kind === 'solo' ? 'SOLO · ' : kind === 'local2' ? 'COUCH · ' : 'ONLINE · ') + MODES[mode].label.toUpperCase();
   buildBar();
-  showHint(kind === 'local2' ? 'P1: WASD + Space + Left Shift · P2: Arrows + Enter + Right Shift · Q / E turn the camera' : kind === 'solo' ? 'WASD move · Space jump · Shift sprint · F heave Clunk · Q / E turn the camera' : 'WASD move · Space jump · Shift sprint · Q / E turn the camera', 8);
+  showHint(kind === 'local2' ? 'P1: WASD + Space + Left Shift, G pull · P2: Arrows + Enter + Right Shift, / pull · Q / E camera' : kind === 'solo' ? 'WASD move · Space jump · Shift sprint · F heave Clunk · G pull · Q / E turn the camera' : 'WASD move · Space jump · Shift sprint · G pull your friends up · Q / E camera', 8);
   $('netTag').style.display = kind === 'online' ? 'block' : 'none';
   sfx.unlock();
 }
@@ -250,6 +250,8 @@ addEventListener('keydown', (e) => {
       if ((k === 'Enter' || k === 'NumpadEnter' || k === 'Numpad0') && p2) p2.input.jumpPressed = true;
       if ((k === 'Enter' || k === 'NumpadEnter') && !p2 && p1 && G.kind !== 'local2') p1.input.jumpPressed = true;
       if (k === 'KeyF' && p1) p1.input.heavePressed = true;
+      if ((k === 'KeyG' || (k === 'KeyF' && G.kind !== 'solo')) && p1) pullChain(p1);
+      if ((k === 'Slash' || k === 'Numpad1' || k === 'ControlRight') && p2) pullChain(p2);
     }
   }
   if (G.phase === 'play' && (k === 'Space' || k.startsWith('Arrow') || k === 'Minus' || k === 'Equal' || k === 'Tab')) e.preventDefault();
@@ -290,9 +292,9 @@ function readPads() {
     const p = pads[i]; if (!p || !p.connected) continue;
     const dz = (v) => Math.abs(v) < 0.18 ? 0 : v;
     const b = (n) => !!(p.buttons[n] && p.buttons[n].pressed);
-    const st = { lx: dz(p.axes[0] || 0), ly: dz(p.axes[1] || 0), rx: dz(p.axes[2] || 0), ry: dz(p.axes[3] || 0), jump: b(0), sprint: b(7) || b(1) || b(10), heave: b(2), start: b(9) };
+    const st = { lx: dz(p.axes[0] || 0), ly: dz(p.axes[1] || 0), rx: dz(p.axes[2] || 0), ry: dz(p.axes[3] || 0), jump: b(0), sprint: b(7) || b(1) || b(10), heave: b(2), pull: b(3), start: b(9) };
     const pr = padPrev[i];
-    st.jumpPressed = st.jump && !pr.jump; st.heavePressed = st.heave && !pr.heave; st.startPressed = st.start && !pr.start;
+    st.jumpPressed = st.jump && !pr.jump; st.heavePressed = st.heave && !pr.heave; st.pullPressed = st.pull && !pr.pull; st.startPressed = st.start && !pr.start;
     padPrev[i] = st; out[i] = st;
   }
   return out;
@@ -335,7 +337,7 @@ function applyInput(dt) {
     const pd = pads[i];
     if (pd) {
       ix += pd.lx; iy -= pd.ly; jump = jump || pd.jump; sprint = sprint || pd.sprint;
-      if (!frozen) { if (pd.jumpPressed) b.input.jumpPressed = true; if (pd.heavePressed) b.input.heavePressed = true; }
+      if (!frozen) { if (pd.jumpPressed) b.input.jumpPressed = true; if (pd.heavePressed) b.input.heavePressed = true; if (pd.pullPressed) pullChain(b); }
     }
     const l = Math.hypot(ix, iy); if (l > 1) { ix /= l; iy /= l; }
     if (b.auto) return; // test autopilot drives this body
@@ -348,6 +350,35 @@ function applyInput(dt) {
 const screens = ['menu', 'howto', 'settings', 'online', 'pause', 'result', 'mobile'];
 let screenStack = [];
 function showScreen(id) { for (const s of screens) $(s).classList.toggle('on', s === id); }
+// PULL: yank the climbers on your chain toward you (and up, if they are below you). Each client moves only its own
+// climbers, so online the puller broadcasts its position and every client yanks its local bodies that are linked to it.
+function yankToward(t, fx, fy, fz) {
+  const dx = fx - t.pos.x, dz = fz - t.pos.z, d = Math.hypot(dx, dz) || 1, dy = fy - t.pos.y;
+  const g = C.GRAV * (world.gravScale ? world.gravScale(t.pos.y) : 1);
+  const up = dy > -0.6 ? Math.min(15, Math.sqrt(2 * g * Math.max(0.9, dy + 1.5))) : 4.5;
+  const hs = Math.min(7.5, 1.5 + d * 1.6);
+  t.vel.x = dx / d * hs; t.vel.z = dz / d * hs; t.vel.y = Math.max(t.vel.y, up);
+  t.grounded = false; t.ground = null; t.coyote = 0; t.airPeak = Math.max(t.pos.y, fy); t.screamed = false;
+  if (t.stun > 0) t.stun = 0;
+}
+function linkedTo(b) { const out = []; for (const L of world.links) { if (L.a === b) out.push(L.b); else if (L.b === b) out.push(L.a); } return out; }
+function pullChain(b) {
+  if (!b || G.phase !== 'play' || G.countdown > 0) return;
+  const now = performance.now();
+  if (b.pullAt && now - b.pullAt < 1100) return;
+  if (!b.grounded && !(b.coyote > 0)) { toast('Plant your feet to pull'); return; }
+  b.pullAt = now;
+  const P = b.pos; let n = 0;
+  for (const o of linkedTo(b)) { if (o.local) { yankToward(o, P.x, P.y, P.z); n++; } }
+  if (G.kind === 'online' && G.net && G.net.room) G.net.room.send('pull', { p: [Math.round(P.x * 1000) / 1000, Math.round(P.y * 1000) / 1000, Math.round(P.z * 1000) / 1000] });
+  try { sfx.heave(); } catch (e) { }
+  try { particles.burst(P.x, P.y + 0.4, P.z, 8, 0xffd166, 3, 0.4, 0.2); } catch (e) { }
+}
+function onRemotePull(from, p) {
+  const pb = G.bodies.find(x => x.id === from && !x.local); if (!pb || !p) return;
+  for (const o of linkedTo(pb)) if (o.local) yankToward(o, p[0], p[1], p[2]);
+  toast((pb.name || 'A friend') + ' pulled the chain!', 1200);
+}
 function toast(msg, ms = 2200) { const t = $('toast'); t.textContent = msg; t.style.opacity = 1; clearTimeout(toast._t); toast._t = setTimeout(() => t.style.opacity = 0, ms); }
 function callout(a, b = '', color = '#fff') { const c = $('callout'); c.querySelector('.a').textContent = a; c.querySelector('.a').style.color = color; c.querySelector('.b').textContent = b; c.classList.remove('show'); void c.offsetWidth; c.classList.add('show'); }
 function banner(zi) {
@@ -1142,6 +1173,7 @@ function onNetMsg(m) {
     b.vel.x = m.v[0]; b.vel.y = m.g ? 0 : m.v[1]; b.vel.z = m.v[2]; b.yaw = m.y; b.remoteGround = !!m.g;
     const d = Math.hypot(b.pos.x - m.p[0], b.pos.y - m.p[1], b.pos.z - m.p[2]);
     if (d > 4 || !r.init) { b.pos.x = m.p[0]; b.pos.y = m.p[1]; b.pos.z = m.p[2]; r.init = true; for (const L of world.links) if (L.a === b || L.b === b) L.reset(); }
+  } else if (m.t === 'pull') { onRemotePull(m.from, m.p);
   } else if (m.t === 'fell') {
     const b = G.bodies.find(x => x.id === m.from); if (b && m.m > 8) { callout((b.name || 'Someone') + ' fell ' + m.m + ' m', 'Thoughts and prayers.', '#ffd166'); }
   } else if (m.t === 'rg') { if (G.mode === 'beginner') { G.cpIdx = Math.max(G.cpIdx, m.cp); regroupAt(m.cp); } }
