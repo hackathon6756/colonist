@@ -117,6 +117,9 @@
   .opts label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
   .opts input{margin-top:2px;accent-color:#6f63d9}
   .opts em{font-style:normal;color:var(--dim);font-size:12px}
+  .keys{font-size:12.5px!important;margin:8px 0 0!important}
+  @media (hover:none) and (pointer:coarse){.keys{display:none}}
+  kbd{display:inline-block;min-width:20px;padding:1px 6px;border-radius:6px;border:1px solid #c9c3f5;border-bottom-width:3px;background:#f5f3ff;color:var(--ink);font:800 11.5px system-ui,sans-serif}
   #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#fff;border:2px solid var(--edge);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .3s;z-index:20;pointer-events:none}
   #toast.show{opacity:1}
   #confetti{position:fixed;inset:0;pointer-events:none;z-index:15}
@@ -156,6 +159,7 @@
       <label><input type="checkbox" id="optOdds"><span>Friendly odds<br><em>Small pieces show up more often. Off means all 5 droppable tiers are equally likely.</em></span></label>
     </details>
     <button class="btn ghost" id="menuHelp">How to play</button>
+    <p class="keys"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> mode, <kbd>&larr;</kbd> <kbd>&rarr;</kbd> aim, <kbd>Space</kbd> drop, <kbd>H</kbd> help</p>
   </div>
 </div>
 
@@ -163,8 +167,10 @@
   <div class="card help">
     <h2>How to play</h2>
     <ul>
-      <li><b>Aim</b>: move the mouse, drag a finger, or arrow keys.</li>
-      <li><b>Drop</b>: click, tap, release your finger, or Space.</li>
+      <li><b>Aim</b>: Left / Right arrows or A / D. Hold Shift to fine-tune.</li>
+      <li><b>Drop</b>: Space, Enter or Down.</li>
+      <li><b>Other keys</b>: P or Esc pause, M mute, H this card. Paused: R restart, Q quit. After a run: R retry, Esc menu.</li>
+      <li>No keyboard? Slide on the touchpad or drag a finger to aim, then tap to drop.</li>
       <li>Two <b>identical</b> objects touch and fuse into the next tier, right where they met.</li>
       <li>Points per merge: 1, 3, 6, 10, 15, 21, 28, 36, 45, 55, and 66 for two Black Holes (they vanish).</li>
       <li>Only the 5 smallest tiers ever drop. The preview top right shows what is next.</li>
@@ -181,6 +187,7 @@
     <button class="btn" id="resumeBtn">Resume</button>
     <button class="btn b2" id="restartBtn">Restart</button>
     <button class="btn ghost" id="quitBtn">Quit to menu</button>
+    <p class="keys"><kbd>Esc</kbd> resume, <kbd>R</kbd> restart, <kbd>Q</kbd> quit</p>
   </div>
 </div>
 
@@ -196,6 +203,7 @@
       <button class="btn" id="againBtn">Retry</button>
       <button class="btn ghost" id="toMenuBtn">Menu</button>
     </div>
+    <p class="keys"><kbd>R</kbd> retry, <kbd>Esc</kbd> menu<span id="shareKey" class="hidden">, <kbd>S</kbd> share</span></p>
   </div>
 </div>
 <canvas id="confetti"></canvas>
@@ -206,7 +214,11 @@
 // ================= CONFIG =================
 const W = 400, FLOOR = 640, LINE = 150, HOLD_Y = 52, RIM = 96;
 const VX0 = -26, VW = W + 52, VH = 672;
-const SUB = 8, DT = 1 / 60, GRAV = 1900, BOUNCE = 0.17, BOUNCE_MIN = 0.7;
+const SUB = 8, DT = 1 / 60, H = DT / SUB, ITERS = 10, POS_ITERS = 2;
+// feel: fast fall, small bounce on real impacts, grippy enough to roll and stack
+const GRAV = 2000, DROP_V = 160, REST = 0.2, REST_WALL = 0.25, REST_VMIN = 110;
+const MU = 0.32, MU_WALL = 0.22, ROLL = 0.03, LIN_DAMP = 0.06, ANG_DAMP = 0.35;
+const SLOP = 0.35, BAUM = 0.3, MAX_CORR = 4, VMAX = 2400, WMAX = 60, GROW_RATE = 14, GROW_PUSH = 260;
 const TIERS = [
   { name: "Pebble",        r: 15,  c: "#a7adbb", d: "#6c7080" },
   { name: "Moon Rock",     r: 20,  c: "#d6a878", d: "#94663f" },
@@ -348,9 +360,9 @@ function lighten(hex, k) {
 // ================= STATE =================
 let mode = "classic", pieces = [], particles = [], floaters = [], rings = [];
 let score = 0, best = 0, combo = 0, comboT = 0, held = 0, next = 0, holdT = 0, dropCD = 0;
-let aimX = W / 2, keyDir = 0, state = "menu", dangerT = 0, warnT = 0, shake = 0, time = 0, overT = 0;
-let rng = Math.random, runFound = new Set(), everFound = store.get("found", []), nextId = 1, dropCount = 0, mergeCount = 0, topTier = 0;
-let dateKey = todayStr();
+let aimX = W / 2, keyDir = 0, keyHeld = 0, keyFine = false, keyAimT = 0, hoverAcc = 0, state = "menu", dangerT = 0, warnT = 0, shake = 0, time = 0, overT = 0;
+let rng = Math.random, runFound = new Set(), everFound = store.get("found", []), nextId = 10, dropCount = 0, mergeCount = 0, topTier = 0;
+let dateKey = todayStr(), startT = 0, overShownAt = 0;
 
 function houseOn(k) { return mode !== "daily" && !!opts[k]; }
 const opts = { chain: store.get("opt.chain", false), odds: store.get("opt.odds", false) };
@@ -373,12 +385,12 @@ function pickTier() { if (!houseOn("odds")) return Math.floor(rng() * SPAWN_W.le
 function newGame(m) {
   mode = m; dateKey = todayStr();
   rng = m === "daily" ? mulberry32(hashStr("mergedrop-" + dateKey)) : mulberry32((Math.random() * 4294967296) >>> 0);
-  pieces = []; particles = []; floaters = []; rings = [];
+  pieces = []; particles = []; floaters = []; rings = []; contactCache = new Map(); contacts = [];
   score = 0; combo = 0; comboT = 0; dangerT = 0; shake = 0; overT = 0; dropCount = 0; mergeCount = 0; topTier = 0;
   runFound = new Set();
   held = pickTier(); next = pickTier(); holdT = 0; dropCD = 0;
   best = store.get(bestKey(), 0);
-  state = "play";
+  state = "play"; startT = time;
   $("modeTag").textContent = m === "daily" ? "Daily" : m === "zen" ? "Zen" : "Classic";
   for (let i = 0; i <= held; i++) noteFound(i, true);
   updateHud(); buildChart(); drawNext(); drawRank();
@@ -387,69 +399,144 @@ function newGame(m) {
 
 function makePiece(tier, x, y, r0) {
   const r = TIERS[tier].r;
-  return { id: nextId++, tier, x, y, px: x, py: y, r: r0 || r, tr: r, m: r * r, age: 0, sq: 0, sqv: 0, ang: 0, fx: x, fy: y, vyPrev: 0,
+  const p = { id: nextId++, tier, x, y, vx: 0, vy: 0, w: 0, r: r0 || r, tr: r, m: 1, im: 1, iI: 1, age: 0, sq: 0, sqv: 0, ang: Math.random() * 6.3, vyPrev: 0,
     blink: Math.random() * 4, merged: false, mood: "happy", moodT: 0 };
+  setMass(p); return p;
 }
 
 function drop() {
   if (state !== "play" || dropCD > 0) return;
   const r = TIERS[held].r;
-  const x = Math.max(r + 0.5, Math.min(W - r - 0.5, aimX));
+  // a hair of hand wobble (well under a pixel) so pieces dropped in the same spot do not balance in a perfect tower
+  const x = Math.max(r + 0.5, Math.min(W - r - 0.5, aimX + (Math.random() - 0.5) * 0.8));
   const p = makePiece(held, x, HOLD_Y);
-  p.py = HOLD_Y - 2; p.sq = 0.18;
+  p.vy = DROP_V; p.sq = 0.18;
   pieces.push(p); dropCount++; if (held > topTier) topTier = held;
   held = next; next = pickTier(); holdT = 0; dropCD = 0.42;
   sfx.drop(); drawNext();
 }
 
 // ================= PHYSICS =================
+// Rigid-disc solver in the spirit of Box2D: sub-stepped sequential impulses with warm starting,
+// Coulomb friction that spins pieces, a little restitution on real impacts, rolling resistance,
+// and split position correction (moves bodies without adding energy, so piles do not jitter).
+// Units: px, seconds. Mass is proportional to area. Speed is capped so nothing can tunnel:
+// at VMAX a piece moves VMAX/(60*SUB) = 5px per substep, far less than the smallest radius (15px).
+const WALL_L = 1, WALL_R = 2, WALL_F = 3; // static ids for warm-start keys (body ids start at 10)
+let contactCache = new Map(), contacts = [];
+function setMass(p) { p.m = p.r * p.r; p.im = 1 / p.m; p.iI = 2 / (p.m * p.r * p.r); } // disc: I = m r^2 / 2
+function addContact(a, b, nx, ny, pen, ra, rb, key, next) {
+  const imA = a ? a.im : 0, imB = b.im, iIA = a ? a.iI : 0, iIB = b.iI;
+  const vAx = a ? a.vx : 0, vAy = a ? a.vy : 0;
+  const vn = (b.vx - vAx) * nx + (b.vy - vAy) * ny;
+  // bounce target: only for real impacts, so resting contacts stay quiet
+  const e = a ? REST : REST_WALL;
+  const bounce = vn < -REST_VMIN ? -e * vn : 0;
+  // speculative contact: while there is still a gap the pair may close it (and no more) this substep;
+  // the bounce only kicks in when the gap would actually be closed. (Using max(0, ...) here froze
+  // pieces up to 1px above whatever they were landing on.)
+  let target = pen >= 0 ? bounce : (vn < pen / H && bounce > 0 ? bounce : pen / H);
+  // freshly merged pieces swell into place and shove their neighbours a bit
+  const grow = (a && a.r < a.tr - 0.3) || b.r < b.tr - 0.3;
+  if (grow && pen > 0) target = Math.max(target, Math.min(GROW_PUSH, pen * 0.35 / H));
+  const c = { a, b, nx, ny, ra, rb, key, imA, imB, iIA, iIB,
+    kn: 1 / (imA + imB), kt: 1 / (imA + imB + iIA * ra * ra + iIB * rb * rb), kr: 1 / (iIA + iIB),
+    mu: a ? MU : MU_WALL, target, jn: 0, jt: 0, jr: 0 };
+  const old = contactCache.get(key);
+  if (old) { c.jn = old.jn; c.jt = old.jt; c.jr = old.jr; }
+  next.set(key, c); contacts.push(c);
+}
+function applyImpulse(c, px, py, angA, angB) {
+  const a = c.a, b = c.b;
+  if (a) { a.vx -= px * c.imA; a.vy -= py * c.imA; a.w += angA * c.iIA; }
+  b.vx += px * c.imB; b.vy += py * c.imB; b.w += angB * c.iIB;
+}
 function physics() {
-  const h = DT / SUB, gstep = GRAV * h * h, n = pieces.length;
+  const n = pieces.length, h = H;
+  const linK = 1 - LIN_DAMP * h, angK = 1 - ANG_DAMP * h;
   for (let s = 0; s < SUB; s++) {
+    // 1) grow merged pieces, integrate gravity and damping
     for (let i = 0; i < n; i++) {
       const p = pieces[i];
-      if (p.r < p.tr) { p.r = Math.min(p.tr, p.r + (p.tr - p.r) * 0.06 + 0.05); }
-      let vx = (p.x - p.px) * 0.9993, vy = (p.y - p.py) * 0.9993;
-      const lim = p.r * 0.35, sp = Math.hypot(vx, vy);
-      if (sp > lim) { vx *= lim / sp; vy *= lim / sp; }
-      p.sb = Math.sqrt(vx * vx + (vy + gstep) * (vy + gstep));
-      p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + gstep;
+      if (p.r < p.tr) { p.r = Math.min(p.tr, p.r + ((p.tr - p.r) * GROW_RATE + 12) * h); setMass(p); }
+      p.vy += GRAV * h; p.vx *= linK; p.vy *= linK; p.w *= angK;
+      const sp = Math.hypot(p.vx, p.vy);
+      if (sp > VMAX) { p.vx *= VMAX / sp; p.vy *= VMAX / sp; }
+      if (p.w > WMAX) p.w = WMAX; else if (p.w < -WMAX) p.w = -WMAX;
     }
-    for (let it = 0; it < 2; it++) {
-      for (let i = 0; i < n; i++) {
-        const a = pieces[i];
-        for (let j = i + 1; j < n; j++) {
-          const b = pieces[j];
-          const dx = b.x - a.x, rr = a.r + b.r;
-          if (dx > rr || dx < -rr) continue;
-          const dy = b.y - a.y;
-          if (dy > rr || dy < -rr) continue;
-          let d2 = dx * dx + dy * dy;
-          if (d2 >= rr * rr) continue;
-          let d = Math.sqrt(d2), nx, ny;
-          if (d < 1e-6) { nx = 0; ny = 1; d = 0; } else { nx = dx / d; ny = dy / d; }
-          const pen = Math.min(rr - d, 6), wa = 1 / a.m, wb = 1 / b.m, ws = wa + wb;
-          const ka = pen * wa / ws, kb = pen * wb / ws;
-          a.x -= nx * ka; a.y -= ny * ka; b.x += nx * kb; b.y += ny * kb;
-          // friction (tangential)
-          const tx = -ny, ty = nx;
-          const rv = ((b.x - b.px) - (a.x - a.px)) * tx + ((b.y - b.py) - (a.y - a.py)) * ty;
-          const f = rv * 0.06;
-          a.x += tx * f * wa / ws; a.y += ty * f * wa / ws; b.x -= tx * f * wb / ws; b.y -= ty * f * wb / ws;
-        }
-      }
-      for (let i = 0; i < n; i++) {
-        const p = pieces[i];
-        // walls and floor: a little bounce on hard hits (restitution BOUNCE), friction otherwise
-        if (p.x < p.r) { const v = p.px - p.x; p.x = p.r; p.px = v > BOUNCE_MIN ? p.x - v * BOUNCE : p.px; p.py += (p.y - p.py) * 0.05; }
-        else if (p.x > W - p.r) { const v = p.x - p.px; p.x = W - p.r; p.px = v > BOUNCE_MIN ? p.x + v * BOUNCE : p.px; p.py += (p.y - p.py) * 0.05; }
-        if (p.y > FLOOR - p.r) { const v = p.y - p.py; p.y = FLOOR - p.r; if (v > BOUNCE_MIN) p.py = p.y + v * BOUNCE; p.px += (p.x - p.px) * 0.08; }
-      }
-    }
-    // positional corrections must not inject energy: cap speed gained this substep
+    // 2) find contacts (touching or within 1px), warm start from the previous substep
+    contacts = [];
+    const next = new Map();
     for (let i = 0; i < n; i++) {
-      const p = pieces[i], vx = p.x - p.px, vy = p.y - p.py, sp = Math.sqrt(vx * vx + vy * vy), cap = Math.max(p.sb, 1.1);
-      if (sp > cap) { const k = cap / sp; p.px = p.x - vx * k; p.py = p.y - vy * k; }
+      const a = pieces[i];
+      for (let j = i + 1; j < n; j++) {
+        const b = pieces[j], rr = a.r + b.r + 1;
+        const dx = b.x - a.x; if (dx > rr || dx < -rr) continue;
+        const dy = b.y - a.y; if (dy > rr || dy < -rr) continue;
+        const d2 = dx * dx + dy * dy; if (d2 >= rr * rr) continue;
+        let d = Math.sqrt(d2), nx, ny;
+        if (d < 1e-6) { nx = 0; ny = 1; d = 0; } else { nx = dx / d; ny = dy / d; }
+        const lo = a.id < b.id ? a.id : b.id, hi = a.id < b.id ? b.id : a.id;
+        addContact(a, b, nx, ny, a.r + b.r - d, a.r, b.r, lo * 1048576 + hi, next);
+      }
+      // container: left wall, right wall, floor (walls run up forever, so nothing escapes)
+      if (a.x - a.r < 1) addContact(null, a, 1, 0, a.r - a.x, 0, a.r, a.id * 1048576 + WALL_L, next);
+      if (a.x + a.r > W - 1) addContact(null, a, -1, 0, a.x + a.r - W, 0, a.r, a.id * 1048576 + WALL_R, next);
+      if (a.y + a.r > FLOOR - 1) addContact(null, a, 0, -1, a.y + a.r - FLOOR, 0, a.r, a.id * 1048576 + WALL_F, next);
+    }
+    contactCache = next;
+    const m = contacts.length;
+    for (let k = 0; k < m; k++) { // warm start
+      const c = contacts[k];
+      if (c.jn || c.jt) { const tx = -c.ny, ty = c.nx; applyImpulse(c, c.nx * c.jn + tx * c.jt, c.ny * c.jn + ty * c.jt, -c.ra * c.jt, -c.rb * c.jt); }
+      if (c.jr) { if (c.a) c.a.w -= c.jr * c.iIA; c.b.w += c.jr * c.iIB; }
+    }
+    // 3) velocity iterations: friction, rolling resistance, then the normal (non-penetration) impulse
+    for (let it = 0; it < ITERS; it++) {
+      for (let k = 0; k < m; k++) {
+        const c = contacts[k], a = c.a, b = c.b, nx = c.nx, ny = c.ny, tx = -ny, ty = nx;
+        const vAx = a ? a.vx : 0, vAy = a ? a.vy : 0, wA = a ? a.w : 0;
+        // tangential: relative surface speed at the contact point
+        const vt = (b.vx - vAx) * tx + (b.vy - vAy) * ty - b.w * c.rb - wA * c.ra;
+        const maxF = c.mu * c.jn;
+        let jt = c.jt - vt * c.kt; jt = jt > maxF ? maxF : jt < -maxF ? -maxF : jt;
+        let dj = jt - c.jt; c.jt = jt;
+        if (dj) applyImpulse(c, tx * dj, ty * dj, -c.ra * dj, -c.rb * dj);
+        // rolling resistance: opposes relative spin, proportional to the normal load
+        const wr = b.w - (a ? a.w : 0), maxR = ROLL * Math.min(c.rb, a ? c.ra : c.rb) * c.jn;
+        let jr = c.jr - wr * c.kr; jr = jr > maxR ? maxR : jr < -maxR ? -maxR : jr;
+        dj = jr - c.jr; c.jr = jr;
+        if (dj) { if (a) a.w -= dj * c.iIA; b.w += dj * c.iIB; }
+        // normal
+        const vn = (b.vx - (a ? a.vx : 0)) * nx + (b.vy - (a ? a.vy : 0)) * ny;
+        let jn = c.jn - (vn - c.target) * c.kn; if (jn < 0) jn = 0;
+        dj = jn - c.jn; c.jn = jn;
+        if (dj) applyImpulse(c, nx * dj, ny * dj, 0, 0);
+      }
+    }
+    // 4) integrate positions and spin
+    for (let i = 0; i < n; i++) { const p = pieces[i]; p.x += p.vx * h; p.y += p.vy * h; p.ang += p.w * h; }
+    // 5) position correction: push overlaps apart directly (no velocity added), with a little slop
+    for (let it = 0; it < POS_ITERS; it++) {
+      for (let k = 0; k < m; k++) {
+        const c = contacts[k], a = c.a, b = c.b;
+        let pen, nx = c.nx, ny = c.ny;
+        if (a) {
+          const dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy);
+          if (d > 1e-6) { nx = dx / d; ny = dy / d; }
+          pen = a.r + b.r - d;
+        } else pen = c.key % 1048576 === WALL_L ? b.r - b.x : c.key % 1048576 === WALL_R ? b.x + b.r - W : b.y + b.r - FLOOR;
+        const C = pen - SLOP; if (C <= 0) continue;
+        const corr = Math.min(BAUM * C, MAX_CORR) / (c.imA + c.imB);
+        if (a) { a.x -= nx * corr * c.imA; a.y -= ny * corr * c.imA; }
+        b.x += nx * corr * c.imB; b.y += ny * corr * c.imB;
+      }
+    }
+    // hard containment: nothing ever ends a substep inside a wall
+    for (let i = 0; i < n; i++) {
+      const p = pieces[i];
+      if (p.x < p.r) p.x = p.r; else if (p.x > W - p.r) p.x = W - p.r;
+      if (p.y > FLOOR - p.r) p.y = FLOOR - p.r;
     }
   }
 }
@@ -459,8 +546,8 @@ function checkMerges() {
   for (let i = 0; i < pieces.length; i++) {
     const a = pieces[i]; if (a.merged) continue;
     for (let j = i + 1; j < pieces.length; j++) {
-      const b = pieces[j]; if (b.merged || b.tier !== a.tier) continue;
-      const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r + 0.6;
+      const b = pieces[j]; if (b.merged || b.tier !== a.tier || window.__mdFreezeMerges) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r + 1;
       if (dx * dx + dy * dy > rr * rr) continue;
       a.merged = b.merged = true; did = true;
       doMerge(a, b); break;
@@ -470,9 +557,10 @@ function checkMerges() {
 }
 function tri(n) { return n * (n + 1) / 2; }
 function doMerge(a, b) {
-  const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
-  const vx = ((a.x - a.px) + (b.x - b.px)) / 2, vy = ((a.y - a.py) + (b.y - b.py)) / 2;
-  combo = comboT > 0 ? combo + 1 : 1; comboT = 0.9; mergeCount++;
+  // fuse at the contact point (radii can differ while one is still swelling); keep the pair's momentum
+  const k = a.r / (a.r + b.r), x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k;
+  const vx = (a.vx * a.m + b.vx * b.m) / (a.m + b.m), vy = (a.vy * a.m + b.vy * b.m) / (a.m + b.m), w = (a.w + b.w) / 2;
+  combo = comboT > 0 ? combo + 1 : 1; comboT = 0.9; if (state === "play") mergeCount++; // stats freeze with the score at game over
   const t = a.tier + 1;
   let pts;
   if (t >= TIERS.length) {
@@ -483,8 +571,8 @@ function doMerge(a, b) {
     bigText("BIG BANG!", "#ffb020");
   } else {
     pts = tri(t);
-    const np = makePiece(t, x, y, TIERS[a.tier].r);
-    np.px = x - vx * 0.5; np.py = y - vy * 0.5; np.sq = -0.32; np.sqv = 0; np.mood = "joy"; np.moodT = 0.7; np.age = 0.6;
+    const np = makePiece(t, Math.max(TIERS[a.tier].r, Math.min(W - TIERS[a.tier].r, x)), y, TIERS[a.tier].r);
+    np.vx = vx; np.vy = vy; np.w = w; np.ang = a.ang; np.sq = -0.32; np.sqv = 0; np.mood = "joy"; np.moodT = 0.7; np.age = 0.6;
     pieces.push(np);
     const col = TIERS[t].c;
     burst(x, y, col, 14 + t * 4, 3 + t * 0.5); burst(x, y, TIERS[a.tier].c, 8 + t * 2, 2 + t * 0.4);
@@ -492,7 +580,7 @@ function doMerge(a, b) {
     if (t >= 6) shake = Math.max(shake, 3 + (t - 5) * 2.2);
     sfx.merge(t, combo);
     noteFound(t, false, x, y);
-    if (t > topTier) topTier = t;
+    if (t > topTier && state === "play") topTier = t;
   }
   let bonus = 0;
   if (combo >= 2 && houseOn("chain")) {
@@ -545,28 +633,25 @@ function update() {
   time += DT;
   if (state === "play" || state === "over") {
     if (state === "play") {
-      if (keyDir) aimX += keyDir * 420 * DT;
+      if (keyDir) { keyHeld += DT; aimX += keyDir * (keyFine ? 110 : Math.min(460, 260 + keyHeld * 500)) * DT; } else keyHeld = 0;
       const hr = TIERS[held].r; aimX = Math.max(hr, Math.min(W - hr, aimX));
       dropCD = Math.max(0, dropCD - DT); holdT += DT;
     }
-    for (const p of pieces) { p.fx = p.x; p.fy = p.y; p.vyPrev = p.y - p.py; }
+    for (const p of pieces) p.vyPrev = p.vy;
     physics();
     checkMerges();
     for (const p of pieces) {
       p.age += DT;
-      const vx = p.x - p.fx, vy = p.y - p.fy;
-      p.ang += vx / p.r;
-      const impact = p.vyPrev * SUB - vy; // per-frame velocity drop
+      const impact = (p.vyPrev - p.vy) / 60; // px/frame of downward speed lost this frame
       if (impact > 6 && p.age > 0.1) { p.sq -= Math.min(0.22, impact * 0.012); if (impact > 9) sfx.land(impact); }
       p.sqv += (-320 * p.sq - 11 * p.sqv) * DT; p.sq += p.sqv * DT;
       if (p.sq > 0.4) p.sq = 0.4; if (p.sq < -0.4) p.sq = -0.4;
       p.blink -= DT; if (p.blink < -0.12) p.blink = 2 + Math.random() * 4;
       if (p.moodT > 0) { p.moodT -= DT; if (p.moodT <= 0) p.mood = "happy"; }
-      p.vx = vx; p.vy = vy;
-      if (!isFinite(p.x) || !isFinite(p.y)) { p.x = W / 2; p.y = RIM; p.px = p.x; p.py = p.y; } // safety
+      if (!isFinite(p.x) || !isFinite(p.y) || !isFinite(p.vx) || !isFinite(p.vy) || !isFinite(p.w)) { p.x = W / 2; p.y = RIM; p.vx = p.vy = p.w = 0; } // safety net
     }
     if (comboT > 0) { comboT -= DT; if (comboT <= 0) combo = 0; }
-    if (state === "play") checkDanger();
+    if (state === "play" && !window.__mdNoDanger) checkDanger();
   }
   // particles
   for (const q of particles) { q.vy += 500 * DT * (q.star ? 0.3 : 1); q.vx *= 0.985; q.x += q.vx * DT; q.y += q.vy * DT; q.life -= DT; }
@@ -617,9 +702,9 @@ function gameOver() {
     $("overScore").textContent = score;
     $("overBest").textContent = isBest && score > 0 ? "New personal best. Screenshot it." : "Best: " + Math.max(prevBest, score);
     $("overRank").innerHTML = rankHtml(top, score); drawRank();
-    $("overInfo").textContent = "Peak: " + TIERS[topTier].name + "  |  " + mergeCount + " merges  |  " + dropCount + " drops";
-    $("shareBtn").classList.toggle("hidden", mode !== "daily");
-    show("over");
+    $("overInfo").textContent = "Peak: " + TIERS[topTier].name + "  |  " + mergeCount + (mergeCount === 1 ? " merge" : " merges") + "  |  " + dropCount + (dropCount === 1 ? " drop" : " drops");
+    $("shareBtn").classList.toggle("hidden", mode !== "daily"); $("shareKey").classList.toggle("hidden", mode !== "daily");
+    show("over"); overShownAt = performance.now();
     if (isBest && score > 0) confetti();
   }, 1300);
 }
@@ -704,10 +789,14 @@ function render() {
     if (banner.sub) { c.font = "800 24px system-ui, Segoe UI, Roboto, sans-serif"; c.strokeText(banner.sub, 0, 38); c.fillStyle = "#fff"; c.fillText(banner.sub, 0, 38); }
     c.restore();
   }
+  if (state === "play" && dropCount < 2 && time - startT < 8) { // first-run controls hint, keyboard first
+    c.fillStyle = "rgba(109,106,152,.75)"; c.font = "800 15px system-ui, Segoe UI, Roboto, sans-serif";
+    c.fillText("\u2190 \u2192  aim     SPACE  drop     SHIFT  fine aim", W / 2, LINE + 40);
+  }
   if (mode === "zen" && state === "play") { c.fillStyle = "rgba(109,106,152,.45)"; c.font = "800 12px system-ui, Segoe UI, Roboto, sans-serif"; c.fillText("ZEN MODE  ·  NO GAME OVER", W / 2, RIM + 18); }
 }
 function drawP(c, p) {
-  const st = Math.max(-0.12, Math.min(0.14, (p.vy || 0) * 0.012));
+  const st = Math.max(-0.12, Math.min(0.14, (p.vy || 0) * 0.0002));
   const q = p.sq + st;
   c.save(); c.translate(p.x, p.y); c.scale(1 - q * 0.8, 1 + q);
   const look = state === "play" ? Math.max(-1, Math.min(1, (aimX - p.x) / 120)) : 0;
@@ -802,19 +891,55 @@ function confetti() {
 // ================= INPUT =================
 function toWorld(e) { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / scale + VX0; }
 let ptrDown = false;
-cv.addEventListener("pointermove", e => { if (state === "play") aimX = toWorld(e); });
+cv.addEventListener("pointermove", e => {
+  if (state !== "play") return;
+  if (e.pointerType === "mouse" && !ptrDown && time - keyAimT < 1.5) { // touchpad palm rejection while using the keys
+    hoverAcc += Math.abs(e.movementX || 0); if (hoverAcc < 60) return;
+  }
+  aimX = toWorld(e);
+});
 cv.addEventListener("pointerdown", e => { ac(); if (state !== "play") return; ptrDown = true; aimX = toWorld(e); try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
 cv.addEventListener("pointerup", e => { if (!ptrDown) return; ptrDown = false; aimX = toWorld(e); drop(); });
 cv.addEventListener("pointercancel", () => { ptrDown = false; });
 addEventListener("keydown", e => {
-  if (e.key === "ArrowLeft" || e.key === "a") { keyDir = -1; e.preventDefault(); }
-  else if (e.key === "ArrowRight" || e.key === "d") { keyDir = 1; e.preventDefault(); }
-  else if (e.key === " " || e.key === "ArrowDown" || e.key === "Enter") {
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  keyFine = e.shiftKey;
+  if (e.ctrlKey || e.metaKey || e.altKey) return; // leave browser shortcuts (Ctrl+R, Ctrl+D...) alone
+  const vis = id => !$(id).classList.contains("hidden");
+  const onBtn = id => document.activeElement && document.activeElement.tagName === "BUTTON" && $(id).contains(document.activeElement);
+  if (k === "ArrowLeft" || k === "a" || k === "ArrowRight" || k === "d") { keyAimT = time; hoverAcc = 0; }
+  if (k === "m") { setMute(!muted); return; }
+  // help card: almost any "ok" key closes it
+  if (vis("help")) {
+    if (["Escape", "Enter", " ", "h", "?", "p"].includes(k)) { closeHelp(); e.preventDefault(); }
+    return;
+  }
+  if (k === "h" || k === "?") { keyDir = 0; show("help"); e.preventDefault(); return; }
+  if (vis("menu") && ["1", "2", "3"].includes(k)) { ac(); newGame(["classic", "zen", "daily"][+k - 1]); e.preventDefault(); return; }
+  if (vis("pause")) {
+    if (k === "Escape" || k === "p") { hide("pause"); e.preventDefault(); }
+    else if (k === "r") { $("restartBtn").click(); e.preventDefault(); }
+    else if (k === "q") { $("quitBtn").click(); e.preventDefault(); }
+    else if ((k === "Enter" || k === " ") && !onBtn("pause")) { hide("pause"); e.preventDefault(); }
+    return;
+  }
+  if (vis("over") && state === "over") {
+    const early = performance.now() - overShownAt < 1000 || e.repeat; // a drop-key mash must not skip the score screen
+    if (k === " ") { if (!onBtn("over")) e.preventDefault(); }
+    else if (early && (k === "r" || k === "Enter")) e.preventDefault();
+    else if (k === "r" || (k === "Enter" && !onBtn("over"))) { newGame(mode); e.preventDefault(); }
+    else if (k === "Escape") { state = "menu"; hide("over"); show("menu"); e.preventDefault(); }
+    else if (k === "s" && mode === "daily") { $("shareBtn").click(); e.preventDefault(); }
+    return;
+  }
+  if (k === "ArrowLeft" || k === "a") { if (keyDir !== -1) keyHeld = 0; keyDir = -1; e.preventDefault(); }
+  else if (k === "ArrowRight" || k === "d") { if (keyDir !== 1) keyHeld = 0; keyDir = 1; e.preventDefault(); }
+  else if (k === " " || k === "ArrowDown" || k === "Enter") {
     if (state === "play" && !paused()) { ac(); drop(); e.preventDefault(); }
-  } else if (e.key === "m") setMute(!muted);
-  else if (e.key === "Escape" || e.key === "p") { if (!$("pause").classList.contains("hidden")) hide("pause"); else if (!$("help").classList.contains("hidden")) hide("help"); else if (state === "play") openPause(); }
+  } else if (k === "Escape" || k === "p") { if (state === "play") openPause(); }
 });
-addEventListener("keyup", e => { if ((e.key === "ArrowLeft" || e.key === "a") && keyDir < 0) keyDir = 0; if ((e.key === "ArrowRight" || e.key === "d") && keyDir > 0) keyDir = 0; });
+addEventListener("keyup", e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; keyFine = e.shiftKey; if ((k === "ArrowLeft" || k === "a") && keyDir < 0) keyDir = 0; if ((k === "ArrowRight" || k === "d") && keyDir > 0) keyDir = 0; });
+addEventListener("blur", () => { keyDir = 0; });
 document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => { ac(); newGame(b.dataset.mode); }));
 function paused() { return !$("help").classList.contains("hidden") || !$("pause").classList.contains("hidden"); }
 function openPause() {
@@ -822,6 +947,7 @@ function openPause() {
   ptrDown = false; keyDir = 0;
   $("pauseInfo").textContent = (mode === "zen" ? "Zen run: " : "Score so far: ") + score + (mode === "zen" ? ". Quitting saves it to your top runs." : ". Quitting forfeits this run.");
   show("pause");
+  $("resumeBtn").focus({ preventScroll: true });
 }
 function leaveRun() { if (mode === "zen" && state === "play") finishZen(); state = "menu"; }
 $("menuBtn").onclick = openPause;
@@ -830,7 +956,8 @@ $("restartBtn").onclick = () => { hide("pause"); leaveRun(); newGame(mode); };
 $("quitBtn").onclick = () => { hide("pause"); leaveRun(); drawRank(); show("menu"); };
 $("helpBtn").onclick = () => show("help");
 $("menuHelp").onclick = () => show("help");
-$("helpClose").onclick = () => { hide("help"); store.set("seenHelp", true); };
+function closeHelp() { hide("help"); store.set("seenHelp", true); }
+$("helpClose").onclick = closeHelp;
 $("muteBtn").onclick = () => setMute(!muted);
 $("againBtn").onclick = () => newGame(mode);
 $("toMenuBtn").onclick = () => { state = "menu"; hide("over"); show("menu"); };
@@ -867,11 +994,32 @@ requestAnimationFrame(loop);
 // ================= TEST HOOKS =================
 window.__md = {
   start: m => newGame(m),
+  _render: () => render(),
   aim: x => { aimX = x; },
+  _aim: () => aimX,
   drop: x => { if (x !== undefined) aimX = x; dropCD = 0; drop(); },
   sim: n => { for (let i = 0; i < n; i++) update(); },
   info: () => ({ state, mode, score, best, n: pieces.length, drops: dropCount, merges: mergeCount, topTier, held, next, dangerT,
-    pieces: pieces.map(p => ({ t: p.tier, x: p.x, y: p.y, r: p.r })) }),
+    pieces: pieces.map(p => ({ t: p.tier, x: p.x, y: p.y, r: p.r, tr: p.tr, vx: p.vx, vy: p.vy, w: p.w, age: p.age })) }),
+  // physics probes for automated tests
+  place: list => { for (const q of list) { const p = makePiece(q.t, q.x, q.y); if (q.vx) p.vx = q.vx; if (q.vy) p.vy = q.vy; p.age = q.age || 0; pieces.push(p); } },
+  clear: () => { pieces = []; contactCache = new Map(); },
+  freeze: on => { window.__mdFreezeMerges = !!on; },
+  noDanger: on => { window.__mdNoDanger = !!on; },
+  metrics: () => {
+    let maxPen = 0, sumPen = 0, pairs = 0, wall = 0, ke = 0, maxV = 0, nan = 0;
+    for (let i = 0; i < pieces.length; i++) {
+      const a = pieces[i];
+      if (!isFinite(a.x + a.y + a.vx + a.vy + a.w)) nan++;
+      ke += 0.5 * a.m * (a.vx * a.vx + a.vy * a.vy); maxV = Math.max(maxV, Math.hypot(a.vx, a.vy));
+      wall = Math.max(wall, a.r - a.x, a.x + a.r - W, a.y + a.r - FLOOR);
+      for (let j = i + 1; j < pieces.length; j++) {
+        const b = pieces[j], pen = a.r + b.r - Math.hypot(b.x - a.x, b.y - a.y);
+        if (pen > 0) { maxPen = Math.max(maxPen, pen); sumPen += pen; pairs++; }
+      }
+    }
+    return { n: pieces.length, maxPen, avgPen: pairs ? sumPen / pairs : 0, pairs, wall, ke, maxV, nan };
+  },
   seq: (m, k) => { newGame(m); const out = [held, next]; for (let i = 0; i < k; i++) out.push(pickTier()); return out; }
 };
 </script>

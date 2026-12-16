@@ -32,7 +32,11 @@ body.dark{background:#070a20}
 @keyframes pulse{to{transform:translateX(-50%) scale(1.12)}}
 #feed{left:50%;top:58px;transform:translateX(-50%);text-align:center;font-size:16px;font-weight:bold;color:#fff;text-shadow:0 0 3px #000,0 1px 3px #000}
 #feed div{transition:opacity .6s}
+#keyhint{left:50%;bottom:14px;transform:translateX(-50%);background:var(--panel);color:#fff;border-radius:6px;padding:4px 12px;font-size:14px;white-space:nowrap;transition:opacity .6s}
+#keyhint kbd{background:rgba(255,255,255,.22);border-radius:4px;padding:0 5px;font-family:inherit}
 #spechint{left:50%;bottom:14px;transform:translateX(-50%);background:var(--panel);color:#fff;border-radius:6px;padding:4px 12px;font-size:14px}
+@media (max-width:640px){#spechint{left:118px;right:8px;transform:none;font-size:12px;padding:4px 8px}}
+.btn kbd{font-size:11px;font-weight:bold;background:rgba(255,255,255,.28);border-radius:4px;padding:0 5px;margin-left:7px;font-family:inherit;vertical-align:2px}
 #touchbtns{right:16px;bottom:18px;display:none;gap:14px;pointer-events:auto;align-items:flex-end}
 .tbtn{border-radius:50%;border:3px solid rgba(255,255,255,.75);color:#fff;font-weight:900;font-family:inherit;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:12px;touch-action:none;box-shadow:0 3px 10px rgba(0,0,0,.25)}
 .tbtn span{font-size:24px;line-height:1}
@@ -52,7 +56,7 @@ body.dark{background:#070a20}
 input#pname{flex:1;min-width:0;font-family:inherit;font-size:17px;border-radius:6px;border:1px solid #cfd4e4;background:#fff;color:var(--cardink);padding:9px 12px;outline:none}
 input#pname:focus{border-color:var(--mint);box-shadow:0 0 0 3px rgba(47,214,173,.2)}
 .tabs{display:flex;margin:10px 0 8px;border-radius:6px;overflow:hidden;border:1px solid #cfd4e4}
-.tab{flex:1;font-family:inherit;font-size:14px;font-weight:bold;padding:7px 4px;border:none;background:#fff;color:var(--muted);cursor:pointer;border-right:1px solid #cfd4e4}
+.tab{flex:auto;white-space:nowrap;font-family:inherit;font-size:13px;font-weight:bold;padding:7px 5px;border:none;background:#fff;color:var(--muted);cursor:pointer;border-right:1px solid #cfd4e4}
 .tab:last-child{border-right:none}
 .tab.on{background:#2b3150;color:#fff}
 .modeinfo{font-size:12px;color:var(--muted);min-height:16px;margin-bottom:8px}
@@ -89,7 +93,13 @@ input#pname:focus{border-color:var(--mint);box-shadow:0 0 0 3px rgba(47,214,173,
 .results{list-style:none;padding:0;margin:10px auto;max-width:340px;text-align:left}
 .results li{background:#f2f4fa;border-radius:6px;margin:4px 0;padding:6px 10px;display:flex;justify-content:space-between}
 .results li.me{background:#ffe7b8;font-weight:bold}
-@media (max-width:640px){#lb{width:124px;font-size:11px;padding:4px 7px}#lb li{line-height:1.3}#lb h3{font-size:14px;margin-bottom:2px}#lb .pie{width:100px;height:100px}#minimap{width:100px;height:100px}#mmwrap{right:auto;left:10px;bottom:46px}#score{font-size:17px}#timer{font-size:22px}.instr{display:none}}
+#brhud{left:50%;top:10px;transform:translateX(-50%);background:var(--panel);color:#fff;border-radius:6px;padding:3px 14px;font-size:17px;font-weight:bold;text-align:center;white-space:nowrap}
+#brhud small{font-size:13px;font-weight:normal;opacity:.9;margin-left:6px}
+#brhud.out{background:rgba(214,30,80,.75)}
+.place{font-size:20px;font-weight:900;color:#ff4f97;margin:4px 0}
+@media (max-width:400px){.tab{font-size:11px;padding:7px 3px}}
+@media (max-width:640px){#brhud{left:8px;top:40px;transform:none;font-size:14px;padding:3px 9px;text-align:left}#brhud small{display:block;margin:0;font-size:11px}#feed{top:96px;font-size:14px;left:calc((100vw - 134px)/2);width:calc(100vw - 150px)}
+#lb{width:124px;font-size:11px;padding:4px 7px}#lb li{line-height:1.3}#lb h3{font-size:14px;margin-bottom:2px}#lb .pie{width:100px;height:100px}#minimap{width:100px;height:100px}#mmwrap{right:auto;left:10px;bottom:46px}#score{font-size:17px}#timer{font-size:22px}.instr{display:none}}
 @media (max-height:500px){#lb li:nth-child(n+6){display:none}.instr{display:none}#lb{width:150px;font-size:12px;padding:4px 8px}#lb h3{font-size:15px}
   .card{padding:10px 16px}.logo{font-size:30px}.tag,.modeinfo,.bests,.tinstr,#shareMenu{display:none}.tabs{margin:6px 0}.btn.play{padding:8px;font-size:19px}.namerow #preview{width:38px;height:38px}input#pname{padding:6px 10px}}
 </style>
@@ -105,8 +115,10 @@ input#pname:focus{border-color:var(--mint);box-shadow:0 0 0 3px rgba(47,214,173,
 <div class="hud hidden" id="score">Score: 10</div>
 <div class="hud hidden" id="lb"></div>
 <div class="hud hidden" id="timer">3:00</div>
+<div class="hud hidden" id="brhud"><span id="brLeft"></span><small id="brZone"></small></div>
 <div class="hud" id="feed"></div>
 <div class="hud hidden" id="spechint">Spectating the leader. <b>Esc</b> or tap to return.</div>
+<div class="hud hidden" id="keyhint"></div>
 <div class="hud hidden" id="mmwrap"><canvas id="minimap" width="150" height="150"></canvas></div>
 <div class="hud" id="touchbtns">
   <button class="tbtn" id="beject"><span>💧</span>Eject</button>
@@ -124,7 +136,9 @@ input#pname:focus{border-color:var(--mint);box-shadow:0 0 0 3px rgba(47,214,173,
     <div class="skinrow"><span>Skin</span><button class="mini" id="skinColor">🎨 Color</button><button class="mini" id="skinPat">✨ Pattern</button></div>
     <div class="tabs" id="tabs">
       <button class="tab" data-mode="classic">FFA</button>
+      <button class="tab" data-mode="br">Battle Royale</button>
       <button class="tab" data-mode="teams">Teams</button>
+      <button class="tab" data-mode="exp">Experimental</button>
       <button class="tab" data-mode="rush">Rush</button>
     </div>
     <div class="modeinfo" id="modeinfo"></div>
@@ -140,12 +154,15 @@ input#pname:focus{border-color:var(--mint);box-shadow:0 0 0 3px rgba(47,214,173,
       <label><input type="checkbox" data-k="showMass"> Show mass</label>
       <label><input type="checkbox" data-k="minimap"> Minimap</label>
       <label><input type="checkbox" data-k="skipStats"> Skip stats</label>
+      <label class="full">Steering <select data-k="steer"><option value="keys">Keyboard (WASD / arrows)</option><option value="pointer">Touchpad / mouse pointer</option></select></label>
       <label class="full">Merge timer <select data-k="merge"><option value="classic">Classic (30s + mass)</option><option value="fast">Fast (10s, house rule)</option></select></label>
     </div>
     <div class="bests" id="bests"></div>
     <div class="instr">
-      Move your mouse to steer your blob<br>
-      Press <kbd>Space</kbd> to split &nbsp; Press <kbd>W</kbd> to eject some mass<br>
+      <span id="instrKeys"><kbd>WASD</kbd> or <kbd>arrows</kbd> steer (tap to nudge your angle)<br>
+      <kbd>Space</kbd> split &nbsp; <kbd>E</kbd> or <kbd>Shift</kbd> eject mass &nbsp; <kbd>-</kbd> <kbd>=</kbd> zoom</span><span id="instrPtr" class="hidden">Your touchpad pointer steers the blob<br>
+      <kbd>Space</kbd> split &nbsp; <kbd>W</kbd> or <kbd>E</kbd> eject mass &nbsp; <kbd>-</kbd> <kbd>=</kbd> zoom</span><br>
+      <kbd>&larr;</kbd> <kbd>&rarr;</kbd> pick a mode, <kbd>Enter</kbd> plays. Touchpad steering: &#9881;<br>
       Eat blobs 25% smaller than you. Big blobs pop on green spikes.
     </div>
     <div class="tinstr">Drag anywhere to steer. Tap Split or Eject.</div>
@@ -156,7 +173,8 @@ input#pname:focus{border-color:var(--mint);box-shadow:0 0 0 3px rgba(47,214,173,
 <div class="overlay hidden" id="dead">
   <div class="card wide">
     <h2 style="margin:0 0 4px;font-size:26px">Absorbed.</h2>
-    <div style="font-size:15px">Eaten by <span class="swatch" id="dSwatch"></span><b id="dKiller">someone</b></div>
+    <div class="place" id="dPlace"></div>
+    <div style="font-size:15px"><span id="dBy">Eaten by</span> <span class="swatch" id="dSwatch"></span><b id="dKiller">someone</b></div>
     <div id="dBest"></div>
     <div class="statgrid">
       <div class="stat"><div class="v" id="dPel">0</div><div class="l">Food eaten</div></div>
@@ -208,10 +226,18 @@ const massToR=m=>5*Math.sqrt(Math.max(m,.5));
 const speedFor=m=>clamp(1100*Math.pow(10*Math.sqrt(m),-0.4397),30,320); // reference speed curve, per second, in our units
 const EAT_RATIO=1.25, SPLIT_MIN=35, EJECT_MIN=32, EJECT_COST=16, EJECT_MASS=12, MAX_CELLS=16, START_MASS=10;
 const VIRUS_MASS=100, VIRUS_EAT=1.33, VIRUS_FEEDS=7, VIRUS_MIN=14, VIRUS_MAX=30, DECAY=.002;
+// Experimental arena (also used by Battle Royale): mother cells and pushable spikes
+const MOTHER_MASS=200,MOTHER_MIN=6,MOTHER_EAT_MAX=170,MOTHER_PEL_CAP=600,MOTHER_GROW=3,MOTHER_CAP=1500,VIRUS_PUSH=420;
+// Battle Royale safe zone: [wait s, shrink s, radius after shrink]
+const BR_R0=Math.ceil(Math.hypot(W,H)/2)+20,BR_PHASES=[[30,25,2000],[25,20,1300],[20,18,800],[15,15,450],[12,15,200],[10,20,0]],BR_WARM=10,BR_BOTS=39,BR_START=25;
+const ZONE_KILLER={name:'the zone',fill:'#ff3d6e'},MOTHER_KILLER={name:'a mother cell',fill:'#e8467c'};
+const MODES=['classic','br','teams','exp','rush'],MODE_LABEL={classic:'FFA',br:'Battle Royale',teams:'Teams',exp:'Experimental',rush:'Rush'};
+const expLike=()=>game.mode==='exp'||game.mode==='br';
+const brLive=()=>!!(game.br&&game.br.running&&!game.br.warm&&!game.br.over);
 const QS=new URLSearchParams(location.search);
 let RUSH_SECS=+(QS.get('rush')||180)||180;
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const SET=Object.assign({noSkins:false,noNames:false,dark:false,showMass:false,minimap:false,skipStats:false,merge:'classic'},store.get('blob_settings',{}));
+const SET=Object.assign({noSkins:false,noNames:false,dark:false,showMass:false,minimap:false,skipStats:false,merge:'classic',steer:'keys'},store.get('blob_settings',{}));
 const mergeTime=m=>SET.merge==='fast'?10+m*.004:30+m*.0233;
 
 // ---------- audio ----------
@@ -245,7 +271,7 @@ const TEAM_HUES=[355,140,210],TEAM_NAMES=['Red','Green','Blue'];
 function setColors(o,h){o.hue=h;o.fill=`hsl(${h},80%,60%)`;o.dark=`hsl(${h},70%,34%)`;o.light=`hsla(${h},100%,86%,.5)`;o.spot=`hsla(${h},70%,30%,.35)`}
 
 // ---------- state ----------
-const game={mode:'classic',state:'menu',t:0,owners:[],pellets:[],ejecta:[],viruses:[],menuOpen:false,live:false,zoomMul:1,parts:[],texts:[],conf:[],player:null,cam:{x:W/2,y:H/2,z:.6},shake:0,rushLeft:0,follow:null,fps:60,frame:0,errors:0,lastTick:0};
+const game={mode:'classic',state:'menu',t:0,owners:[],pellets:[],ejecta:[],viruses:[],mothers:[],mpel:[],mpCount:0,deadPel:0,motherT:0,br:null,specTarget:null,brSpec:false,menuOpen:false,live:false,zoomMul:1,parts:[],texts:[],conf:[],player:null,cam:{x:W/2,y:H/2,z:.6},shake:0,rushLeft:0,follow:null,fps:60,frame:0,errors:0,lastTick:0};
 let nextId=1;
 const skin=store.get('blob_skin',{hue:300,pat:'stripes',face:true});
 let pname=store.get('blob_name','');
@@ -257,27 +283,76 @@ function newCell(ow,x,y,m){const r=massToR(m);return{ow,x,y,m,r,dr:r,vx:0,vy:0,b
 function ownerMass(o){let s=0;for(const c of o.cells)s+=c.m;return s}
 function biggest(o){let b=null;for(const c of o.cells)if(!b||c.m>b.m)b=c;return b}
 
-function safeSpot(m,team){let best=null,bestD=-1;for(let k=0;k<24;k++){const x=rnd(200,W-200),y=rnd(200,H-200);let md=1e9;for(const o of game.owners){if(!o.alive||(team>=0&&o.team===team))continue;for(const c of o.cells){if(c.m<m*1.1)continue;const d=Math.hypot(c.x-x,c.y-y)-c.r;if(d<md)md=d}}if(md>400)return{x,y};if(md>bestD){bestD=md;best={x,y}}}return best}
-function spawn(o,m){const p=safeSpot(m,game.mode==='teams'?o.team:-1);o.cells=[newCell(o,p.x,p.y,m)];o.cells[0].bulge=1;o.alive=true;o.spawnT=game.t;o.maxMass=m;o.eaten=0;o.pellets=0;o.tx=p.x;o.ty=p.y;o.mass=m;o.lbTime=0;o.topPos=0;o.hist=[m];o.histT=game.t;o.killer=null;
+function safeSpot(m,team){let best=null,bestD=-1;for(let k=0;k<24;k++){const x=rnd(200,W-200),y=rnd(200,H-200);let md=1e9;for(const o of game.owners){if(!o.alive||(team>=0&&o.team===team))continue;for(const c of o.cells){if(c.m<m*1.1)continue;const d=Math.hypot(c.x-x,c.y-y)-c.r;if(d<md)md=d}}for(const mc of game.mothers){const d=Math.hypot(mc.x-x,mc.y-y)-mc.r-150;if(d<md)md=d}
+    if(md>400)return{x,y};if(md>bestD){bestD=md;best={x,y}}}return best}
+function spawn(o,m,pos){const p=pos||safeSpot(m,game.mode==='teams'?o.team:-1);o.cells=[newCell(o,p.x,p.y,m)];o.cells[0].bulge=1;o.alive=true;o.spawnT=game.t;o.maxMass=m;o.eaten=0;o.pellets=0;o.tx=p.x;o.ty=p.y;o.mass=m;o.lbTime=0;o.topPos=0;o.hist=[m];o.histT=game.t;o.killer=null;o.kb=null;o.spdK=1;
   if(o.isPlayer){game.cam.x=p.x;game.cam.y=p.y;burst(p.x,p.y,o.fill,22,260)}}
 
 function addVirus(x,y,vx,vy){let v={x:x==null?rnd(150,W-150):x,y:y==null?rnd(150,H-150):y,vx:vx||0,vy:vy||0,m:VIRUS_MASS,r:massToR(VIRUS_MASS),feeds:0,rot:Math.random()*TAU,dead:false,bulge:0};
   if(x==null){for(let k=0;k<10;k++){let ok=true;for(const o of game.owners)if(o.alive)for(const c of o.cells)if(Math.hypot(c.x-v.x,c.y-v.y)<c.r+v.r+60)ok=false;if(ok)break;v.x=rnd(150,W-150);v.y=rnd(150,H-150)}}
   game.viruses.push(v);return v}
-function relocatePellet(p){p.x=rnd(10,W-10);p.y=rnd(10,H-10);p.hi=Math.random()*8|0;p.ph=Math.random()*TAU}
+function addMother(){const mc={mother:true,x:0,y:0,m:MOTHER_MASS,r:massToR(MOTHER_MASS),dead:false,bulge:0,rot:Math.random()*TAU,ph:Math.random()*TAU,acc:0};
+  const B=game.br,z=B&&B.running?(B.next||B.zone):null;
+  for(let k=0;k<30;k++){if(z&&z.r<2600){if(z.r<350)return null;const a=Math.random()*TAU,d=Math.sqrt(Math.random())*(z.r-200);mc.x=clamp(z.x+Math.cos(a)*d,250,W-250);mc.y=clamp(z.y+Math.sin(a)*d,250,H-250)}else{mc.x=rnd(250,W-250);mc.y=rnd(250,H-250)}
+    let ok=true;for(const o of game.owners)if(o.alive)for(const c of o.cells)if(Math.hypot(c.x-mc.x,c.y-mc.y)<c.r+mc.r+220)ok=false;
+    for(const v of game.viruses)if(Math.hypot(v.x-mc.x,v.y-mc.y)<v.r+mc.r+60)ok=false;
+    for(const m2 of game.mothers)if(Math.hypot(m2.x-mc.x,m2.y-mc.y)<600)ok=false;if(ok)break}
+  game.mothers.push(mc);return mc}
+function motherPellet(mc){const a=Math.random()*TAU,sp=rnd(150,520);const p={x:mc.x+Math.cos(a)*mc.r,y:mc.y+Math.sin(a)*mc.r,hi:Math.random()*8|0,ph:Math.random()*TAU,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,mo:true,dead:false};
+  game.pellets.push(p);game.mpel.push(p);game.mpCount++}
+function relocatePellet(p){if(p.mo){p.dead=true;game.mpCount--;game.deadPel++;return}
+  const B=game.br;if(B&&brLive()&&Math.random()<.85){const z=B.shrinking&&B.next?B.next:B.zone;if(z.r<2500&&z.r>60){const a=Math.random()*TAU,d=Math.sqrt(Math.random())*z.r;p.x=clamp(z.x+Math.cos(a)*d,10,W-10);p.y=clamp(z.y+Math.sin(a)*d,10,H-10);p.hi=Math.random()*8|0;p.ph=Math.random()*TAU;return}}
+  p.x=rnd(10,W-10);p.y=rnd(10,H-10);p.hi=Math.random()*8|0;p.ph=Math.random()*TAU}
 
 function setupWorld(mode){
   game.mode=mode;game.owners=[];game.pellets=[];game.ejecta=[];game.parts=[];game.texts=[];game.conf=[];game.t=0;game.shake=0;game.follow=null;
+  game.mothers=[];game.mpel=[];game.mpCount=0;game.deadPel=0;game.motherT=0;game.specTarget=null;game.brSpec=false;
+  game.br=mode==='br'?{running:false,spectOnly:false,warm:BR_WARM,phase:0,phaseT:0,shrinking:false,zone:{x:W/2,y:H/2,r:BR_R0},from:null,next:null,total:0,left:0,over:false,endAt:0,winner:null,restartAt:0}:null;
   game.viruses=[];for(let i=0;i<VIRUS_MIN+4;i++)addVirus();
   for(let i=0;i<1500;i++){const p={x:0,y:0,hi:0,ph:0};relocatePellet(p);game.pellets.push(p)}
   const used=new Set();
-  const nb=mode==='teams'?32:mode==='rush'?30:32;
+  const nb=mode==='br'?BR_BOTS:mode==='teams'?32:mode==='rush'?30:32;
   for(let i=0;i<nb;i++){const o=makeOwner({name:botName(used)});if(mode==='teams'){o.team=i%3;setColors(o,TEAM_HUES[o.team]+rnd(-8,8))}else setColors(o,Math.random()*360);if(o.pat==='star')o.face=false;game.owners.push(o);
-    spawn(o,mode==='rush'?rnd(20,60):START_MASS+Math.pow(Math.random(),3)*420)}
+    spawn(o,mode==='rush'?rnd(20,60):mode==='br'?BR_START+Math.pow(Math.random(),3)*200:START_MASS+Math.pow(Math.random(),3)*420)}
+  if(mode==='exp'||mode==='br')for(let i=0;i<MOTHER_MIN+1;i++)addMother();
   const pl=makeOwner({name:pname||'You',isPlayer:true,face:skin.face,pat:skin.pat});
   if(mode==='teams'){pl.team=Math.random()*3|0;setColors(pl,TEAM_HUES[pl.team])}else setColors(pl,skin.hue);
   game.player=pl;game.owners.push(pl);
 }
+
+// ---------- battle royale ----------
+function gridSpots(n){const cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols),cw=(W-400)/cols,ch=(H-400)/rows,pts=[];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)pts.push({x:200+(c+.5+rnd(-.3,.3))*cw,y:200+(r+.5+rnd(-.3,.3))*ch});
+  for(let i=pts.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[pts[i],pts[j]]=[pts[j],pts[i]]}return pts}
+// everyone drops in at once; mother cells are re-seeded away from the spawn points
+function beginBR(spectOnly){const B=game.br;B.running=true;B.spectOnly=spectOnly;B.warm=spectOnly?4:BR_WARM;B.over=false;B.endAt=0;
+  const parts=game.owners.filter(o=>!(o.isPlayer&&spectOnly));const pts=gridSpots(parts.length);
+  parts.forEach((o,i)=>{spawn(o,BR_START,pts[i]);o.inMatch=true;o.place=0;o.zoneSplitT=0});
+  if(spectOnly){game.player.alive=false;game.player.cells=[]}
+  B.total=parts.length;B.left=B.total;game.mothers=[];for(let i=0;i<MOTHER_MIN+1;i++)addMother()}
+function pickNext(){const B=game.br,ph=BR_PHASES[B.phase];if(!ph){B.next=null;return}const nr=ph[2],z=B.zone,maxOff=Math.max(0,z.r-nr);let best={x:z.x,y:z.y,r:nr};
+  const lo=Math.min(nr*.75+150,W/2);for(let k=0;k<30;k++){const a=Math.random()*TAU,d=Math.sqrt(Math.random())*maxOff*.85;const x=clamp(z.x+Math.cos(a)*d,lo,W-lo),y=clamp(z.y+Math.sin(a)*d,lo,H-lo);
+    if(Math.hypot(x-z.x,y-z.y)+nr<=z.r+1){best={x,y,r:nr};break}}
+  B.next=best}
+function brZoneTarget(){const B=game.br;if(!B)return null;const ph=BR_PHASES[B.phase];if(B.next&&(B.shrinking||(ph&&ph[0]-B.phaseT<12)))return B.next;return B.zone}
+function brUpdate(dt){const B=game.br;if(!B||!B.running)return;
+  if(B.over){if(B.spectOnly&&game.state==='spectate'&&game.t>=B.restartAt){setupWorld('br');beginBR(true);feed('New match! Watching the drop.')}return}
+  if(B.warm>0){const prev=Math.ceil(B.warm);B.warm-=dt;const now=Math.ceil(B.warm);if(now!==prev&&now<=3&&now>0&&!B.spectOnly)sfx.tick();
+    if(B.warm<=0){B.warm=0;B.phase=0;B.phaseT=0;B.shrinking=false;pickNext();feed('Fight! Last blob alive wins.');if(!B.spectOnly)sfx.split()}return}
+  B.phaseT+=dt;const ph=BR_PHASES[B.phase];
+  if(ph){if(!B.shrinking){if(B.phaseT>=ph[0]){B.shrinking=true;B.phaseT=0;B.from={x:B.zone.x,y:B.zone.y,r:B.zone.r};feed('The zone is closing in!');if(!B.spectOnly)sfx.tick()}}
+    else{const k=Math.min(1,B.phaseT/ph[1]),f=B.from,n=B.next;B.zone.x=f.x+(n.x-f.x)*k;B.zone.y=f.y+(n.y-f.y)*k;B.zone.r=f.r+(n.r-f.r)*k;
+      if(k>=1){B.shrinking=false;B.phase++;B.phaseT=0;pickNext();if(!B.next)feed('Final zone. Nowhere left to hide.')}}}
+  // outside the safe zone: cells keep splitting and melt away
+  const Z=B.zone,lvl=B.phase+1;
+  for(const o of game.owners){if(!o.alive||!o.inMatch)continue;let oc=null;
+    for(const c of o.cells){if(c.dead)continue;const out=Math.hypot(c.x-Z.x,c.y-Z.y)>Z.r;c.out=out;if(!out)continue;
+      c.m-=(c.m*(.07+.025*lvl)+2+lvl)*dt;if(c.m<5){c.dead=true;o.killer=ZONE_KILLER;continue}if(!oc||c.m>oc.m)oc=c}
+    if(oc){o.zoneSplitT=(o.zoneSplitT||0)+dt;if(o.zoneSplitT>2.5){o.zoneSplitT=0;if(oc.m>=SPLIT_MIN&&o.cells.length<MAX_CELLS){const a=Math.random()*TAU;splitCell(o,oc,Math.cos(a),Math.sin(a),.5)}}}else o.zoneSplitT=0}
+  let left=0,last=null;const al=[];for(const o of game.owners)if(o.inMatch&&o.alive&&o.cells.some(c=>!c.dead)){left++;last=o;al.push(o)}B.left=left;
+  if(left<=1&&!B.endAt){B.endAt=game.t+1.2;B.winner=last||(B.lastAl||[]).sort((a,c)=>c.mass-a.mass)[0]||null}
+  if(left)B.lastAl=al
+  if(B.endAt&&game.t>=B.endAt)endBR()}
 
 // ---------- spatial grid ----------
 const CS=250,GW=Math.ceil(W/CS),GH=Math.ceil(H/CS);
@@ -300,10 +375,11 @@ let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.style.opacit
 
 // ---------- actions ----------
 function dirTo(o,c){if(o.aim)return o.aim;let dx=o.tx-c.x,dy=o.ty-c.y,d=Math.hypot(dx,dy);if(d<1){const s=Math.hypot(c.vx,c.vy)||1;return[c.vx/s||1,c.vy/s]}return[dx/d,dy/d]}
+function splitCell(o,c,dx,dy,pow){const h=c.m/2;c.m=h;c.r=massToR(h);
+  const n=newCell(o,c.x+dx*c.r*.3,c.y+dy*c.r*.3,h);n.dr=c.r*.9;const sp=5*(c.r*3.4+170)*(pow||1);n.bx=dx*sp;n.by=dy*sp;n.vx=c.vx;n.vy=c.vy;n.ph=c.ph+1;
+  const mt=game.t+mergeTime(h);c.mergeAt=Math.max(c.mergeAt,mt);n.mergeAt=mt;n.bulge=c.bulge=.9;o.cells.push(n);return n}
 function split(o){if(!o.alive)return;const max=MAX_CELLS;const cs=o.cells.slice().sort((a,b)=>b.m-a.m);let did=false;
-  for(const c of cs){if(o.cells.length>=max)break;if(c.m<SPLIT_MIN)continue;const[dx,dy]=dirTo(o,c);const h=c.m/2;c.m=h;c.r=massToR(h);
-    const n=newCell(o,c.x+dx*c.r*.3,c.y+dy*c.r*.3,h);n.dr=c.r*.9;const sp=5*(c.r*3.4+170);n.bx=dx*sp;n.by=dy*sp;n.vx=c.vx;n.vy=c.vy;n.ph=c.ph+1;
-    const mt=game.t+mergeTime(h);c.mergeAt=Math.max(c.mergeAt,mt);n.mergeAt=mt;n.bulge=c.bulge=.9;o.cells.push(n);did=true}
+  for(const c of cs){if(o.cells.length>=max)break;if(c.m<SPLIT_MIN)continue;const[dx,dy]=dirTo(o,c);splitCell(o,c,dx,dy);did=true}
   if(did&&o.isPlayer){sfx.split();game.shake=Math.max(game.shake,3)}}
 let lastEject=0;
 function eject(o){if(!o.alive)return;if(o.isPlayer){if(game.t-lastEject<.09)return;lastEject=game.t}let did=false;
@@ -320,17 +396,19 @@ function eatCell(a,b){const ao=a.ow,bo=b.ow;a.m+=b.m;b.dead=true;a.bulge=1;ao.ea
   if(bo.isPlayer)bo.killer=ao}
 
 // cell eats a virus: gains its mass and bursts into as many pieces as free slots allow (max 16 cells)
-function popCell(c,vm){const o=c.ow;c.m+=vm;c.bulge=1;let slots=MAX_CELLS-o.cells.filter(x=>!x.dead).length;if(slots<=0)return;
+function popCell(c,vm,mother){const o=c.ow;c.m+=vm;c.bulge=1;let slots=MAX_CELLS-o.cells.filter(x=>!x.dead).length;if(slots<=0)return;
   let pieces=Math.min(slots,Math.floor(c.m/12));if(pieces<=0)return;
   const pm=Math.min(c.m/(pieces+1),36);if(pm<6)return;
   const mt=game.t+mergeTime(c.m);c.mergeAt=Math.max(c.mergeAt,mt);
   for(let i=0;i<pieces;i++){const a=i/pieces*TAU+Math.random()*.3;c.m-=pm;const n=newCell(o,c.x+Math.cos(a)*c.r*.3,c.y+Math.sin(a)*c.r*.3,pm);
     const sp=5*(massToR(pm)*3+150+c.r*.6);n.bx=Math.cos(a)*sp;n.by=Math.sin(a)*sp;n.mergeAt=mt;n.bulge=.8;n.vx=c.vx;n.vy=c.vy;o.cells.push(n)}
-  c.r=massToR(c.m);burst(c.x,c.y,'#5ee06a',24,420);
-  if(o.isPlayer){sfx.split();noise(.3,.25,500);game.shake=Math.max(game.shake,14);feed('Popped on a spike!')}}
-function die(o){o.alive=false;o.cells=[];
+  c.r=massToR(c.m);burst(c.x,c.y,mother?MOM_FILL:'#5ee06a',24,420);
+  if(o.isPlayer){sfx.split();noise(.3,.25,500);game.shake=Math.max(game.shake,14);feed(mother?'You popped a mother cell. Big gulp!':'Popped on a spike!')}}
+function die(o){o.alive=false;o.cells=[];const B=game.br,inBR=!!(B&&B.running);
+  if(inBR&&o.inMatch&&!o.place){let left=0;for(const q of game.owners)if(q.alive&&q.inMatch)left++;o.place=left+1;
+    if(!o.isPlayer&&!B.spectOnly&&(left===10||left===5||left===3))feed(left+' blobs left!')}
   if(o.isPlayer){game.deadAt=game.t;sfx.die();game.follow=o.killer&&o.killer.alive?o.killer:null;if(game.state==='play'){game.state='dying';setTimeout(showDeath,1100)}}
-  else{o.respawnAt=game.t+rnd(1.5,4)}}
+  else{o.respawnAt=inBR?Infinity:game.t+rnd(1.5,4)}}
 
 // ---------- bot brain ----------
 function think(o,dt){const ai=o.ai;ai.t-=dt;if(ai.t>0)return;ai.t=rnd(.16,.32);
@@ -340,11 +418,25 @@ function think(o,dt){const ai=o.ai;ai.t-=dt;if(ai.t>0)return;ai.t=rnd(.16,.32);
   for(const v of game.viruses){const dx=v.x-me.x,dy=v.y-me.y,d=Math.hypot(dx,dy)||1;
     if(canPop&&d<me.r+v.r+140){const ahead=(dx*hx+dy*hy)/d;if(ahead>-.2){const w=(me.r+v.r+140-d)/(me.r+v.r+140);ax-=dx/d*w*2.2;ay-=dy/d*w*2.2}}
     else if(fleeing&&me.m<VIRUS_MASS&&d<600&&d<hdist){hdist=d;hide=v}}
+  // mother cells: small blobs keep their distance, big ones avoid popping on them
+  for(const mc of game.mothers){const dx=mc.x-me.x,dy=mc.y-me.y,d=Math.hypot(dx,dy)||1;let rng=0;
+    if(me.m<MOTHER_EAT_MAX&&me.m<mc.m*.9)rng=mc.r+me.r*.2+45;else if(canPop&&me.m>mc.m*VIRUS_EAT)rng=me.r+mc.r+140;
+    if(rng&&d<rng){const ahead=(dx*hx+dy*hy)/d;if(ahead>-.3){const w=(rng-d)/rng;ax-=dx/d*w*3;ay-=dy/d*w*3}}}
   if(ax||ay){const nx=hx+ax,ny=hy+ay,nd=Math.hypot(nx,ny)||1;o.tx=me.x+nx/nd*hd;o.ty=me.y+ny/nd*hd}
-  if(hide){o.tx=(o.tx+hide.x)/2;o.ty=(o.ty+hide.y)/2}}
-function thinkCore(o,me){const ai=o.ai;const vis=520+me.r*4;const teams=game.mode==='teams';
+  if(hide){o.tx=(o.tx+hide.x)/2;o.ty=(o.ty+hide.y)/2}
+  if(brLive()&&o.inMatch)brSteer(o)}
+// stay inside the safe zone (and get into the next one early); outside it, nothing else matters much
+function brSteer(o){const Z=game.br.zone,tg=brZoneTarget();let cx=0,cy=0,tm=0,mr=0;for(const c of o.cells){cx+=c.x*c.m;cy+=c.y*c.m;tm+=c.m;if(c.r>mr)mr=c.r}if(!tm)return;cx/=tm;cy/=tm;
+  const dx=cx-tg.x,dy=cy-tg.y,d=Math.hypot(dx,dy)||1,lim=Math.max(0,tg.r-mr-90);if(d<=lim)return;
+  const outNow=Math.hypot(cx-Z.x,cy-Z.y)>Z.r-mr*.3;const w=outNow?4:clamp((d-lim)/220,.15,2);
+  let hx=o.tx-cx,hy=o.ty-cy;const hd=Math.hypot(hx,hy)||1;hx/=hd;hy/=hd;const nx=hx-dx/d*w*2,ny=hy-dy/d*w*2,nd=Math.hypot(nx,ny)||1;
+  o.tx=cx+nx/nd*700;o.ty=cy+ny/nd*700}
+function wander(ai){const B=game.br;if(brLive()){const z=brZoneTarget();if(z.r<2500){const a=Math.random()*TAU,d=Math.sqrt(Math.random())*z.r*.7;ai.wx=clamp(z.x+Math.cos(a)*d,200,W-200);ai.wy=clamp(z.y+Math.sin(a)*d,200,H-200);return}}
+  ai.wx=rnd(300,W-300);ai.wy=rnd(300,H-300)}
+function thinkCore(o,me){const ai=o.ai;const vis=520+me.r*4;const teams=game.mode==='teams';const warm=!!(game.br&&game.br.running&&game.br.warm>0);
   let fx=0,fy=0,threat=false,prey=null,ps=-1;
-  query(gC,me.x,me.y,vis,b=>{if(b.ow===o||b.dead)return;if(teams&&b.ow.team===o.team)return;const dx=b.x-me.x,dy=b.y-me.y,d=Math.hypot(dx,dy)||1;
+  // during the royale warm-up nobody can be eaten, so bots just graze (no stalking players to pounce at the bell)
+  if(!warm)query(gC,me.x,me.y,vis,b=>{if(b.ow===o||b.dead)return;if(teams&&b.ow.team===o.team)return;const dx=b.x-me.x,dy=b.y-me.y,d=Math.hypot(dx,dy)||1;
     if(b.m>me.m*EAT_RATIO){const reach=b.r+me.r+(160+(b.m/2>me.m*EAT_RATIO&&b.ow.cells.length<MAX_CELLS?b.r*3+200:0))*o.ai.brave;if(d<reach){const w=1/Math.max(20,d-b.r);fx-=dx/d*w;fy-=dy/d*w;threat=true}}
     else if(me.m>b.m*EAT_RATIO&&b.m>4){const sc=b.m/(d+60);if(sc>ps){ps=sc;prey=b}}});
   if(threat){const m=Math.hypot(fx,fy)||1;fx/=m;fy/=m;
@@ -352,64 +444,101 @@ function thinkCore(o,me){const ai=o.ai;const vis=520+me.r*4;const teams=game.mod
     o.tx=me.x+fx*700;o.ty=me.y+fy*700;return true}
   if(prey&&(me.m>40||ps>.04)){o.tx=prey.x+(prey.vx+prey.bx)*.3;o.ty=prey.y+(prey.vy+prey.by)*.3;const d=Math.hypot(prey.x-me.x,prey.y-me.y);
     let vblock=false;for(const v of game.viruses){if(me.m/2>VIRUS_MASS*VIRUS_EAT&&Math.hypot(v.x-prey.x,v.y-prey.y)<v.r+prey.r+80)vblock=true}
-    if(!vblock&&o.cells.length<4&&me.m/2>prey.m*EAT_RATIO&&d<me.r*2.6+220&&d>me.r*.6&&Math.random()<o.ai.aggro*2)split(o);return}
+    if(!vblock&&o.cells.length<4&&me.m/2>prey.m*EAT_RATIO&&d<me.r*2.6+220&&d>me.r*.6&&Math.random()<o.ai.aggro*(game.mode==='br'?3:2))split(o);return}
+  // late in a royale, go hunting instead of grazing
+  if(brLive()&&o.inMatch&&game.br.left<=12&&me.m>60){let tgt=null,td=1e18;for(const c of allCells){if(c.dead||c.ow===o||me.m<c.m*EAT_RATIO)continue;const dd=(c.x-me.x)**2+(c.y-me.y)**2;if(dd<td){td=dd;tgt=c}}
+    if(tgt&&td<2200*2200){o.tx=tgt.x;o.ty=tgt.y;return}}
   let best=null,bd=1e18;const fr=260+me.r*2;
   query(gP,me.x,me.y,fr,p=>{const d=(p.x-me.x)**2+(p.y-me.y)**2;if(d<bd){bd=d;best=p}});
   query(gE,me.x,me.y,fr,e=>{if(e.dead||me.m<e.m*EAT_RATIO)return;const d=(e.x-me.x)**2+(e.y-me.y)**2-90000;if(d<bd){bd=d;best=e}});
   if(best&&me.m<400){o.tx=best.x;o.ty=best.y;return}
-  if(Math.hypot(ai.wx-me.x,ai.wy-me.y)<200||Math.random()<.02){ai.wx=rnd(300,W-300);ai.wy=rnd(300,H-300)}
+  if(Math.hypot(ai.wx-me.x,ai.wy-me.y)<200||Math.random()<.02)wander(ai);
   o.tx=ai.wx;o.ty=ai.wy}
 
 // ---------- input ----------
-const mouse={x:vw/2,y:vh/2};const keys={};let kbMode=false,touchUsed=false,touchMode=false;
+// Default controls are keyboard-only (players are on touchpads): WASD/arrows steer with smooth turning,
+// Space splits, E or Shift ejects. Pointer steering (touchpad/mouse) is an option in Settings; touch screens get a joystick.
+const mouse={x:vw/2,y:vh/2};const keys={};let touchUsed=false,touchMode=false;
+const usePointer=()=>SET.steer==='pointer';
+const KB_TURN=9,KB_TURN_MIN=2.5,KB_ACC=8,KB_DEC=5;let kbUsed=false;
+const kh=(label,key)=>label+(touchUsed&&!kbUsed?'':` <kbd>${key}</kbd>`);
 // touch: drag anywhere to pop up a floating joystick; the blob keeps its last heading when you let go
 const joy={id:null,ox:0,oy:0,x:0,y:0,dx:0,dy:0,k:0,R:52};
 function joyMove(x,y){joy.x=x;joy.y=y;let dx=x-joy.ox,dy=y-joy.oy;const d=Math.hypot(dx,dy);if(d>joy.R){joy.ox=x-dx/d*joy.R;joy.oy=y-dy/d*joy.R}if(d>6){joy.dx=dx/d;joy.dy=dy/d;joy.k=Math.min(1,d/joy.R)}}
 cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'){if(e.pointerId===joy.id)joyMove(e.clientX,e.clientY);return}
-  mouse.x=e.clientX;mouse.y=e.clientY;if(Math.abs(e.movementX)+Math.abs(e.movementY)>2){kbMode=false;touchMode=false}});
+  mouse.x=e.clientX;mouse.y=e.clientY;if(Math.abs(e.movementX)+Math.abs(e.movementY)>2)touchMode=false});
 cv.addEventListener('pointerdown',e=>{audio();if(e.pointerType==='mouse'){mouse.x=e.clientX;mouse.y=e.clientY;touchMode=false;return}
-  kbMode=false;touchMode=true;if(!touchUsed){touchUsed=true;$('touchbtns').style.display='flex'}
+  touchMode=true;if(!touchUsed){touchUsed=true;$('touchbtns').style.display='flex';$('keyhint').classList.add('hidden')}
   if(joy.id===null){joy.id=e.pointerId;joy.ox=joy.x=e.clientX;joy.oy=joy.y=e.clientY}});
 const joyEnd=e=>{if(e.pointerId===joy.id)joy.id=null};
 cv.addEventListener('pointercancel',joyEnd);addEventListener('pointerup',joyEnd);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('wheel',e=>{if(game.state==='menu'&&!$('menu').classList.contains('hidden'))return;game.zoomMul=clamp(game.zoomMul*Math.pow(1.0015,-e.deltaY),.55,1.6)},{passive:true});
-cv.addEventListener('pointerup',e=>{joyEnd(e);if(game.state==='spectate')endSpectate()});
-const DIRK={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]};
+const menuShown=()=>!$('menu').classList.contains('hidden');
+// two-finger scroll zooms; a touchpad pinch (ctrl+wheel) zooms the arena instead of the page
+addEventListener('wheel',e=>{if(menuShown()||game.state==='menu')return;if(e.ctrlKey)e.preventDefault();game.zoomMul=clamp(game.zoomMul*Math.pow(e.ctrlKey?1.012:1.0015,-e.deltaY),.55,1.6)},{passive:false});
+cv.addEventListener('pointerup',e=>{joyEnd(e);if(game.state==='spectate'){if(game.brSpec)cycleSpec();else endSpectate()}});
+const STEER={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]};
+const ejectHeld=()=>keys.KeyE||keys.ShiftLeft||keys.ShiftRight||(usePointer()&&keys.KeyW);
 addEventListener('keydown',e=>{
-  if(e.target&&e.target.tagName==='INPUT'){if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();play()}return}
-  audio();
-  if(e.code==='Escape'){e.preventDefault();if(game.state==='play')setMenuOpen(!game.menuOpen);else if(game.state==='spectate')endSpectate();else if(game.state==='dead')toMenu();return}
-  if(game.state==='dead'&&(e.code==='Enter'||e.code==='Space')){e.preventDefault();respawn();return}
-  if(game.state==='menu'&&(e.code==='Enter'||e.code==='NumpadEnter')){e.preventDefault();play();return}
+  const tg=e.target&&e.target.tagName;
+  if(tg==='INPUT'&&e.target.type!=='checkbox'){if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();play()}return}
+  if(tg==='SELECT')return;
+  audio();keys[e.code]=true;const enter=e.code==='Enter'||e.code==='NumpadEnter';
+  if(e.code==='Escape'){e.preventDefault();if(game.state==='play')setMenuOpen(!game.menuOpen);else if(game.state==='spectate')endSpectate();else if(game.state==='dead'||game.state==='rushover')toMenu();return}
+  if(game.state==='rushover'){if(enter||e.code==='Space'){e.preventDefault();if(!e.repeat)$('rAgain').click()}return}
+  if(game.state==='dead'&&(enter||e.code==='Space')){e.preventDefault();if(!e.repeat&&performance.now()-deadShownAt>350)respawn();return}
+  if(game.state==='spectate'&&game.brSpec&&(e.code==='Space'||enter)){e.preventDefault();cycleSpec();return}
+  if(menuShown()&&(game.state==='menu'||game.menuOpen)){
+    if(enter){e.preventDefault();play();return}
+    if((e.code==='ArrowLeft'||e.code==='ArrowRight')&&tg!=='INPUT'){e.preventDefault();const i=MODES.indexOf(selMode);sfx.click();selectMode(MODES[(i+(e.code==='ArrowLeft'?MODES.length-1:1))%MODES.length]);return}
+    return}
+  if(e.code==='Minus'||e.code==='NumpadSubtract'){game.zoomMul=clamp(game.zoomMul/1.15,.55,1.6);return}
+  if(e.code==='Equal'||e.code==='NumpadAdd'){game.zoomMul=clamp(game.zoomMul*1.15,.55,1.6);return}
   if(game.state!=='play'||game.menuOpen)return;
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)split(game.player);return}
-  if(e.code==='KeyE'){eject(game.player);return}
-  if(e.code==='KeyW'&&!kbMode){eject(game.player);return}
-  if(DIRK[e.code]){e.preventDefault();keys[e.code]=true;if(e.code!=='KeyW')kbMode=true}});
+  if(ejectHeld()){e.preventDefault();eject(game.player);return}
+  if(STEER[e.code]){kbUsed=true;e.preventDefault()}});
 addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 function btnHold(el,fn,rep){let iv=0;el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio();fn();if(rep){clearInterval(iv);iv=setInterval(fn,120)}});const stop=()=>clearInterval(iv);el.addEventListener('pointerup',stop);el.addEventListener('pointerleave',stop);el.addEventListener('pointercancel',stop)}
 btnHold($('bsplit'),()=>{if(game.state==='play'&&!game.menuOpen)split(game.player)},false);
 btnHold($('beject'),()=>{if(game.state==='play'&&!game.menuOpen)eject(game.player)},true);
-if(matchMedia('(pointer:coarse)').matches){touchUsed=true;$('touchbtns').style.display='flex'}
+if(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches){touchUsed=true;$('touchbtns').style.display='flex'}
+let keyHintT=0,deadShownAt=0;
+function showKeyHint(){const el=$('keyhint');clearTimeout(keyHintT);if(touchUsed){el.classList.add('hidden');return}
+  el.innerHTML=usePointer()?'Pointer steers &middot; <kbd>Space</kbd> split &middot; <kbd>W</kbd>/<kbd>E</kbd> eject &middot; <kbd>Esc</kbd> menu':'<kbd>WASD</kbd>/<kbd>arrows</kbd> steer &middot; <kbd>Space</kbd> split &middot; <kbd>E</kbd>/<kbd>Shift</kbd> eject &middot; <kbd>Esc</kbd> menu';
+  el.style.opacity=1;el.classList.remove('hidden');keyHintT=setTimeout(()=>{el.style.opacity=0;keyHintT=setTimeout(()=>el.classList.add('hidden'),700)},7000)}
 
-function playerInput(){const p=game.player;if(!p||!p.alive||game.state!=='play')return;let cx=0,cy=0,tm=0;for(const c of p.cells){cx+=c.x*c.m;cy+=c.y*c.m;tm+=c.m}cx/=tm;cy/=tm;
-  p.aim=null;
-  if(kbMode){let dx=0,dy=0;for(const k in DIRK)if(keys[k]){dx+=DIRK[k][0];dy+=DIRK[k][1]}if(dx||dy){const d=Math.hypot(dx,dy);p.lastDir=[dx/d,dy/d];p.tx=cx+dx/d*900;p.ty=cy+dy/d*900}else{p.tx=cx;p.ty=cy}if(p.lastDir)p.aim=p.lastDir}
-  else if(touchMode){let mr=0;for(const c of p.cells)if(c.r>mr)mr=c.r;const L=joy.k*(mr*.5+40)+(joy.k>0?mr*.3:0);p.tx=cx+joy.dx*L;p.ty=cy+joy.dy*L;if(joy.k>0)p.aim=[joy.dx,joy.dy]}
-  else{const z=game.cam.z;p.tx=game.cam.x+(mouse.x-vw/2)/z;p.ty=game.cam.y+(mouse.y-vh/2)/z}}
+function playerInput(dt){const p=game.player;if(!p||!p.alive||game.state!=='play')return;let cx=0,cy=0,tm=0;for(const c of p.cells){cx+=c.x*c.m;cy+=c.y*c.m;tm+=c.m}cx/=tm;cy/=tm;
+  p.aim=null;p.spdK=1;const kb=p.kb||(p.kb={a:-Math.PI/2,s:0});
+  if(touchMode){let mr=0;for(const c of p.cells)if(c.r>mr)mr=c.r;const L=joy.k*(mr*.5+40)+(joy.k>0?mr*.3:0);p.tx=cx+joy.dx*L;p.ty=cy+joy.dy*L;if(joy.k>0)p.aim=[joy.dx,joy.dy];return}
+  if(usePointer()){const z=game.cam.z;p.tx=game.cam.x+(mouse.x-vw/2)/z;p.ty=game.cam.y+(mouse.y-vh/2)/z}
+  else{
+    // keyboard: 8 directions, but the heading turns smoothly toward the held direction, so quick taps give any angle
+    // A key tapped and released mid-turn leaves the heading where it got to (hold W, tap D = a little right of up),
+    // so any angle is reachable while still moving; a turn that already finished reverts to the keys still held.
+    let dx=0,dy=0,mask=0,bit=1;if(!game.menuOpen)for(const k in STEER){if(keys[k]){dx+=STEER[k][0];dy+=STEER[k][1];mask|=bit}bit<<=1}
+    if(dx||dy){const da=Math.atan2(dy,dx),angd=(x,y)=>Math.atan2(Math.sin(x-y),Math.cos(x-y));
+      if(kb.tg==null||mask!==kb.mask){if(kb.tg==null||(mask&~(kb.mask||0))||Math.abs(angd(kb.tg,kb.a))<.06)kb.tg=da;else kb.tg=kb.a}
+      if(kb.s<.05){kb.a=da;kb.tg=da}else{const diff=angd(kb.tg,kb.a),st=Math.max(Math.abs(diff)*KB_TURN,KB_TURN_MIN)*dt;kb.a+=Math.abs(diff)<=st?diff:Math.sign(diff)*st}
+      kb.s=Math.min(1,kb.s+dt*KB_ACC)}
+    else{kb.s=Math.max(0,kb.s-dt*KB_DEC);kb.tg=null}
+    kb.mask=mask;
+    const ux=Math.cos(kb.a),uy=Math.sin(kb.a);p.aim=[ux,uy];
+    if(kb.s>.03){p.tx=cx+ux*1200;p.ty=cy+uy*1200;p.spdK=kb.s}else{p.tx=cx;p.ty=cy}}
+  if(!game.menuOpen&&ejectHeld())eject(p)}
 
 // ---------- update ----------
 function update(dt){
-  game.t+=dt;const t=game.t,teams=game.mode==='teams';
+  game.t+=dt;const t=game.t,teams=game.mode==='teams',exp=expLike(),warm=!!(game.br&&game.br.running&&game.br.warm>0);
   const pm=game.mode==='rush'?2:1;
   if(game.state==='play'||game.state==='dying'||game.state==='dead'){
     if(game.mode==='rush'){const prev=Math.ceil(game.rushLeft);game.rushLeft-=dt;const now=Math.ceil(game.rushLeft);if(now!==prev&&now<=10&&now>0)sfx.tick();if(game.rushLeft<=0){game.rushLeft=0;endRush();return}}}
-  playerInput();
+  playerInput(dt);
   for(const o of game.owners){if(!o.isPlayer){if(o.alive)think(o,dt);else if(t>=o.respawnAt){spawn(o,game.mode==='rush'?rnd(20,45):START_MASS+Math.pow(Math.random(),2)*30)}}}
   // move
   for(const o of game.owners){if(!o.alive)continue;for(const c of o.cells){
-    const dx=o.tx-c.x,dy=o.ty-c.y,d=Math.hypot(dx,dy)||1;const sp=speedFor(c.m)*Math.min(1,d/(c.r*.5+40));
+    const dx=o.tx-c.x,dy=o.ty-c.y,d=Math.hypot(dx,dy)||1;const sp=speedFor(c.m)*Math.min(1,d/(c.r*.5+40))*(o.spdK==null?1:o.spdK);
     const k=Math.min(1,dt*7);c.vx+=(dx/d*sp-c.vx)*k;c.vy+=(dy/d*sp-c.vy)*k;
     c.x+=(c.vx+c.bx)*dt;c.y+=(c.vy+c.by)*dt;const dec=Math.exp(-dt*5);c.bx*=dec;c.by*=dec;
     const pad=c.r*.45;c.x=clamp(c.x,pad,W-pad);c.y=clamp(c.y,pad,H-pad);
@@ -428,23 +557,43 @@ function update(dt){
   for(const v of game.viruses){if(v.dead)continue;if(v.vx||v.vy){v.x+=v.vx*dt;v.y+=v.vy*dt;const dec=Math.exp(-dt*3);v.vx*=dec;v.vy*=dec;if(Math.abs(v.vx)+Math.abs(v.vy)<4){v.vx=0;v.vy=0}
       if(v.x<v.r||v.x>W-v.r)v.vx=-v.vx;if(v.y<v.r||v.y>H-v.r)v.vy=-v.vy;v.x=clamp(v.x,v.r,W-v.r);v.y=clamp(v.y,v.r,H-v.r)}
     v.bulge=Math.max(0,v.bulge-dt*2);v.rot+=dt*.05;
-    for(const e of game.ejecta){if(e.dead)continue;const dx=e.x-v.x,dy=e.y-v.y;if(dx*dx+dy*dy<v.r*v.r){e.dead=true;v.m+=e.m;v.feeds++;v.bulge=1;
+    for(const e of game.ejecta){if(e.dead)continue;const dx=e.x-v.x,dy=e.y-v.y;if(dx*dx+dy*dy<v.r*v.r){e.dead=true;
+      // experimental arena: feeding a spike shoves it along instead of growing it
+      if(exp){let sx=e.vx,sy=e.vy,sd=Math.hypot(sx,sy);if(sd<20){sx=-dx;sy=-dy;sd=Math.hypot(sx,sy)||1}v.vx+=sx/sd*VIRUS_PUSH;v.vy+=sy/sd*VIRUS_PUSH;v.bulge=.7;continue}
+      v.m+=e.m;v.feeds++;v.bulge=1;
       if(v.feeds>=VIRUS_FEEDS){v.m=VIRUS_MASS;v.feeds=0;if(game.viruses.length<VIRUS_MAX+8){let sx=e.vx,sy=e.vy,sd=Math.hypot(sx,sy);if(sd<20){sx=-dx;sy=-dy;sd=Math.hypot(sx,sy)||1}
         const nv=addVirus(v.x+sx/sd*v.r,v.y+sy/sd*v.r,sx/sd*1300,sy/sd*1300);nv.bulge=1;if(e.ow&&e.ow.isPlayer){sfx.split();floatText(v.x,v.y-v.r,'Spike shot!','#5ee06a',30)}}}
       v.r=massToR(v.m)}}}
   if(game.viruses.some(v=>v.dead))game.viruses=game.viruses.filter(v=>!v.dead);
   if(game.viruses.length<VIRUS_MIN&&Math.random()<dt*.5)addVirus();
+  // pellets flung out by mother cells
+  if(game.mpel.length){const dec=Math.exp(-dt*3);for(const p of game.mpel){p.x=clamp(p.x+p.vx*dt,10,W-10);p.y=clamp(p.y+p.vy*dt,10,H-10);p.vx*=dec;p.vy*=dec;if(Math.abs(p.vx)+Math.abs(p.vy)<6)p.still=true}
+    game.mpel=game.mpel.filter(p=>!p.still&&!p.dead)}
+  // mother cells: slowly gain mass, spit anything above their base mass back out as pellets
+  if(exp){for(const mc of game.mothers){if(mc.dead)continue;mc.bulge=Math.max(0,mc.bulge-dt*1.5);mc.rot+=dt*.06;mc.m=Math.min(MOTHER_CAP,mc.m+MOTHER_GROW*dt);
+      const ex=mc.m-MOTHER_MASS;if(ex>=1){mc.acc+=dt*(MOTHER_GROW+ex*.35);while(mc.acc>=1&&mc.m-MOTHER_MASS>=1){if(game.mpCount>=MOTHER_PEL_CAP){mc.acc=0;break}motherPellet(mc);mc.m-=1;mc.acc-=1}}
+      mc.r=massToR(mc.m)}
+    game.motherT-=dt;if(game.mothers.length<MOTHER_MIN&&game.motherT<=0){game.motherT=5;addMother()}}
   rebuild();
   // eating
   const P=game.player;const view=viewRect();
   for(const a of allCells){if(a.dead)continue;const ao=a.ow;
-    query(gP,a.x,a.y,a.r,p=>{const dx=p.x-a.x,dy=p.y-a.y;if(dx*dx+dy*dy<a.r*a.r){a.m+=pm;ao.pellets++;
+    query(gP,a.x,a.y,a.r,p=>{if(p.dead)return;const dx=p.x-a.x,dy=p.y-a.y;if(dx*dx+dy*dy<a.r*a.r){a.m+=pm;ao.pellets++;
       if(ao.isPlayer){sfx.pip();if(game.parts.length<600)for(let i=0;i<3;i++){const an=Math.random()*TAU;game.parts.push({x:p.x,y:p.y,vx:Math.cos(an)*90,vy:Math.sin(an)*90,life:.3,max:.4,r:3,col:PELLET_COLS[p.hi]})}}
       relocatePellet(p)}});
     query(gE,a.x,a.y,a.r,e=>{if(e.dead)return;if(e.ow===ao&&t-e.born<.5)return;if(a.m<e.m*EAT_RATIO)return;const dx=e.x-a.x,dy=e.y-a.y;if(dx*dx+dy*dy<a.r*a.r){a.m+=e.m;e.dead=true;a.bulge=Math.max(a.bulge,.5);if(ao.isPlayer)sfx.pip()}});
-    query(gC,a.x,a.y,a.r,b=>{if(b===a||b.dead||a.dead)return;const bo=b.ow;if(bo===ao)return;if(teams&&bo.team===ao.team)return;if(a.m<b.m*EAT_RATIO)return;
+    if(!warm)query(gC,a.x,a.y,a.r,b=>{if(b===a||b.dead||a.dead)return;const bo=b.ow;if(bo===ao)return;if(teams&&bo.team===ao.team)return;if(a.m<b.m*EAT_RATIO)return;
       const dx=b.x-a.x,dy=b.y-a.y;if(dx*dx+dy*dy<(a.r-b.r/Math.PI)**2)eatCell(a,b)});
-    if(a.m>VIRUS_MASS*VIRUS_EAT)for(const v of game.viruses){if(v.dead||a.dead||a.m<v.m*VIRUS_EAT)continue;const dx=v.x-a.x,dy=v.y-a.y,er=a.r-v.r/Math.PI;if(dx*dx+dy*dy<er*er){v.dead=true;popCell(a,v.m)}}}
+    if(a.m>VIRUS_MASS*VIRUS_EAT)for(const v of game.viruses){if(v.dead||a.dead||a.m<v.m*VIRUS_EAT)continue;const dx=v.x-a.x,dy=v.y-a.y,er=a.r-v.r/Math.PI;if(dx*dx+dy*dy<er*er){v.dead=true;popCell(a,v.m)}}
+    if(exp&&a.m>MOTHER_MASS*VIRUS_EAT)for(const mc of game.mothers){if(mc.dead||a.dead||a.m<mc.m*VIRUS_EAT)continue;const dx=mc.x-a.x,dy=mc.y-a.y,er=a.r-mc.r/Math.PI;if(dx*dx+dy*dy<er*er){mc.dead=true;popCell(a,mc.m,true)}}}
+  if(exp){for(const mc of game.mothers){if(mc.dead)continue;
+      // mother cells swallow small blobs (and stray ejected mass) whose center drifts inside them
+      if(!warm)query(gC,mc.x,mc.y,mc.r,b=>{if(b.dead||b.m>=MOTHER_EAT_MAX||b.m>=mc.m*.9)return;const dx=b.x-mc.x,dy=b.y-mc.y;if(dx*dx+dy*dy<mc.r*mc.r){b.dead=true;mc.m+=b.m;mc.bulge=1;b.ow.killer=MOTHER_KILLER;
+        burst(b.x,b.y,b.ow.fill,12,220);if(b.ow.isPlayer){sfx.gulp(mc.m);game.shake=Math.max(game.shake,8)}}});
+      query(gE,mc.x,mc.y,mc.r,e=>{if(e.dead)return;const dx=e.x-mc.x,dy=e.y-mc.y;if(dx*dx+dy*dy<mc.r*mc.r){e.dead=true;mc.m+=e.m;mc.bulge=Math.max(mc.bulge,.5)}})}
+    if(game.mothers.some(m=>m.dead))game.mothers=game.mothers.filter(m=>!m.dead)}
+  if(game.deadPel){game.pellets=game.pellets.filter(p=>!p.dead);game.deadPel=0}
+  brUpdate(dt);
   if(game.ejecta.some(e=>e.dead))game.ejecta=game.ejecta.filter(e=>!e.dead);
   for(const o of game.owners){if(!o.alive)continue;if(o.cells.some(c=>c.dead))o.cells=o.cells.filter(c=>!c.dead);if(!o.cells.length){die(o);continue}
     let m=0;for(const c of o.cells){c.r=massToR(c.m);m+=c.m}o.mass=m;if(m>o.maxMass)o.maxMass=m}
@@ -463,7 +612,7 @@ function updateFx(dt){
 // ---------- camera ----------
 function viewRect(){const z=game.cam.z;return{l:game.cam.x-vw/2/z,r:game.cam.x+vw/2/z,t:game.cam.y-vh/2/z,b:game.cam.y+vh/2/z}}
 function updateCam(dt){const p=game.player,cam=game.cam;let tx=cam.x,ty=cam.y,sr=60,spread=0;
-  let tgt=null;if(game.state==='spectate'){const rk=ranked();tgt=rk[0]||null}else if(p&&p.alive&&p.cells.length)tgt=p;else if(game.follow&&game.follow.alive)tgt=game.follow;
+  let tgt=null;if(game.state==='spectate'){if(!game.specTarget||!game.specTarget.alive){game.specTarget=ranked()[0]||null}tgt=game.specTarget}else if(p&&p.alive&&p.cells.length)tgt=p;else if(game.follow&&game.follow.alive)tgt=game.follow;
   else if(game.state==='menu'){if(!game.menuFollow||!game.menuFollow.alive||Math.random()<.002){const al=game.owners.filter(o=>o.alive&&!o.isPlayer);al.sort((a,b)=>b.mass-a.mass);game.menuFollow=al[Math.random()*Math.min(6,al.length)|0]}tgt=game.menuFollow}
   if(tgt&&tgt.cells.length){let x=0,y=0,m=0,r2=0;for(const c of tgt.cells){x+=c.x*c.m;y+=c.y*c.m;m+=c.m;r2+=c.r}tx=x/m;ty=y/m;sr=r2;for(const c of tgt.cells)spread=Math.max(spread,Math.hypot(c.x-tx,c.y-ty)+c.r)}
   // reference-style view: scale with screen, zoom out as the summed radius of your cells grows
@@ -511,6 +660,22 @@ function drawVirus(g,v,z,T){const r=v.r*(1+v.bulge*.06),n=clamp(Math.round(r/2.2
   g.closePath();g.fillStyle=VIR_FILL;g.globalAlpha=.92;g.fill();g.globalAlpha=1;g.lineWidth=Math.max(1.5/z,r*.07);g.strokeStyle=VIR_EDGE;g.lineJoin='round';g.stroke();
   if(v.feeds>0&&r*z>14){g.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<VIRUS_FEEDS;i++){const a=-Math.PI/2+(i-(VIRUS_FEEDS-1)/2)*.32;g.beginPath();g.arc(v.x+Math.cos(a)*r*.55,v.y+Math.sin(a)*r*.55,r*.07,0,TAU);if(i<v.feeds)g.fill();else{g.lineWidth=r*.03;g.strokeStyle='rgba(255,255,255,.5)';g.stroke()}}}}
 
+// mother cells: our own look, a lumpy raspberry hive with orbiting pellet seeds
+const MOM_FILL='#e8467c',MOM_EDGE='#9e1846';
+function drawMother(g,mc,z,T){const r=mc.r*(1+mc.bulge*.08+.02*Math.sin(T*2.2+mc.ph)),n=72;g.beginPath();
+  for(let i=0;i<=n;i++){const a=i/n*TAU+mc.rot,d=r*(1+.075*Math.sin(a*9+T*1.4+mc.ph)+.03*Math.sin(a*4-T));const x=mc.x+Math.cos(a)*d,y=mc.y+Math.sin(a)*d;i?g.lineTo(x,y):g.moveTo(x,y)}
+  g.closePath();g.fillStyle=MOM_FILL;g.fill();g.lineWidth=Math.max(1.5/z,r*.06);g.strokeStyle=MOM_EDGE;g.lineJoin='round';g.stroke();
+  if(r*z<10)return;g.fillStyle='rgba(255,190,214,.35)';g.beginPath();g.arc(mc.x,mc.y,r*.42,0,TAU);g.fill();
+  for(let i=0;i<8;i++){const a=i/8*TAU-T*.6+mc.ph,d=r*.64;g.fillStyle=PELLET_COLS[i];g.beginPath();g.arc(mc.x+Math.cos(a)*d,mc.y+Math.sin(a)*d,r*.075,0,TAU);g.fill()}
+  g.fillStyle='rgba(255,255,255,.25)';g.beginPath();g.ellipse(mc.x-r*.35,mc.y-r*.4,r*.2,r*.1,-.7,0,TAU);g.fill()}
+// keyboard steering: a small chevron on each of your cells shows where you are heading (and where Space/E will fire)
+function drawHeading(g,z){const p=game.player;if(!p||!p.alive||game.state!=='play'||game.menuOpen||touchMode||(touchUsed&&!kbUsed)||usePointer()||!p.aim)return;
+  const[ux,uy]=p.aim,a=Math.atan2(uy,ux),s=p.kb?.45+.4*p.kb.s:.6;g.fillStyle=SET.dark?`rgba(255,255,255,${s})`:`rgba(30,36,70,${s*.8})`;
+  for(const c of p.cells){const r=c.dr,sz=Math.max(9/z,r*.19),d=r+sz*.6+3/z;g.save();g.translate(c.x+ux*d,c.y+uy*d);g.rotate(a);g.beginPath();g.moveTo(sz,0);g.lineTo(-sz*.55,-sz*.8);g.lineTo(-sz*.15,0);g.lineTo(-sz*.55,sz*.8);g.closePath();g.fill();g.restore()}}
+function drawZone(g,v,z,T){const B=game.br;if(!B||!B.running)return;const Z=B.zone;
+  g.beginPath();g.rect(v.l-50,v.t-50,v.r-v.l+100,v.b-v.t+100);g.arc(Z.x,Z.y,Math.max(Z.r,.1),0,TAU,true);g.fillStyle=SET.dark?'rgba(255,40,100,.2)':'rgba(230,30,90,.16)';g.fill('evenodd');
+  g.lineWidth=Math.max(7,3/z);g.strokeStyle=`rgba(255,61,110,${.75+.2*Math.sin(T*4)})`;g.beginPath();g.arc(Z.x,Z.y,Math.max(Z.r,.1),0,TAU);g.stroke();
+  if(B.next&&!B.warm){g.setLineDash([28/z,18/z]);g.lineWidth=Math.max(3,2/z);g.strokeStyle=SET.dark?'rgba(255,255,255,.7)':'rgba(40,50,110,.6)';g.beginPath();g.arc(B.next.x,B.next.y,Math.max(B.next.r,1),0,TAU);g.stroke();g.setLineDash([])}}
 const THEMES={light:{out:'#dfe4ee',world:'#f5f7fb',grid:'rgba(40,50,90,.13)',edge:'rgba(255,79,151,.55)',pel:PELLET_HUES.map(h=>`hsl(${h},88%,58%)`)},dark:{out:'#070a20',world:'#0f1640',grid:'rgba(140,170,255,.09)',edge:'rgba(255,122,184,.6)',pel:PELLET_COLS}};
 function render(){const T=game.t,cam=game.cam,z=cam.z,TH=SET.dark?THEMES.dark:THEMES.light;
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=TH.out;ctx.fillRect(0,0,cv.width,cv.height);
@@ -527,13 +692,22 @@ function render(){const T=game.t,cam=game.cam,z=cam.z,TH=SET.dark?THEMES.dark:TH
   for(const e of game.ejecta){if(e.x<v.l-40||e.x>v.r+40||e.y<v.t-40||e.y>v.b+40)continue;const er=e.r*(1+.06*Math.sin(T*6+e.ph));ctx.beginPath();ctx.arc(e.x,e.y,er,0,TAU);ctx.fillStyle=e.col;ctx.fill();ctx.lineWidth=er*.15;ctx.strokeStyle=e.dark;ctx.stroke()}
   const vis=allCells.filter(c=>!c.dead&&c.x+c.dr*1.2>v.l&&c.x-c.dr*1.2<v.r&&c.y+c.dr*1.2>v.t&&c.y-c.dr*1.2<v.b);
   for(const s of game.viruses)if(!s.dead&&s.x+s.r*1.2>v.l&&s.x-s.r*1.2<v.r&&s.y+s.r*1.2>v.t&&s.y-s.r*1.2<v.b)vis.push(s);
+  for(const s of game.mothers)if(!s.dead&&s.x+s.r*1.2>v.l&&s.x-s.r*1.2<v.r&&s.y+s.r*1.2>v.t&&s.y-s.r*1.2<v.b)vis.push(s);
   vis.sort((a,b)=>a.m-b.m);
-  for(const c of vis){if(c.ow)drawBlob(ctx,c,z,T,true);else drawVirus(ctx,c,z,T)}
-  for(const p of game.parts){const a=clamp(p.life/p.max,0,1);ctx.globalAlpha=a;if(p.ring){ctx.strokeStyle=p.col;ctx.lineWidth=Math.max(2/z,4*a);ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,TAU);ctx.stroke()}else{ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.r*(.5+a*.5),0,TAU);ctx.fill()}}
+  for(const c of vis){if(c.ow)drawBlob(ctx,c,z,T,true);else if(c.mother)drawMother(ctx,c,z,T);else drawVirus(ctx,c,z,T)}
+  drawZone(ctx,v,z,T);
+  for(const p of game.parts){const a=clamp(p.life/p.max,0,1);ctx.globalAlpha=a;if(p.ring){ctx.strokeStyle=p.col;ctx.lineWidth=Math.max(2/z,4*a);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.1,p.r),0,TAU);ctx.stroke()}else{ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.r*(.5+a*.5),0,TAU);ctx.fill()}}
   ctx.globalAlpha=1;
   for(const tx of game.texts){ctx.globalAlpha=clamp(tx.life,0,1);ctx.font=`900 ${tx.size|0}px Trebuchet MS,sans-serif`;ctx.textAlign='center';ctx.lineWidth=tx.size*.15;ctx.strokeStyle='#1a0f30';ctx.strokeText(tx.txt,tx.x,tx.y);ctx.fillStyle=tx.col;ctx.fillText(tx.txt,tx.x,tx.y)}
   ctx.globalAlpha=1;
+  drawHeading(ctx,z);
   ctx.setTransform(dpr,0,0,dpr,0,0);
+  // outside the zone: red vignette plus an arrow pointing back to safety
+  const P=game.player;if(brLive()&&P&&P.alive&&game.state==='play'&&P.cells.some(c=>c.out)){const Z=game.br.zone;
+    const gr=ctx.createRadialGradient(vw/2,vh/2,Math.min(vw,vh)*.3,vw/2,vh/2,Math.max(vw,vh)*.75);gr.addColorStop(0,'rgba(255,30,80,0)');gr.addColorStop(1,`rgba(255,30,80,${.32+.12*Math.sin(T*8)})`);ctx.fillStyle=gr;ctx.fillRect(0,0,vw,vh);
+    const sx2=vw/2+(Z.x-cam.x)*z,sy2=vh/2+(Z.y-cam.y)*z,a=Math.atan2(sy2-vh/2,sx2-vw/2),R=Math.min(vw,vh)*.36;
+    ctx.save();ctx.translate(vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);ctx.rotate(a);ctx.fillStyle='rgba(255,255,255,.92)';ctx.strokeStyle='rgba(200,20,70,.9)';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(22,0);ctx.lineTo(-12,-16);ctx.lineTo(-4,0);ctx.lineTo(-12,16);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
   if(joy.id!==null&&game.state==='play'&&!game.menuOpen){ctx.globalAlpha=.9;ctx.fillStyle=SET.dark?'rgba(255,255,255,.08)':'rgba(18,22,44,.10)';ctx.strokeStyle=SET.dark?'rgba(255,255,255,.35)':'rgba(18,22,44,.3)';ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(joy.ox,joy.oy,joy.R,0,TAU);ctx.fill();ctx.stroke();ctx.fillStyle=SET.dark?'rgba(255,255,255,.45)':'rgba(18,22,44,.35)';ctx.beginPath();ctx.arc(joy.ox+joy.dx*joy.k*joy.R,joy.oy+joy.dy*joy.k*joy.R,22,0,TAU);ctx.fill();ctx.globalAlpha=1}
   for(const c of game.conf){ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot);ctx.globalAlpha=clamp(c.life,0,1);ctx.fillStyle=c.col;ctx.fillRect(-c.w/2,-c.h/2,c.w,c.h);ctx.restore()}
@@ -544,6 +718,10 @@ function renderMinimap(){const S=mm.width,s=S/W;mg.clearRect(0,0,S,S);mg.fillSty
   mg.strokeStyle='rgba(140,170,255,.15)';mg.lineWidth=1;mg.beginPath();for(let i=1;i<5;i++){mg.moveTo(i*S/5,0);mg.lineTo(i*S/5,S);mg.moveTo(0,i*S/5);mg.lineTo(S,i*S/5)}mg.stroke();
   for(const o of game.owners){if(!o.alive||o.isPlayer)continue;mg.fillStyle=o.fill;for(const c of o.cells){mg.beginPath();mg.arc(c.x*s,c.y*s,Math.max(1.6,c.r*s*1.3),0,TAU);mg.fill()}}
   mg.fillStyle=VIR_FILL;for(const vv of game.viruses){mg.beginPath();mg.arc(vv.x*s,vv.y*s,2,0,TAU);mg.fill()}
+  mg.fillStyle=MOM_FILL;for(const mc of game.mothers){mg.beginPath();mg.arc(mc.x*s,mc.y*s,Math.max(3,mc.r*s*1.2),0,TAU);mg.fill()}
+  const B=game.br;if(B&&B.running){mg.save();mg.beginPath();mg.rect(0,0,S,S);mg.arc(B.zone.x*s,B.zone.y*s,Math.max(B.zone.r*s,.1),0,TAU,true);mg.fillStyle='rgba(255,40,100,.3)';mg.fill('evenodd');
+    mg.strokeStyle='#ff3d6e';mg.lineWidth=2;mg.beginPath();mg.arc(B.zone.x*s,B.zone.y*s,Math.max(B.zone.r*s,.1),0,TAU);mg.stroke();
+    if(B.next&&!B.warm){mg.setLineDash([4,3]);mg.strokeStyle='#fff';mg.lineWidth=1.5;mg.beginPath();mg.arc(B.next.x*s,B.next.y*s,Math.max(B.next.r*s,1),0,TAU);mg.stroke();mg.setLineDash([])}mg.restore()}
   const v=viewRect();mg.strokeStyle='rgba(255,255,255,.5)';mg.strokeRect(v.l*s,v.t*s,(v.r-v.l)*s,(v.b-v.t)*s);
   const p=game.player;if(p&&p.alive){for(const c of p.cells){mg.fillStyle='#fff';mg.beginPath();mg.arc(c.x*s,c.y*s,Math.max(3,c.r*s*1.3),0,TAU);mg.fill();mg.strokeStyle=p.fill;mg.lineWidth=2;mg.stroke()}}}
 
@@ -555,7 +733,16 @@ function updateHud(){const lb=$('lb');const rk=ranked();const p=game.player;let 
     lb.innerHTML=h;drawPie($('pie'),tot)}
   else{h+='<ol>';rk.slice(0,10).forEach((o,i)=>{h+=`<li class="${o.isPlayer?'me':''}">${i+1}. ${esc(o.name||'An unnamed blob')}</li>`});h+='</ol>';
     const pi=rk.indexOf(p);if(p&&p.alive&&pi>=10)h+=`<div class="me" style="text-align:center">${pi+1}. ${esc(p.name||'An unnamed blob')}</div>`;lb.innerHTML=h}
-  if(p&&p.alive)$('score').textContent='Score: '+Math.round(game.mode==='rush'?p.mass:p.maxMass)}
+  if(p&&p.alive)$('score').textContent='Score: '+Math.round(game.mode==='rush'||game.mode==='br'?p.mass:p.maxMass);
+  updateBrHud();
+  if(game.state==='spectate'){const st=game.specTarget;$('spechint').innerHTML=game.brSpec?`Spectating <b>${esc(st?st.name||'An unnamed blob':'...')}</b>. `+(touchUsed&&!kbUsed?'Tap to switch, &#9776; for menu.':'Tap or <b>Space</b> to switch, <b>Esc</b> for menu.'):(touchUsed&&!kbUsed?'Spectating the leader. Tap to return.':'Spectating the leader. <b>Esc</b> or tap to return.')}}
+function fmtClock(s){s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function updateBrHud(){const B=game.br,el=$('brhud');if(!B||!B.running||game.state==='menu'){el.classList.add('hidden');return}el.classList.remove('hidden');
+  $('brLeft').textContent='🫧 '+B.left+' left';const ph=BR_PHASES[B.phase];let z;
+  if(B.over)z='Match over';else if(B.warm>0)z='Warm-up: fight starts in '+Math.ceil(B.warm);else if(B.shrinking)z='⚠ Zone closing!';else if(ph)z='Zone shrinks in '+fmtClock(ph[0]-B.phaseT);else z='Final zone';
+  const P=game.player,out=P&&P.alive&&game.state==='play'&&brLive()&&P.cells.some(c=>c.out);if(out)z='⚠ Outside the zone! Get back in';
+  $('brZone').textContent=z;el.classList.toggle('out',!!out)}
+function cycleSpec(){const rk=ranked();if(!rk.length)return;const i=rk.indexOf(game.specTarget);game.specTarget=rk[(i+1)%rk.length];sfx.click();updateHud()}
 function drawPie(c,tot){const g=c.getContext('2d'),S=c.width,all=tot[0]+tot[1]+tot[2]||1;let a=-Math.PI/2;g.clearRect(0,0,S,S);
   for(let i=0;i<3;i++){const sw=tot[i]/all*TAU;g.beginPath();g.moveTo(S/2,S/2);g.arc(S/2,S/2,S/2-4,a,a+sw);g.closePath();g.fillStyle=`hsl(${TEAM_HUES[i]},80%,60%)`;g.fill();a+=sw}
   g.lineWidth=4;g.strokeStyle='rgba(255,255,255,.7)';g.beginPath();g.arc(S/2,S/2,S/2-4,0,TAU);g.stroke()}
@@ -563,48 +750,60 @@ function updateTimer(){const s=Math.max(0,Math.ceil(game.rushLeft)),el=$('timer'
 
 // ---------- flow ----------
 const BEST_KEY='blob_best_v1';
-function bests(){return store.get(BEST_KEY,{classic:{mass:0,time:0,eaten:0},teams:{mass:0,time:0,eaten:0},rush:{mass:0,wins:0,eaten:0}})}
+function bests(){const d={classic:{mass:0,time:0,eaten:0},teams:{mass:0,time:0,eaten:0},rush:{mass:0,wins:0,eaten:0},br:{mass:0,wins:0,eaten:0,place:0},exp:{mass:0,time:0,eaten:0}};const s=store.get(BEST_KEY,{})||{};
+  for(const k in d)d[k]=Object.assign(d[k],s[k]||{});return d}
 function recordRun(){const p=game.player;if(!p||game.recorded)return null;game.recorded=true;const b=bests();const m=b[game.mode]||(b[game.mode]={mass:0,time:0,eaten:0});
   const alive=(game.deadAt!=null?game.deadAt:game.t)-p.spawnT;const res={newMass:false};
   if(Math.round(p.maxMass)>m.mass){m.mass=Math.round(p.maxMass);res.newMass=true}
   if(m.time!=null&&alive>m.time)m.time=Math.round(alive);if(p.eaten>(m.eaten||0))m.eaten=p.eaten;store.set(BEST_KEY,b);return res}
 function fmtTime(s){s=Math.round(s);return s>=60?Math.floor(s/60)+'m '+(s%60)+'s':s+'s'}
-function showOnly(id){for(const k of['menu','dead','rushover'])$(k).classList.toggle('hidden',k!==id);if(id!=='menu')game.menuOpen=false}
-function setHud(on){$('lb').classList.toggle('hidden',!on);$('score').classList.toggle('hidden',!(on&&game.state!=='spectate'));$('mmwrap').classList.toggle('hidden',!(on&&SET.minimap));
-  $('timer').classList.toggle('hidden',!(on&&game.mode==='rush'));$('menuBtn').classList.toggle('hidden',!(on&&game.state!=='spectate'));$('spechint').classList.toggle('hidden',game.state!=='spectate');
-  $('touchbtns').style.visibility=on&&game.state==='play'&&!game.menuOpen?'visible':'hidden'}
-let selMode=store.get('blob_mode','classic');if(!['classic','teams','rush'].includes(selMode))selMode='classic';
-const MODE_INFO={classic:'Free-for-all. No friends, only snacks.',teams:'3 colors, one pie chart. Teammates are off the menu.',rush:'House mode: 3 minutes, biggest blob at the buzzer wins.'};
+function showOnly(id){$('feed').innerHTML='';if(id){$('keyhint').classList.add('hidden')}else if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();for(const k of['menu','dead','rushover'])$(k).classList.toggle('hidden',k!==id);if(id!=='menu')game.menuOpen=false}
+function setHud(on){$('lb').classList.toggle('hidden',!on);$('score').classList.toggle('hidden',!(on&&game.state!=='spectate'));$('mmwrap').classList.toggle('hidden',!(on&&(SET.minimap||game.mode==='br')));
+  $('timer').classList.toggle('hidden',!(on&&game.mode==='rush'));if(!on)$('brhud').classList.add('hidden');else updateBrHud();$('menuBtn').classList.toggle('hidden',!on);$('spechint').classList.toggle('hidden',game.state!=='spectate');
+  if(!on||game.menuOpen)$('keyhint').classList.add('hidden');$('touchbtns').style.visibility=on&&game.state==='play'&&!game.menuOpen?'visible':'hidden'}
+let selMode=store.get('blob_mode','classic');if(!MODES.includes(selMode))selMode='classic';
+const MODE_INFO={classic:'Free-for-all. No friends, only snacks.',br:'40 blobs, one shrinking zone, zero respawns. Last blob alive wins.',teams:'3 colors, one pie chart. Teammates are off the menu.',exp:'Mother cells spray snacks (and eat small blobs). Feeding a spike shoves it.',rush:'House mode: 3 minutes, biggest blob at the buzzer wins.'};
 function selectMode(m){selMode=m;store.set('blob_mode',m);for(const b of document.querySelectorAll('.tab'))b.classList.toggle('on',b.dataset.mode===m);$('modeinfo').textContent=MODE_INFO[m];
   if(game.state==='menu'&&game.mode!==m)setupWorld(m)}
 function readName(){pname=($('pname').value||'').trim().slice(0,14);store.set('blob_name',pname)}
 function applyLook(){const p=game.player;p.name=pname||'';p.pat=skin.pat;p.face=skin.face;if(game.mode!=='teams')setColors(p,skin.hue)}
-function joinWorld(){joy.k=0;applyLook();game.recorded=false;game.deadAt=null;game.follow=null;spawn(game.player,game.mode==='rush'?25:START_MASS);game.state='play';showOnly(null);setHud(true);updateHud()}
+function goMenuWorld(){if(game.mode==='br'&&game.br&&game.br.running)setupWorld('br')}
+function joinWorld(){joy.k=0;applyLook();game.recorded=false;game.deadAt=null;game.follow=null;spawn(game.player,game.mode==='rush'?25:START_MASS);game.state='play';showOnly(null);setHud(true);updateHud();showKeyHint()}
 function startGame(mode){audio();sfx.click();readName();selMode=mode;
-  setupWorld(mode);joy.k=0;game.rushLeft=RUSH_SECS;game.state='play';game.recorded=false;game.deadAt=null;applyLook();spawn(game.player,mode==='rush'?25:START_MASS);
-  game.cam.z=.6;showOnly(null);setHud(true);updateHud();updateTimer();feed(mode==='teams'?`You are on Team ${TEAM_NAMES[game.player.team]}!`:mode==='rush'?'3 minutes. Clock is ticking.':'Eat or be eaten.')}
+  setupWorld(mode);joy.k=0;game.rushLeft=RUSH_SECS;game.state='play';game.recorded=false;game.deadAt=null;applyLook();
+  if(mode==='br')beginBR(false);else spawn(game.player,mode==='rush'?25:START_MASS);
+  game.cam.z=.6;showOnly(null);setHud(true);updateHud();updateTimer();showKeyHint();
+  feed(mode==='teams'?`You are on Team ${TEAM_NAMES[game.player.team]}!`:mode==='rush'?'3 minutes. Clock is ticking.':mode==='br'?'Warm-up! Snack fast, the fight starts soon.':mode==='exp'?'Pink hives spray snacks. Do not touch while small.':'Eat or be eaten.')}
 function play(){audio();readName();
   if(game.state==='play'&&game.menuOpen){sfx.click();if(selMode===game.mode){applyLook();setMenuOpen(false)}else{game.deadAt=game.t;recordRun();startGame(selMode)}return}
   if(game.state==='spectate')endSpectate();
+  // eaten while the Esc menu was open: Play goes straight back in instead of waiting for the stats card
+  if(game.state==='dying'&&game.menuOpen&&!(game.br&&game.br.running&&game.br.endAt)){sfx.click();recordRun();game.menuOpen=false;game.state='menu';if(game.mode===selMode&&selMode!=='rush'&&selMode!=='br')joinWorld();else startGame(selMode);return}
   if(game.state!=='menu')return;
-  if(game.mode===selMode&&selMode!=='rush'){sfx.click();joinWorld()}else startGame(selMode)}
+  if(game.mode===selMode&&selMode!=='rush'&&selMode!=='br'){sfx.click();joinWorld()}else startGame(selMode)}
 function setMenuOpen(on){if(game.state!=='play')return;game.menuOpen=on;$('menu').classList.toggle('hidden',!on);setHud(true);if(on){refreshMenu();sfx.click()}}
-function startSpectate(){audio();sfx.click();if(game.mode!==selMode)setupWorld(selMode);game.state='spectate';showOnly(null);setHud(true);updateHud()}
-function endSpectate(){if(game.state!=='spectate')return;game.state='menu';showOnly('menu');setHud(false);refreshMenu()}
-function respawn(){if(game.state!=='dead')return;sfx.click();joinWorld()}
+function startSpectate(){audio();sfx.click();if(game.mode!==selMode||selMode==='br')setupWorld(selMode);game.brSpec=false;game.specTarget=null;
+  if(selMode==='br')beginBR(true);game.state='spectate';showOnly(null);setHud(true);updateHud()}
+function endSpectate(){if(game.state!=='spectate')return;goMenuWorld();game.brSpec=false;game.specTarget=null;game.state='menu';showOnly('menu');setHud(false);refreshMenu()}
+function brSpectate(){const p=game.player;game.state='spectate';game.brSpec=true;game.specTarget=p.killer&&p.killer.alive&&p.killer.cells?p.killer:null;showOnly(null);setHud(true);updateHud()}
+function respawn(){if(game.state!=='dead')return;sfx.click();if(game.mode==='br')brSpectate();else joinWorld()}
 function drawGraph(h){const c=$('dGraph'),g=c.getContext('2d'),Wd=c.width,Hd=c.height;g.clearRect(0,0,Wd,Hd);if(!h||h.length<2)return;
   const mx=Math.max(...h)||1,pad=14;g.beginPath();g.moveTo(pad,Hd-pad);h.forEach((v,i)=>g.lineTo(pad+i/(h.length-1)*(Wd-2*pad),Hd-pad-v/mx*(Hd-2*pad)));g.lineTo(Wd-pad,Hd-pad);g.closePath();
   g.fillStyle='rgba(255,79,151,.18)';g.fill();g.beginPath();h.forEach((v,i)=>{const x=pad+i/(h.length-1)*(Wd-2*pad),y=Hd-pad-v/mx*(Hd-2*pad);i?g.lineTo(x,y):g.moveTo(x,y)});
   g.strokeStyle='#ff4f97';g.lineWidth=4;g.lineJoin='round';g.stroke();g.fillStyle='#6b7290';g.font='bold 22px Trebuchet MS,sans-serif';g.fillText('Mass over time',pad+4,pad+18)}
-function showDeath(){if(game.state!=='dying')return;game.state='dead';const p=game.player;const res=recordRun();const b=bests()[game.mode];
-  if(SET.skipStats){toMenu();return}
+function showDeath(){if(game.state!=='dying')return;const B=game.br;if(B&&B.running&&B.endAt)return;game.state='dead';const p=game.player;const res=recordRun();const b=bests()[game.mode];
+  const isBR=!!(B&&B.running);if(SET.skipStats&&!isBR){toMenu();return}
   const k=p.killer;$('dKiller').textContent=k?(k.name||'An unnamed blob'):'a mystery blob';$('dSwatch').style.background=k?k.fill:'#888';
+  $('dBy').textContent=k===ZONE_KILLER?'Dissolved by':k===MOTHER_KILLER?'Absorbed by':'Eaten by';
+  $('dPlace').textContent=isBR?`You placed #${p.place||'?'} of ${B.total}`:'';$('dPlace').classList.toggle('hidden',!isBR);
+  $('respawn').innerHTML=kh(isBR?'👀 Spectate':'🔁 Quick respawn','Enter');$('toMenu1').innerHTML=kh('Continue','Esc');
+  if(isBR){const bb=bests();if(p.place&&(!bb.br.place||p.place<bb.br.place)){bb.br.place=p.place;store.set(BEST_KEY,bb)}}
   $('dMass').textContent=Math.round(p.maxMass);$('dTime').textContent=fmtTime(game.deadAt-p.spawnT);$('dEaten').textContent=p.eaten;$('dPel').textContent=p.pellets;
   $('dLbt').textContent=fmtTime(p.lbTime||0);$('dTop').textContent=p.topPos?'#'+p.topPos:'-';p.hist.push(0);drawGraph(p.hist);
   $('dBest').innerHTML=res&&res.newMass?'<span class="newbest">⭐ New best mass!</span>':'';
-  $('dPB').textContent=`Personal best (${game.mode==='classic'?'FFA':game.mode}): mass ${b.mass}`+(b.time!=null?`, ${fmtTime(b.time)} alive`:'')+`, ${b.eaten||0} blobs eaten`;
+  $('dPB').textContent=`Personal best (${MODE_LABEL[game.mode]}): mass ${b.mass}`+(b.time!=null?`, ${fmtTime(b.time)} alive`:'')+`, ${b.eaten||0} blobs eaten`;
   if(res&&res.newMass){confetti(120);sfx.win()}
-  game.lastShareMass=Math.round(p.maxMass);showOnly('dead');setHud(true);$('toMenu1').focus()}
+  game.lastShareMass=Math.round(p.maxMass);showOnly('dead');setHud(true);deadShownAt=performance.now()}
 function endRush(){if(game.state==='rushover')return;const prevState=game.state;game.state='rushover';const p=game.player;
   const rk=game.owners.slice().sort((a,b)=>(b.alive?b.mass:0)-(a.alive?a.mass:0));const place=rk.indexOf(p)+1;const fm=p.alive?Math.round(p.mass):0;
   if(prevState!=='dead'||!game.recorded){game.deadAt=game.t;recordRun()}const b=bests();if(place===1&&p.alive)b.rush.wins=(b.rush.wins||0)+1;if(fm>b.rush.mass)b.rush.mass=fm;store.set(BEST_KEY,b);
@@ -613,11 +812,23 @@ function endRush(){if(game.state==='rushover')return;const prevState=game.state;
   $('rList').innerHTML=rk.slice(0,6).map((o,i)=>`<li class="${o.isPlayer?'me':''}"><span>${['🥇','🥈','🥉'][i]||(i+1)+'.'} ${esc(o.name||'An unnamed blob')}</span><b>${o.alive?Math.round(o.mass):0}</b></li>`).join('')+(place>6?`<li class="me"><span>${place}. ${esc(p.name||'An unnamed blob')}</span><b>${fm}</b></li>`:'');
   game.lastShareMass=Math.max(fm,Math.round(p.maxMass));
   if(place===1&&p.alive){confetti(220);sfx.win()}else sfx.tick();
-  showOnly('rushover');updateTimer()}
+  $('rAgain').innerHTML=kh('🔁 Play again','Enter');$('toMenu2').innerHTML=kh('Menu','Esc');showOnly('rushover');updateTimer()}
+function endBR(){const B=game.br;if(!B||B.over)return;B.over=true;const w=B.winner;
+  if(w&&w.place!==1){const f=game.owners.find(o=>o!==w&&o.place===1);if(f)f.place=w.place||2;w.place=1}
+  if(B.spectOnly||game.state==='menu'){if(game.state==='spectate')feed(w?`${w.name||'An unnamed blob'} wins the royale!`:'Nobody survived. Grim.');B.restartAt=game.t+4;return}
+  game.state='rushover';const p=game.player;if(p.alive){game.deadAt=game.t;p.place=1}recordRun();
+  const place=p.place||1,won=place===1;const b=bests();if(won)b.br.wins=(b.br.wins||0)+1;if(!b.br.place||place<b.br.place)b.br.place=place;store.set(BEST_KEY,b);
+  const rk=game.owners.filter(o=>o.inMatch).sort((a,c)=>(a.place||1)-(c.place||1)||(c.mass||0)-(a.mass||0));
+  $('rTitle').textContent=won?'🏆 Last blob standing!':`#${place} of ${B.total}`;
+  $('rSub').textContent=won?`You outlasted ${B.total-1} blobs. Absolute unit.`:`${w?(w.name||'An unnamed blob')+' took the crown':'Nobody took the crown'}. You ate ${p.eaten} blob${p.eaten===1?'':'s'}.`;
+  const row=(o,i)=>`<li class="${o.isPlayer?'me':''}"><span>${['🥇','🥈','🥉'][i]||'#'+(i+1)} ${esc(o.name||'An unnamed blob')}</span><b>${o.eaten} eaten</b></li>`;
+  const pi=rk.indexOf(p);$('rList').innerHTML=rk.slice(0,6).map(row).join('')+(pi>=6?row(p,pi):'');
+  game.lastShareMass=Math.round(p.maxMass);if(won){confetti(220);sfx.win()}else sfx.tick();
+  $('rAgain').innerHTML=kh('🔁 Play again','Enter');$('toMenu2').innerHTML=kh('Menu','Esc');showOnly('rushover');setHud(true)}
 function toMenu(){if(game.state==='play'){setMenuOpen(true);return}
-  if(game.state==='rushover'){setupWorld(game.mode)}else if(game.state==='dying'||game.state==='dead'){game.recorded=true}
+  if(game.state==='rushover'){setupWorld(game.mode)}else if(game.state==='dying'||game.state==='dead'){game.recorded=true;goMenuWorld()}
   game.state='menu';showOnly('menu');setHud(false);refreshMenu()}
-function refreshMenu(){const b=bests();$('bests').textContent=`Best mass: FFA ${b.classic.mass||'-'} · Teams ${b.teams.mass||'-'} · Rush ${b.rush.mass||'-'} (${b.rush.wins||0} wins)`;
+function refreshMenu(){const b=bests();$('bests').textContent=`Best mass: FFA ${b.classic.mass||'-'} · Teams ${b.teams.mass||'-'} · Experimental ${b.exp.mass||'-'} · Rush ${b.rush.mass||'-'} (${b.rush.wins||0} wins) · Royale wins ${b.br.wins||0}`+(b.br.place?` (best #${b.br.place})`:'');
   for(const b2 of document.querySelectorAll('.tab'))b2.classList.toggle('on',b2.dataset.mode===selMode);$('modeinfo').textContent=MODE_INFO[selMode];
   const alive=game.state==='play';$('specBtn').disabled=alive;$('specBtn').style.opacity=alive?.5:1}
 async function share(mass){const url=location.href.split('#')[0].split('?')[0];const txt=`I reached mass ${mass} in Blob Royale! Can you beat me? ${url}`;
@@ -627,14 +838,14 @@ async function share(mass){const url=location.href.split('#')[0].split('?')[0];c
 for(const b of document.querySelectorAll('.tab'))b.onclick=()=>{audio();sfx.click();selectMode(b.dataset.mode)};
 $('playBtn').onclick=play;$('specBtn').onclick=()=>{if(game.state==='menu')startSpectate()};
 $('gear').onclick=()=>{sfx.click();$('settings').classList.toggle('hidden')};
-function applySettings(){document.body.classList.toggle('dark',SET.dark);if(game.state!=='menu')setHud(true)}
+function applySettings(){document.body.classList.toggle('dark',SET.dark);$('instrKeys').classList.toggle('hidden',usePointer());$('instrPtr').classList.toggle('hidden',!usePointer());if(game.state!=='menu')setHud(true)}
 for(const el of document.querySelectorAll('#settings [data-k]')){const k=el.dataset.k;if(el.type==='checkbox')el.checked=!!SET[k];else el.value=SET[k];
   el.onchange=()=>{SET[k]=el.type==='checkbox'?el.checked:el.value;store.set('blob_settings',SET);applySettings()}}
 applySettings();
-$('respawn').onclick=respawn;$('toMenu1').onclick=toMenu;$('toMenu2').onclick=toMenu;$('menuBtn').onclick=()=>{if(game.state==='play')setMenuOpen(!game.menuOpen);else toMenu()};
-$('rAgain').onclick=()=>startGame('rush');
+$('respawn').onclick=respawn;$('toMenu1').onclick=toMenu;$('toMenu2').onclick=toMenu;$('menuBtn').onclick=()=>{if(game.state==='play')setMenuOpen(!game.menuOpen);else if(game.state==='spectate')endSpectate();else toMenu()};
+$('rAgain').onclick=()=>startGame(game.mode);
 $('shareDead').onclick=()=>share(game.lastShareMass||0);$('shareRush').onclick=()=>share(game.lastShareMass||0);
-$('shareMenu').onclick=()=>{const b=bests();share(Math.max(b.classic.mass,b.teams.mass,b.rush.mass))};
+$('shareMenu').onclick=()=>{const b=bests();share(Math.max(b.classic.mass,b.teams.mass,b.rush.mass,b.br.mass,b.exp.mass))};
 $('pname').value=pname;
 // skin preview
 const pv=$('preview'),pg=pv.getContext('2d');const pvOwner=makeOwner({name:'',face:skin.face,pat:skin.pat});setColors(pvOwner,skin.hue);
@@ -648,12 +859,12 @@ function renderPreview(T,dt){if($('menu').classList.contains('hidden'))return;pg
 
 // ---------- loop ----------
 let last=performance.now(),acc=0;
-function frame(now){requestAnimationFrame(frame);let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;game.fps+=((1/Math.max(dt,1e-3))-game.fps)*.05;
+function frame(now){requestAnimationFrame(frame);let dt=(now-last)/1000;last=now;if(!(dt>0))dt=0;if(dt>.25)dt=.25;if(dt>0)game.fps+=((1/dt)-game.fps)*.05;
   const step=Math.min(dt,1/30);
   try{
     if(game.state!=='rushover'){update(step);if(dt>1/30+1e-4)update(Math.min(dt-step,1/30))}
     updateFx(dt);updateCam(dt);render();game.frame++;
-    if(game.frame%4===0&&game.state!=='menu'&&SET.minimap)renderMinimap();
+    if(game.frame%4===0&&game.state!=='menu'&&(SET.minimap||game.mode==='br'))renderMinimap();
     if(game.frame%15===0&&game.state!=='menu'){updateHud()}
     if(game.mode==='rush'&&game.state!=='menu'&&game.frame%10===0)updateTimer();
     renderPreview(now/1000,dt);
@@ -663,7 +874,11 @@ requestAnimationFrame(frame);
 
 // test hooks
 window.__blob={game,startGame,respawn,toMenu,play,selectMode,setMenuOpen,startSpectate,endSpectate,SET,popCell,addVirus,massToR,speedFor,split:()=>split(game.player),eject:()=>eject(game.player),
-  info:()=>({state:game.state,mode:game.mode,alive:game.player.alive,mass:Math.round(game.player.mass||0),bots:game.owners.filter(o=>!o.isPlayer&&o.alive).length,pellets:game.pellets.length,cells:allCells.length,fps:Math.round(game.fps),errors:game.errors,rushLeft:Math.round(game.rushLeft),eaten:game.player.eaten,viruses:game.viruses.length,pcells:game.player.cells.length,menuOpen:game.menuOpen,zoom:+game.cam.z.toFixed(3)})};
+  info:()=>({state:game.state,mode:game.mode,alive:game.player.alive,mass:Math.round(game.player.mass||0),bots:game.owners.filter(o=>!o.isPlayer&&o.alive).length,pellets:game.pellets.length,cells:allCells.length,fps:Math.round(game.fps),errors:game.errors,rushLeft:Math.round(game.rushLeft),eaten:game.player.eaten,viruses:game.viruses.length,pcells:game.player.cells.length,menuOpen:game.menuOpen,zoom:+game.cam.z.toFixed(3),mothers:game.mothers.length,mpel:game.mpCount,
+    br:game.br?{running:game.br.running,warm:+game.br.warm.toFixed(1),phase:game.br.phase,left:game.br.left,total:game.br.total,zr:Math.round(game.br.zone.r),over:game.br.over,place:game.player.place||0}:null,spec:game.brSpec}),
+  mothers:()=>game.mothers,beginBR,cycleSpec,kb:()=>Object.assign({},game.player.kb),pos:()=>{const c=game.player.cells;let x=0,y=0,m=0;for(const q of c){x+=q.x*q.m;y+=q.y*q.m;m+=q.m}return m?{x:x/m,y:y/m}:null},
+
+  sim:secs=>{const t0=performance.now();for(let i=0;i<secs*30&&game.state!=='rushover';i++)update(1/30);return performance.now()-t0}};
 })();
 </script>
 </body>
