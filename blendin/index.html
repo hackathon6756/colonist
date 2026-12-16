@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Hide &amp; Hue</title>
+<meta name="description" content="Paint yourself into the scenery, strike a pose, hold very still. Camouflage hide and seek vs bots or online with friends.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='22' y='10' width='56' height='44' rx='12' fill='%23f3ead6' stroke='%232b2622' stroke-width='6'/><rect x='18' y='54' width='64' height='38' rx='10' fill='%23c8643b' stroke='%232b2622' stroke-width='6'/><circle cx='40' cy='32' r='5' fill='%232b2622'/><circle cx='60' cy='32' r='5' fill='%232b2622'/></svg>">
+<style>
+:root { --ink: #2b2622; --paper: #f6efe0; --cream: #fbf6e9; --terra: #c8643b; --mustard: #e0a93b; --teal: #2f7f7a; --navy: #2d3a5c; --rose: #e0897e; --sage: #9bb08a; --shade: rgba(43,38,34,.18); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #d9cdb6; color: var(--ink); font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.hide { display: none !important; }
+:focus-visible { outline: 3px dashed var(--terra); outline-offset: 3px; }
+.display { font-family: Georgia, "Rockwell", "Palatino Linotype", serif; font-weight: 900; letter-spacing: -.5px; }
+/* paper panels */
+.screen { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: flex-start; padding: 24px clamp(14px, 5vw, 64px); overflow-y: auto; touch-action: pan-y; }
+.screen.center { justify-content: center; background: rgba(60,48,36,.35); }
+.sheet { background: var(--cream); border: 3px solid var(--ink); border-radius: 6px 18px 8px 16px; box-shadow: 8px 9px 0 var(--shade); padding: 22px 24px; width: min(460px, 100%); position: relative; max-height: calc(100vh - 40px); overflow-y: auto; }
+.sheet.wide { width: min(940px, 100%); }
+#settings .sheet { width: min(560px, 100%); }
+.sheet > * { position: relative; }
+.sheet::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(circle at 20% 10%, rgba(255,255,255,.5), transparent 40%), repeating-linear-gradient(0deg, transparent 0 3px, rgba(120,90,60,.025) 3px 4px); }
+.logo { margin: 0; font-size: clamp(44px, 8vw, 76px); line-height: .92; }
+.logo .amp { color: var(--terra); font-style: italic; }
+.logo .hue { background: linear-gradient(90deg, #c8643b, #e0a93b 30%, #9bb08a 55%, #2f7f7a 78%, #2d3a5c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.chipbar { display: flex; height: 12px; margin: 10px 0 6px; border: 2px solid var(--ink); border-radius: 3px; overflow: hidden; width: 100%; }
+.chipbar i { flex: 1; }
+.tagline { margin: 6px 0 18px; font-size: 16px; line-height: 1.35; opacity: .85; }
+.menu { display: grid; gap: 10px; }
+.btn { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: #fff; border: 3px solid var(--ink); border-radius: 4px 12px 6px 10px; padding: 11px 14px; font-weight: 800; font-size: 18px; box-shadow: 4px 4px 0 var(--ink); transition: transform .06s, box-shadow .06s; position: relative; }
+.btn small { display: block; font-weight: 600; font-size: 13px; opacity: .72; }
+.btn .sw { width: 30px; height: 38px; border: 2px solid var(--ink); border-radius: 3px; flex: 0 0 auto; }
+.btn:hover, .btn:focus-visible { transform: translate(-1px, -1px); box-shadow: 6px 6px 0 var(--ink); }
+.btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+.btn.primary { background: var(--terra); color: #fff; }
+.btn.alt { background: var(--mustard); }
+.btn.teal { background: var(--teal); color: #fff; }
+.btn.center { justify-content: center; text-align: center; }
+.btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.back { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--ink); font-weight: 800; border: 2px solid var(--ink); border-radius: 8px; padding: 6px 10px; background: var(--paper); }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.spread { justify-content: space-between; }
+h2 { margin: 0 0 6px; font-size: 30px; }
+h3 { margin: 16px 0 8px; font-size: 13px; letter-spacing: 1.4px; text-transform: uppercase; opacity: .7; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { border: 2px solid var(--ink); background: #fff; border-radius: 4px 10px 5px 9px; padding: 7px 12px; font-weight: 800; font-size: 15px; box-shadow: 2px 2px 0 var(--ink); }
+.chip small { display: block; font-weight: 600; font-size: 11px; opacity: .7; }
+.chip.on { background: var(--mustard); }
+.maps { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.mapc { border: 2px solid var(--ink); background: #fff; border-radius: 4px; padding: 0; text-align: left; box-shadow: 3px 3px 0 var(--ink); display: flex; flex-direction: column; overflow: hidden; }
+.mapc .strip { display: flex; height: 54px; }
+.mapc .strip i { flex: 1; }
+.mapc .nm { font-weight: 900; padding: 6px 8px 0; font-size: 15px; }
+.mapc .ds { font-size: 12px; padding: 2px 8px 8px; opacity: .75; line-height: 1.25; }
+.mapc.on { outline: 4px solid var(--terra); outline-offset: 1px; }
+.mapc .no { font-size: 11px; font-weight: 800; letter-spacing: 1px; padding: 6px 8px 0; opacity: .6; }
+input[type=text] { font: inherit; font-size: 18px; font-weight: 800; padding: 9px 12px; border: 3px solid var(--ink); border-radius: 4px 10px 5px 8px; width: 100%; background: #fff; }
+.code { font-family: Georgia, serif; font-size: 40px; font-weight: 900; letter-spacing: 6px; text-align: center; }
+.plist { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+.pl { border: 2px solid var(--ink); border-radius: 4px; background: #fff; padding: 6px 10px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.pl i { width: 14px; height: 18px; border: 2px solid var(--ink); border-radius: 2px; display: block; }
+.pl small { margin-left: auto; font-size: 11px; opacity: .65; }
+.muted { opacity: .7; font-size: 14px; }
+.how { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+.card { border: 2px solid var(--ink); border-radius: 4px; padding: 10px 12px; background: #fff; }
+.card h4 { margin: 0 0 6px; font-size: 17px; }
+.card p, .card li { margin: 4px 0; font-size: 14px; line-height: 1.35; }
+.card ul { padding-left: 18px; margin: 4px 0; }
+kbd { display: inline-block; min-width: 22px; text-align: center; border: 2px solid var(--ink); border-bottom-width: 3px; border-radius: 4px; padding: 0 5px; font: 800 12px/18px "Trebuchet MS", sans-serif; background: var(--paper); }
+.set { display: grid; grid-template-columns: 1fr auto; gap: 10px 14px; align-items: center; }
+/* HUD */
+#hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+#hud .top { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: stretch; }
+.tag { background: var(--cream); border: 2px solid var(--ink); border-radius: 4px 10px 5px 9px; padding: 5px 12px; font-weight: 900; box-shadow: 3px 3px 0 var(--shade); }
+#phase { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; display: flex; flex-direction: column; justify-content: center; }
+#timer { font-family: Georgia, serif; font-size: 28px; min-width: 86px; text-align: center; }
+#roleTag { color: #fff; display: flex; align-items: center; }
+#roleTag.hider { background: var(--teal); } #roleTag.seeker { background: var(--terra); } #roleTag.spec { background: #777; }
+#hud .tr { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 12px; display: grid; gap: 6px; justify-items: end; }
+#hud .tl { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 12px; display: grid; gap: 6px; pointer-events: auto; }
+#hud .tl button { pointer-events: auto; }
+#bodyPanel { position: absolute; left: 12px; bottom: 12px; width: 300px; background: var(--cream); border: 2px solid var(--ink); border-radius: 5px 14px 6px 12px; box-shadow: 4px 4px 0 var(--shade); padding: 10px 12px; }
+#bodyPanel .hd { display: flex; justify-content: space-between; align-items: baseline; font-weight: 900; }
+.fig { display: grid; grid-template-columns: 34px 44px 34px 46px; grid-template-rows: 30px 40px 38px; gap: 3px 4px; margin: 8px 0; align-items: stretch; }
+.fig div { border: 2px solid var(--ink); border-radius: 4px; background: #f3f0ea; position: relative; }
+.fig div.sel { outline: 3px solid var(--terra); outline-offset: 1px; }
+.fig div span { position: absolute; left: 50%; bottom: -1px; transform: translate(-50%, 100%); font-size: 9px; font-weight: 800; white-space: nowrap; opacity: 0; }
+.fig .p0 { grid-column: 2; grid-row: 1; border-radius: 8px; }
+.fig .p1 { grid-column: 2; grid-row: 2; }
+.fig .p2 { grid-column: 4; grid-row: 2; }
+.fig .p3 { grid-column: 1; grid-row: 2; }
+.fig .p4 { grid-column: 3; grid-row: 2; }
+.fig .p5 { grid-column: 2; grid-row: 3; margin-right: 23px; }
+.fig .p6 { grid-column: 2; grid-row: 3; margin-left: 23px; }
+.figwrap { display: flex; gap: 10px; align-items: center; }
+.brush { flex: 1; font-size: 12px; font-weight: 800; }
+.brush .bsw { height: 34px; border: 2px solid var(--ink); border-radius: 3px; margin: 3px 0; background: repeating-linear-gradient(45deg, #eee 0 6px, #fff 6px 12px); background-size: cover; }
+.tank { height: 10px; border: 2px solid var(--ink); border-radius: 3px; background: #fff; overflow: hidden; margin-top: 4px; }
+.tank i { display: block; height: 100%; background: var(--terra); }
+.poses { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+.poses span { border: 2px solid var(--ink); border-radius: 4px; padding: 1px 5px; font-size: 11px; font-weight: 800; background: #fff; }
+.poses span.on { background: var(--mustard); }
+#camoMeter { font-weight: 900; }
+#keysHint { position: absolute; right: 12px; bottom: 12px; background: rgba(251,246,233,.92); border: 2px solid var(--ink); border-radius: 5px 12px 6px 10px; padding: 8px 10px; font-size: 12px; line-height: 1.7; max-width: 300px; }
+#cross { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 3px solid rgba(251,246,233,.95); border-radius: 50%; box-shadow: 0 0 0 2px rgba(43,38,34,.55); }
+#cross::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #fbf6e9; }
+#cdRing { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; }
+#eyedrop { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 3px solid var(--ink); border-radius: 50%; box-shadow: 0 0 0 2px #fff; }
+#eyedrop b { position: absolute; left: 26px; top: -4px; white-space: nowrap; background: var(--cream); border: 2px solid var(--ink); border-radius: 4px; padding: 0 6px; font-size: 12px; }
+#stamina { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: 180px; height: 10px; border: 2px solid var(--ink); border-radius: 4px; background: rgba(255,255,255,.7); overflow: hidden; }
+#stamina i { display: block; height: 100%; background: var(--mustard); }
+#toast { position: fixed; left: 50%; top: 82px; transform: translateX(-50%); z-index: 40; display: grid; gap: 6px; justify-items: center; pointer-events: none; }
+#toast div { background: var(--ink); color: var(--cream); font-weight: 800; padding: 7px 14px; border-radius: 4px 10px 5px 9px; animation: tin .2s ease-out; max-width: 80vw; text-align: center; }
+@keyframes tin { from { transform: translateY(-8px); opacity: 0; } }
+#big { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 15; pointer-events: none; text-align: center; color: var(--cream); text-shadow: 3px 3px 0 var(--ink), -1px -1px 0 var(--ink), 1px -1px 0 var(--ink), -1px 1px 0 var(--ink); font-size: clamp(34px, 7vw, 64px); }
+#big small { display: block; font-size: 18px; font-family: "Trebuchet MS", sans-serif; }
+#blind { position: fixed; inset: 0; z-index: 12; background: #2b2622; color: var(--cream); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+#blind kbd { color: var(--ink); }
+#blind .n { font-size: clamp(80px, 18vw, 180px); line-height: 1; }
+#blind .drips { position: absolute; top: 0; left: 0; right: 0; height: 120px; display: flex; }
+#blind .drips i { flex: 1; border-radius: 0 0 40px 40px; }
+#tags { position: fixed; inset: 0; z-index: 9; pointer-events: none; }
+#tags div { position: absolute; transform: translate(-50%, -100%); background: rgba(251,246,233,.92); border: 2px solid var(--ink); border-radius: 4px; padding: 0 6px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+#tags div.seek { background: var(--terra); color: #fff; }
+#tags div.ghost { opacity: .6; font-style: italic; }
+#score { position: fixed; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center; background: rgba(43,38,34,.35); pointer-events: none; }
+table.sb { width: 100%; border-collapse: collapse; font-size: 15px; }
+table.sb th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; opacity: .65; padding: 4px 6px; }
+table.sb td { padding: 6px; border-top: 2px solid rgba(43,38,34,.15); font-weight: 700; }
+table.sb tr.me td { background: rgba(224,169,59,.25); }
+.bar { display: inline-block; width: 70px; height: 9px; border: 2px solid var(--ink); border-radius: 3px; background: #fff; vertical-align: middle; margin-right: 6px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--teal); }
+.pill { font-size: 11px; font-weight: 900; padding: 1px 6px; border-radius: 3px; color: #fff; }
+.pill.h { background: var(--teal); } .pill.s { background: var(--terra); }
+#fps { position: fixed; left: 50%; bottom: 4px; transform: translateX(-50%); z-index: 50; font: 700 11px monospace; background: rgba(0,0,0,.55); color: #fff; padding: 2px 6px; border-radius: 4px; pointer-events: none; }
+#netTag { font-size: 12px; font-weight: 800; }
+/* touch controls (phones only) */
+#touch { position: fixed; inset: 0; z-index: 11; pointer-events: none; }
+#touch .stick { position: absolute; left: 20px; bottom: 150px; width: 130px; height: 130px; border-radius: 50%; border: 3px solid rgba(43,38,34,.5); background: rgba(251,246,233,.25); pointer-events: auto; }
+#touch .stick i { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: rgba(251,246,233,.8); border: 3px solid var(--ink); }
+#touch .tb { position: absolute; pointer-events: auto; width: 62px; height: 62px; border-radius: 50%; border: 3px solid var(--ink); background: rgba(251,246,233,.85); font-weight: 900; font-size: 13px; }
+@media (max-width: 640px) {
+  #keysHint { display: none; }
+  #hud .top { transform: translateX(-50%) scale(.78); transform-origin: top center; }
+  #hud .tl, #hud .tr { top: 62px; transform: scale(.85); }
+  #hud .tl { transform-origin: left top; } #hud .tr { transform-origin: right top; }
+  #bodyPanel { top: 104px; bottom: auto; transform: scale(.66); transform-origin: left top; }
+  #touch .stick { bottom: 26px; }
+}
+#danger { position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 160px 60px rgba(150, 40, 30, .75); opacity: 0; z-index: 4; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="tags"></div>
+
+<!-- title -->
+<div id="menu" class="screen">
+  <div class="sheet">
+    <div class="row spread"><a class="back" href="../" id="arcadeLink">&larr; Arcade</a><span class="muted" id="netTag"></span></div>
+    <h1 class="logo display" style="margin-top:14px">Hide <span class="amp">&amp;</span> <span class="hue">Hue</span></h1>
+    <div class="chipbar"><i style="background:#c8643b"></i><i style="background:#e0a93b"></i><i style="background:#9bb08a"></i><i style="background:#2f7f7a"></i><i style="background:#2d3a5c"></i><i style="background:#e0897e"></i></div>
+    <p class="tagline">Paint yourself into the scenery, strike a pose, then hold very, very still. The seekers have trust issues.</p>
+    <div class="menu">
+      <button class="btn primary" id="bSolo"><span class="sw" style="background:#e0a93b"></span><span>Play solo<small>You vs bots. Hide or seek.</small></span></button>
+      <button class="btn teal" id="bOnline"><span class="sw" style="background:#9bb08a"></span><span>Play online<small>2 to 8 friends, room codes</small></span></button>
+      <button class="btn" id="bHow"><span class="sw" style="background:#e0897e"></span><span>How to play</span></button>
+      <button class="btn" id="bSettings"><span class="sw" style="background:#2d3a5c"></span><span>Settings</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- solo setup -->
+<div id="solo" class="screen hide">
+  <div class="sheet wide">
+    <div class="row spread"><h2 class="display">Solo game</h2><button class="back" data-back>&larr; Back</button></div>
+    <h3>Map</h3><div class="maps" id="soloMaps"></div>
+    <div class="row" style="gap:28px;align-items:flex-start">
+      <div><h3>You play</h3><div class="chips" id="soloRole"></div></div>
+      <div><h3>Bots</h3><div class="chips" id="soloBots"></div></div>
+      <div><h3>Bot skill</h3><div class="chips" id="soloSkill"></div></div>
+    </div>
+    <div class="row" style="gap:28px;align-items:flex-start">
+      <div><h3>Hide time</h3><div class="chips" id="soloHide"></div></div>
+      <div><h3>Seek time</h3><div class="chips" id="soloSeek"></div></div>
+      <div><h3>Rounds</h3><div class="chips" id="soloRounds"></div></div>
+    </div>
+    <div class="row" style="margin-top:18px"><button data-autofocus class="btn primary center" id="bSoloGo" style="max-width:320px">Start</button></div>
+  </div>
+</div>
+
+<!-- online -->
+<div id="online" class="screen hide">
+  <div class="sheet wide" id="onView"></div>
+</div>
+
+<!-- how to play -->
+<div id="how" class="screen hide">
+  <div class="sheet wide">
+    <div class="row spread"><h2 class="display">How to play</h2><button class="back" data-back>&larr; Back</button></div>
+    <div class="how">
+      <div class="card"><h4>The idea</h4><p>Everyone is a Blok: a little white robot with 7 paintable panels. Hiders get a head start to paint themselves to match the scenery and freeze in a pose. Seekers then hunt for anything that looks a bit too much like a robot.</p><p>Rounds rotate who seeks. Most points after the last round wins.</p></div>
+      <div class="card"><h4>Hiding</h4><ul>
+        <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move, <kbd>Shift</kbd> sneak (no footprints), <kbd>Space</kbd> jump</li>
+        <li>Quick way: walk up to a wall, <kbd>B</kbd> to put your back flat on it, <kbd>R</kbd> to blend in (every panel copies what is right behind it)</li>
+        <li><kbd>F</kbd> sample the surface at your eyedropper ring, <kbd>V</kbd> sample the floor</li>
+        <li><kbd>Z</kbd> / <kbd>X</kbd> pick a body panel, <kbd>J</kbd> or <kbd>Enter</kbd> paint it. Hold to paint everything.</li>
+        <li><kbd>1</kbd> to <kbd>6</kbd> poses, <kbd>B</kbd> back flat against the nearest wall</li>
+        <li><kbd>C</kbd> spin the camera around to check your front, <kbd>T</kbd> taunt for bonus points (risky)</li>
+        <li>Heartbeat and red screen edges mean a seeker is close and looking your way. Freeze.</li>
+      </ul></div>
+      <div class="card"><h4>Seeking</h4><ul>
+        <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk, <kbd>Shift</kbd> sprint</li>
+        <li><kbd>Q</kbd>/<kbd>E</kbd> or <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> turn, <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> look up and down</li>
+        <li><kbd>Space</kbd> or <kbd>J</kbd> spot whatever is in your ring. It snaps to a hider near the middle.</li>
+        <li>Wrong guess: a cooldown that grows and minus 10 points. Do not spam.</li>
+      </ul></div>
+      <div class="card"><h4>Camouflage tips</h4><ul>
+        <li>Paint is world-mapped: flush against a wall, stripes and bricks line up perfectly from the front.</li>
+        <li>From the side, the gap shows. Hug the surface.</li>
+        <li>Moving makes the pattern swim across you, your eyes switch on, and you leave footprints.</li>
+        <li>Paint is limited (and costs double once seeking starts). Lie flat on rugs, curl under desks, T-pose against fences.</li>
+      </ul></div>
+      <div class="card"><h4>Points</h4><ul>
+        <li>Hiders: 1 point per 3 seconds survived, +40 for lasting the round, up to +20 for your camo rating, +5 per taunt.</li>
+        <li>Seekers: +50 per find (more if early), +20 for finding everyone, minus 10 per wrong spot.</li>
+      </ul></div>
+      <div class="card"><h4>Online</h4><ul>
+        <li>Create a room and send the link or code. The host picks the map and bots.</li>
+        <li>If the host leaves, someone else takes over and the round keeps going.</li>
+        <li>Reload or reopen the same link to rejoin. Late joiners watch until the next round.</li>
+        <li><kbd>Tab</kbd> scoreboard, <kbd>Esc</kbd> pause menu.</li>
+      </ul></div>
+    </div>
+  </div>
+</div>
+
+<!-- settings -->
+<div id="settings" class="screen hide">
+  <div class="sheet">
+    <div class="row spread"><h2 class="display">Settings</h2><button class="back" data-back>&larr; Back</button></div>
+    <div class="set" style="margin-top:10px">
+      <b>Graphics</b><div class="chips" id="setGfx"></div>
+      <b>FPS counter</b><div class="chips" id="setFps"></div>
+      <b>Volume</b><div class="chips" id="setVol"></div>
+      <b>Camera turn speed</b><div class="chips" id="setTurn"></div>
+      <b>Invert up/down look</b><div class="chips" id="setInv"></div>
+      <b>Your name</b><input type="text" id="setName" maxlength="14">
+    </div>
+    <p class="muted">Auto lowers resolution and shadows on slow laptops and raises them again when there is headroom.</p>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="danger"></div>
+<div id="hud" class="hide">
+  <div class="top"><div class="tag" id="roleTag">HIDER</div><div class="tag" id="phase">Hide</div><div class="tag" id="timer">0:45</div></div>
+  <div class="tl"><div class="tag" id="leftTag"></div></div>
+  <div class="tr"><div class="tag" id="scoreTag"></div><div class="tag hide" id="camoTag">Camo <span id="camoMeter">-</span></div></div>
+  <div id="bodyPanel" class="hide">
+    <div class="hd"><span>Your paint</span><span id="panelName" style="font-size:13px">Torso</span></div>
+    <div class="figwrap">
+      <div class="fig" id="fig"><div class="p0"></div><div class="p1"></div><div class="p2"></div><div class="p3"></div><div class="p4"></div><div class="p5"></div><div class="p6"></div></div>
+      <div class="brush">Brush<div class="bsw" id="brushSw"></div><div id="brushName">Nothing yet. <kbd>F</kbd></div><div class="tank"><i id="tankBar" style="width:100%"></i></div><div id="tankTxt" style="font-size:11px;opacity:.7">Paint 100</div></div>
+    </div>
+    <div class="poses" id="poseBar"></div>
+  </div>
+  <div id="keysHint"></div>
+  <div id="cross" class="hide"></div><div id="cdRing" class="hide"></div>
+  <div id="eyedrop" class="hide"><b></b></div>
+  <div id="stamina" class="hide"><i></i></div>
+</div>
+<div id="big"></div>
+<div id="toast"></div>
+<div id="blind" class="hide"><div class="drips"><i style="background:#c8643b;height:70%"></i><i style="background:#e0a93b;height:40%"></i><i style="background:#9bb08a;height:90%"></i><i style="background:#2f7f7a;height:55%"></i><i style="background:#2d3a5c;height:75%"></i><i style="background:#e0897e;height:45%"></i></div><div class="display" style="font-size:28px">Eyes closed. Counting...</div><div class="n display" id="blindN">30</div><div class="muted" style="max-width:420px">The hiders are painting themselves into the walls. When it is time: <kbd>Space</kbd> spots whatever is in your ring. Wrong guesses cost you.</div><div id="blindTip" style="margin-top:22px;max-width:460px;color:#e0a93b;font-weight:700"></div></div>
+<div id="score" class="hide"><div class="sheet wide" id="scoreBody"></div></div>
+
+<!-- results -->
+<div id="results" class="screen center hide"><div class="sheet wide" id="resBody"></div></div>
+<!-- pause -->
+<div id="pause" class="screen center hide">
+  <div class="sheet">
+    <h2 class="display">Paused</h2>
+    <p class="muted" id="pauseNote"></p>
+    <div class="menu">
+      <button class="btn primary" id="bResume">Resume</button>
+      <button class="btn" id="bPHow">How to play</button>
+      <button class="btn" id="bPSettings">Settings</button>
+      <button class="btn" id="bPLobby">Back to lobby</button>
+      <button class="btn" id="bQuit">Quit to menu</button>
+    </div>
+  </div>
+</div>
+<div id="touch" class="hide"></div>
+<div id="fps" class="hide"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
