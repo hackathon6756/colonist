@@ -1,6 +1,6 @@
 [
 {
-"n": "United States|USA|US|United States of America|America",
+"n": "United States|USA|US|United States of America|America|The States",
 "c": "North America",
 "cap": "Washington, D.C.|Washington|District of Columbia",
 "ll": false,
@@ -14,217 +14,217 @@
 "isl": false
 },
 {
-"n": "Mexico",
+"n": "Mexico|United Mexican States|Estados Unidos Mexicanos",
 "c": "North America",
-"cap": "Mexico City|Ciudad de Mexico",
+"cap": "Mexico City|Ciudad de Mexico|CDMX",
 "ll": false,
 "isl": false
 },
 {
-"n": "China|People's Republic of China|PRC",
+"n": "China|People's Republic of China|PRC|Zhōngguó|Zhōnghuá Rénmín Gònghéguó",
 "c": "Asia",
 "cap": "Beijing|Peking",
 "ll": false,
 "isl": false
 },
 {
-"n": "Japan",
+"n": "Japan|Nippon|Nihon|Nihon-koku",
 "c": "Asia",
 "cap": "Tokyo",
 "ll": false,
 "isl": true
 },
 {
-"n": "Russia|Russian Federation",
+"n": "Russia|Russian Federation|Rossiya|Rossiia",
 "c": "Europe",
-"cap": "Moscow",
+"cap": "Moscow|Moskva",
 "ll": false,
 "isl": false
 },
 {
-"n": "France",
+"n": "France|French Republic|République française",
 "c": "Europe",
 "cap": "Paris",
 "ll": false,
 "isl": false
 },
 {
-"n": "Germany",
+"n": "Germany|Federal Republic of Germany|Bundesrepublik Deutschland|Deutschland",
 "c": "Europe",
 "cap": "Berlin",
 "ll": false,
 "isl": false
 },
 {
-"n": "United Kingdom|UK|Great Britain|Britain|England|Scotland|Wales|Northern Ireland",
+"n": "United Kingdom|UK|Great Britain|Britain|England|Scotland|Wales|Northern Ireland|Great Britain and Northern Ireland",
 "c": "Europe",
 "cap": "London",
 "ll": false,
 "isl": true
 },
 {
-"n": "Italy",
+"n": "Italy|Italian Republic|Repubblica italiana|Italia",
 "c": "Europe",
-"cap": "Rome",
+"cap": "Rome|Roma",
 "ll": false,
 "isl": false
 },
 {
-"n": "Spain",
+"n": "Spain|Kingdom of Spain|Reino de España|España",
 "c": "Europe",
 "cap": "Madrid",
 "ll": false,
 "isl": false
 },
 {
-"n": "Brazil",
+"n": "Brazil|Federative Republic of Brazil|Brasil|República Federativa do Brasil",
 "c": "South America",
 "cap": "Brasilia",
 "ll": false,
 "isl": false
 },
 {
-"n": "Australia",
+"n": "Australia|Commonwealth of Australia",
 "c": "Oceania",
 "cap": "Canberra",
 "ll": false,
 "isl": true
 },
 {
-"n": "India",
+"n": "India|Republic of India|Bhārat|Bharat Ganrajya|Hindustan",
 "c": "Asia",
 "cap": "New Delhi|Delhi",
 "ll": false,
 "isl": false
 },
 {
-"n": "Egypt",
+"n": "Egypt|Arab Republic of Egypt|Misr",
 "c": "Africa",
-"cap": "Cairo",
+"cap": "Cairo|Al Qahirah",
 "ll": false,
 "isl": false
 },
 {
-"n": "South Africa",
+"n": "South Africa|Republic of South Africa|Suid-Afrika|Republiek van Suid-Afrika|Sewula Afrika|IRiphabliki yeSewula Afrika|Afrika-Borwa|Rephaboliki ya Afrika-Borwa|Ningizimu Afrika|IRiphabhulikhi yeNingizimu Afrika|Aforika Borwa|Rephaboliki ya Aforika Borwa|Afrika Dzonga|Riphabliki ra Afrika Dzonga|Afurika Tshipembe|Mzantsi Afrika|IRiphabliki yaseMzantsi Afrika|IRiphabliki yaseNingizimu Afrika|RSA",
 "c": "Africa",
 "cap": "Pretoria|Cape Town|Bloemfontein|Tshwane",
 "ll": false,
 "isl": false
 },
 {
-"n": "Ireland|Republic of Ireland|Eire",
+"n": "Ireland|Republic of Ireland|Eire|Poblacht na hÉireann",
 "c": "Europe",
 "cap": "Dublin",
 "ll": false,
 "isl": true
 },
 {
-"n": "Greece",
+"n": "Greece|Hellenic Republic|Elláda|Hellas",
 "c": "Europe",
-"cap": "Athens",
+"cap": "Athens|Athina",
 "ll": false,
 "isl": false
 },
 {
-"n": "Argentina",
+"n": "Argentina|Argentine Republic|República Argentina",
 "c": "South America",
 "cap": "Buenos Aires",
 "ll": false,
 "isl": false
 },
 {
-"n": "South Korea|Korea|Republic of Korea",
+"n": "South Korea|Korea|Republic of Korea|ROK|Korea South",
 "c": "Asia",
 "cap": "Seoul",
 "ll": false,
 "isl": false
 },
 {
-"n": "North Korea|DPRK|Democratic People's Republic of Korea",
+"n": "North Korea|DPRK|Democratic People's Republic of Korea|Chosŏn Minjujuŭi Inmin Konghwaguk|Korea North",
 "c": "Asia",
 "cap": "Pyongyang",
 "ll": false,
 "isl": false
 },
 {
-"n": "Israel",
+"n": "Israel|State of Israel|Medīnat Yisrā'el",
 "c": "Asia",
 "cap": "Jerusalem",
 "ll": false,
 "isl": false
 },
 {
-"n": "Iraq",
+"n": "Iraq|Republic of Iraq",
 "c": "Asia",
 "cap": "Baghdad",
 "ll": false,
 "isl": false
 },
 {
-"n": "Iran|Persia",
+"n": "Iran|Persia|Islamic Republic of Iran|Jomhuri-ye Eslāmi-ye Irān",
 "c": "Asia",
 "cap": "Tehran|Teheran",
 "ll": false,
 "isl": false
 },
 {
-"n": "Afghanistan",
+"n": "Afghanistan|Islamic Republic of Afghanistan|Afġānistān|Owganystan|Owganystan Yslam Respublikasy",
 "c": "Asia",
 "cap": "Kabul",
 "ll": true,
 "isl": false
 },
 {
-"n": "Ukraine",
+"n": "Ukraine|Ukrayina",
 "c": "Europe",
 "cap": "Kyiv|Kiev",
 "ll": false,
 "isl": false
 },
 {
-"n": "Poland",
+"n": "Poland|Republic of Poland|Rzeczpospolita Polska|Polska",
 "c": "Europe",
 "cap": "Warsaw|Warszawa",
 "ll": false,
 "isl": false
 },
 {
-"n": "Sweden",
+"n": "Sweden|Kingdom of Sweden|Konungariket Sverige|Sverige",
 "c": "Europe",
 "cap": "Stockholm",
 "ll": false,
 "isl": false
 },
 {
-"n": "Norway",
+"n": "Norway|Kingdom of Norway|Norge|Noreg|Kongeriket Norge|Kongeriket Noreg|Norgga|Norgga gonagasriika",
 "c": "Europe",
 "cap": "Oslo",
 "ll": false,
 "isl": false
 },
 {
-"n": "Switzerland",
+"n": "Switzerland|Swiss Confederation|Schweiz|Suisse|Svizzera|Svizra|Confédération suisse|Schweizerische Eidgenossenschaft|Confederazione Svizzera|Confederaziun svizra",
 "c": "Europe",
 "cap": "Bern|Berne",
 "ll": true,
 "isl": false
 },
 {
-"n": "Netherlands|Holland|The Netherlands",
+"n": "Netherlands|Holland|The Netherlands|Kingdom of the Netherlands|Nederland|Koninkrijk der Nederlanden",
 "c": "Europe",
 "cap": "Amsterdam|The Hague",
 "ll": false,
 "isl": false
 },
 {
-"n": "Portugal",
+"n": "Portugal|Portuguese Republic|República Portuguesa|República português",
 "c": "Europe",
 "cap": "Lisbon|Lisboa",
 "ll": false,
 "isl": false
 },
 {
-"n": "Cuba",
+"n": "Cuba|Republic of Cuba|República de Cuba",
 "c": "North America",
 "cap": "Havana|La Habana",
 "ll": false,
@@ -238,280 +238,280 @@
 "isl": true
 },
 {
-"n": "Nigeria",
+"n": "Nigeria|Federal Republic of Nigeria|Nijeriya|Naíjíríà",
 "c": "Africa",
 "cap": "Abuja",
 "ll": false,
 "isl": false
 },
 {
-"n": "Kenya",
+"n": "Kenya|Republic of Kenya|Jamhuri ya Kenya",
 "c": "Africa",
 "cap": "Nairobi",
 "ll": false,
 "isl": false
 },
 {
-"n": "Peru",
+"n": "Peru|Republic of Peru|República del Perú|Piruw|Piruw Suyu|Piruw Ripuwlika",
 "c": "South America",
 "cap": "Lima",
 "ll": false,
 "isl": false
 },
 {
-"n": "Chile",
+"n": "Chile|Republic of Chile|República de Chile",
 "c": "South America",
 "cap": "Santiago",
 "ll": false,
 "isl": false
 },
 {
-"n": "Colombia",
+"n": "Colombia|Republic of Colombia|República de Colombia",
 "c": "South America",
-"cap": "Bogota",
+"cap": "Bogota|Santa Fe de Bogota",
 "ll": false,
 "isl": false
 },
 {
-"n": "Vietnam|Viet Nam",
+"n": "Vietnam|Viet Nam|Socialist Republic of Vietnam",
 "c": "Asia",
-"cap": "Hanoi",
+"cap": "Hanoi|Ha Noi",
 "ll": false,
 "isl": false
 },
 {
-"n": "Thailand|Siam",
+"n": "Thailand|Siam|Kingdom of Thailand|Ratcha Anachak Thai",
 "c": "Asia",
-"cap": "Bangkok",
+"cap": "Bangkok|Krung Thep",
 "ll": false,
 "isl": false
 },
 {
-"n": "Philippines",
+"n": "Philippines|Republic of the Philippines|Repúblika ng Pilipinas|Pilipinas|Philippine Islands",
 "c": "Asia",
 "cap": "Manila",
 "ll": false,
 "isl": true
 },
 {
-"n": "Turkey|Turkiye",
+"n": "Turkey|Turkiye|Republic of Türkiye|Republic of Turkey|Türkiye Cumhuriyeti",
 "c": "Asia",
 "cap": "Ankara",
 "ll": false,
 "isl": false
 },
 {
-"n": "Saudi Arabia",
+"n": "Saudi Arabia|Kingdom of Saudi Arabia|KSA|Saudi",
 "c": "Asia",
 "cap": "Riyadh",
 "ll": false,
 "isl": false
 },
 {
-"n": "Pakistan",
+"n": "Pakistan|Islamic Republic of Pakistan|Islāmī Jumhūriya'eh Pākistān",
 "c": "Asia",
 "cap": "Islamabad",
 "ll": false,
 "isl": false
 },
 {
-"n": "New Zealand",
+"n": "New Zealand|Aotearoa|NZ",
 "c": "Oceania",
 "cap": "Wellington",
 "ll": false,
 "isl": true
 },
 {
-"n": "Finland",
+"n": "Finland|Republic of Finland|Suomi|Suomen tasavalta|Republiken Finland",
 "c": "Europe",
-"cap": "Helsinki",
+"cap": "Helsinki|Helsingfors",
 "ll": false,
 "isl": false
 },
 {
-"n": "Denmark",
+"n": "Denmark|Kingdom of Denmark|Danmark|Kongeriget Danmark",
 "c": "Europe",
-"cap": "Copenhagen",
+"cap": "Copenhagen|Kobenhavn|København",
 "ll": false,
 "isl": false
 },
 {
-"n": "Iceland",
+"n": "Iceland|Republic of Iceland|Lýðveldið Ísland",
 "c": "Europe",
 "cap": "Reykjavik",
 "ll": false,
 "isl": true
 },
 {
-"n": "Austria",
+"n": "Austria|Republic of Austria|Osterreich|Oesterreich|Republik Österreich",
 "c": "Europe",
 "cap": "Vienna|Wien",
 "ll": true,
 "isl": false
 },
 {
-"n": "Belgium",
+"n": "Belgium|Kingdom of Belgium|België|Belgien|Belgique|Koninkrijk België|Royaume de Belgique|Königreich Belgien",
 "c": "Europe",
-"cap": "Brussels",
+"cap": "Brussels|Bruxelles",
 "ll": false,
 "isl": false
 },
 {
-"n": "Morocco",
+"n": "Morocco|Kingdom of Morocco|Al-Mamlakah al-Maġribiyah",
 "c": "Africa",
 "cap": "Rabat",
 "ll": false,
 "isl": false
 },
 {
-"n": "Ethiopia",
+"n": "Ethiopia|Federal Democratic Republic of Ethiopia|Abyssinia",
 "c": "Africa",
 "cap": "Addis Ababa",
 "ll": true,
 "isl": false
 },
 {
-"n": "Venezuela",
+"n": "Venezuela|Bolivarian Republic of Venezuela|República Bolivariana de Venezuela",
 "c": "South America",
 "cap": "Caracas",
 "ll": false,
 "isl": false
 },
 {
-"n": "Ecuador",
+"n": "Ecuador|Republic of Ecuador|República del Ecuador",
 "c": "South America",
 "cap": "Quito",
 "ll": false,
 "isl": false
 },
 {
-"n": "Bolivia",
+"n": "Bolivia|Plurinational State of Bolivia|Buliwya|Wuliwya|Estado Plurinacional de Bolivia|Buliwya Mamallaqta|Wuliwya Suyu|Tetã Volívia|Volívia",
 "c": "South America",
 "cap": "Sucre|La Paz",
 "ll": true,
 "isl": false
 },
 {
-"n": "Indonesia",
+"n": "Indonesia|Republic of Indonesia|Republik Indonesia",
 "c": "Asia",
 "cap": "Jakarta|Nusantara",
 "ll": false,
 "isl": true
 },
 {
-"n": "Haiti",
+"n": "Haiti|Republic of Haiti|République d'Haïti|Repiblik Ayiti|Ayiti",
 "c": "North America",
 "cap": "Port-au-Prince",
 "ll": false,
 "isl": true
 },
 {
-"n": "Dominican Republic",
+"n": "Dominican Republic|República Dominicana|DR|Dominican Rep",
 "c": "North America",
 "cap": "Santo Domingo",
 "ll": false,
 "isl": true
 },
 {
-"n": "Bahamas|The Bahamas",
+"n": "Bahamas|The Bahamas|Commonwealth of the Bahamas",
 "c": "North America",
 "cap": "Nassau",
 "ll": false,
 "isl": true
 },
 {
-"n": "Costa Rica",
+"n": "Costa Rica|Republic of Costa Rica|República de Costa Rica",
 "c": "North America",
 "cap": "San Jose",
 "ll": false,
 "isl": false
 },
 {
-"n": "Panama",
+"n": "Panama|Republic of Panama|República de Panamá",
 "c": "North America",
-"cap": "Panama City",
+"cap": "Panama City|Ciudad de Panama",
 "ll": false,
 "isl": false
 },
 {
-"n": "Guatemala",
+"n": "Guatemala|Republic of Guatemala|República de Guatemala",
 "c": "North America",
-"cap": "Guatemala City",
+"cap": "Guatemala City|Ciudad de Guatemala",
 "ll": false,
 "isl": false
 },
 {
-"n": "Honduras",
+"n": "Honduras|Republic of Honduras|República de Honduras",
 "c": "North America",
 "cap": "Tegucigalpa",
 "ll": false,
 "isl": false
 },
 {
-"n": "El Salvador",
+"n": "El Salvador|Republic of El Salvador|República de El Salvador",
 "c": "North America",
 "cap": "San Salvador",
 "ll": false,
 "isl": false
 },
 {
-"n": "Nicaragua",
+"n": "Nicaragua|Republic of Nicaragua|República de Nicaragua",
 "c": "North America",
 "cap": "Managua",
 "ll": false,
 "isl": false
 },
 {
-"n": "Belize",
+"n": "Belize|British Honduras",
 "c": "North America",
 "cap": "Belmopan",
 "ll": false,
 "isl": false
 },
 {
-"n": "Uruguay",
+"n": "Uruguay|Oriental Republic of Uruguay|República Oriental del Uruguay",
 "c": "South America",
 "cap": "Montevideo",
 "ll": false,
 "isl": false
 },
 {
-"n": "Paraguay",
+"n": "Paraguay|Republic of Paraguay|República del Paraguay|Tetã Paraguái|Paraguái|República de Paraguay",
 "c": "South America",
 "cap": "Asuncion",
 "ll": true,
 "isl": false
 },
 {
-"n": "Syria",
+"n": "Syria|Syrian Arab Republic",
 "c": "Asia",
-"cap": "Damascus",
+"cap": "Damascus|Dimashq",
 "ll": false,
 "isl": false
 },
 {
-"n": "Lebanon",
+"n": "Lebanon|Lebanese Republic|Al-Jumhūrīyah Al-Libnānīyah|République libanaise",
 "c": "Asia",
 "cap": "Beirut",
 "ll": false,
 "isl": false
 },
 {
-"n": "Jordan",
+"n": "Jordan|Hashemite Kingdom of Jordan|al-Mamlakah al-Urdunīyah al-Hāshimīyah",
 "c": "Asia",
 "cap": "Amman",
 "ll": false,
 "isl": false
 },
 {
-"n": "Kuwait",
+"n": "Kuwait|State of Kuwait|Dawlat al-Kuwait",
 "c": "Asia",
-"cap": "Kuwait City",
+"cap": "Kuwait City|Kuwait",
 "ll": false,
 "isl": false
 },
 {
-"n": "Qatar",
+"n": "Qatar|State of Qatar",
 "c": "Asia",
 "cap": "Doha",
 "ll": false,
@@ -525,112 +525,112 @@
 "isl": false
 },
 {
-"n": "Ghana",
+"n": "Ghana|Republic of Ghana|Gold Coast",
 "c": "Africa",
 "cap": "Accra",
 "ll": false,
 "isl": false
 },
 {
-"n": "Somalia",
+"n": "Somalia|Federal Republic of Somalia|Jamhuuriyadda Federaalka Soomaaliya|Soomaaliya",
 "c": "Africa",
 "cap": "Mogadishu",
 "ll": false,
 "isl": false
 },
 {
-"n": "Sudan",
+"n": "Sudan|Republic of the Sudan|Jumhūrīyat as-Sūdān",
 "c": "Africa",
 "cap": "Khartoum",
 "ll": false,
 "isl": false
 },
 {
-"n": "Libya",
+"n": "Libya|State of Libya|Dawlat Libya",
 "c": "Africa",
 "cap": "Tripoli",
 "ll": false,
 "isl": false
 },
 {
-"n": "Algeria",
+"n": "Algeria|People's Democratic Republic of Algeria|Algérie",
 "c": "Africa",
-"cap": "Algiers",
+"cap": "Algiers|Alger",
 "ll": false,
 "isl": false
 },
 {
-"n": "Madagascar",
+"n": "Madagascar|Republic of Madagascar|Repoblikan'i Madagasikara|République de Madagascar|Madagasikara",
 "c": "Africa",
 "cap": "Antananarivo",
 "ll": false,
 "isl": true
 },
 {
-"n": "Uganda",
+"n": "Uganda|Republic of Uganda|Jamhuri ya Uganda",
 "c": "Africa",
 "cap": "Kampala",
 "ll": true,
 "isl": false
 },
 {
-"n": "Rwanda",
+"n": "Rwanda|Republic of Rwanda|Repubulika y'u Rwanda|République du Rwanda|République rwandaise",
 "c": "Africa",
 "cap": "Kigali",
 "ll": true,
 "isl": false
 },
 {
-"n": "Zimbabwe",
+"n": "Zimbabwe|Republic of Zimbabwe",
 "c": "Africa",
 "cap": "Harare",
 "ll": true,
 "isl": false
 },
 {
-"n": "Democratic Republic of the Congo|DR Congo|DRC|Congo-Kinshasa|Zaire",
+"n": "Democratic Republic of the Congo|DR Congo|DRC|Congo-Kinshasa|Zaire|Democratic Republic of Congo|RD Congo|République démocratique du Congo|Repubilika ya Kongo Demokratiki|Republiki ya Kongó Demokratiki|Ditunga dia Kongu wa Mungalaata|Jamhuri ya Kidemokrasia ya Kongo|DR of the Congo",
 "c": "Africa",
 "cap": "Kinshasa",
 "ll": false,
 "isl": false
 },
 {
-"n": "Tanzania",
+"n": "Tanzania|United Republic of Tanzania|Jamhuri ya Muungano wa Tanzania",
 "c": "Africa",
 "cap": "Dodoma|Dar es Salaam",
 "ll": false,
 "isl": false
 },
 {
-"n": "Tunisia",
+"n": "Tunisia|Tunisian Republic|Republic of Tunisia|al-Jumhūriyyah at-Tūnisiyyah",
 "c": "Africa",
 "cap": "Tunis",
 "ll": false,
 "isl": false
 },
 {
-"n": "Nepal",
+"n": "Nepal|Federal Democratic Republic of Nepal|Loktāntrik Ganatantra Nepāl",
 "c": "Asia",
 "cap": "Kathmandu",
 "ll": true,
 "isl": false
 },
 {
-"n": "Bangladesh",
+"n": "Bangladesh|People's Republic of Bangladesh|Gônôprôjatôntri Bangladesh",
 "c": "Asia",
 "cap": "Dhaka|Dacca",
 "ll": false,
 "isl": false
 },
 {
-"n": "Sri Lanka|Ceylon",
+"n": "Sri Lanka|Ceylon|Lanka",
 "c": "Asia",
-"cap": "Sri Jayawardenepura Kotte|Kotte|Colombo",
+"cap": "Sri Jayawardenepura Kotte|Kotte|Colombo|Sri Jayewardenepura Kotte",
 "ll": false,
 "isl": true
 },
 {
-"n": "Singapore",
+"n": "Singapore|Republic of Singapore|Singapura|Republik Singapura",
 "c": "Asia",
 "cap": "Singapore",
 "ll": false,
@@ -644,7 +644,7 @@
 "isl": false
 },
 {
-"n": "Taiwan|Republic of China",
+"n": "Taiwan|Republic of China|Republic of China (Taiwan)|Zhōnghuá Mínguó|Chinese Taipei|Formosa",
 "c": "Asia",
 "cap": "Taipei",
 "ll": false,
@@ -658,364 +658,364 @@
 "isl": false
 },
 {
-"n": "Czechia|Czech Republic",
+"n": "Czechia|Czech Republic|Česká republika|Česko|Czech|Czech Rep",
 "c": "Europe",
 "cap": "Prague|Praha",
 "ll": true,
 "isl": false
 },
 {
-"n": "Hungary",
+"n": "Hungary|Magyarország",
 "c": "Europe",
 "cap": "Budapest",
 "ll": true,
 "isl": false
 },
 {
-"n": "Romania",
+"n": "Romania|Rumania|Roumania",
 "c": "Europe",
-"cap": "Bucharest",
+"cap": "Bucharest|Bucuresti",
 "ll": false,
 "isl": false
 },
 {
-"n": "Bulgaria",
+"n": "Bulgaria|Republic of Bulgaria",
 "c": "Europe",
 "cap": "Sofia",
 "ll": false,
 "isl": false
 },
 {
-"n": "Croatia",
+"n": "Croatia|Republic of Croatia|Hrvatska|Republika Hrvatska",
 "c": "Europe",
 "cap": "Zagreb",
 "ll": false,
 "isl": false
 },
 {
-"n": "Serbia",
+"n": "Serbia|Republic of Serbia|Srbija|Republika Srbija",
 "c": "Europe",
 "cap": "Belgrade",
 "ll": true,
 "isl": false
 },
 {
-"n": "Monaco",
+"n": "Monaco|Principality of Monaco|Principauté de Monaco",
 "c": "Europe",
-"cap": "Monaco",
+"cap": "Monaco|Monte Carlo",
 "ll": false,
 "isl": false
 },
 {
-"n": "Vatican City|Vatican|Holy See",
+"n": "Vatican City|Vatican|Holy See|Vatican City State|Holy See (Vatican City State)|Stato della Città del Vaticano|Vaticano|Status Civitatis Vaticanæ",
 "c": "Europe",
 "cap": "Vatican City",
 "ll": true,
 "isl": false
 },
 {
-"n": "Luxembourg",
+"n": "Luxembourg|Grand Duchy of Luxembourg|Grand-Duché de Luxembourg|Großherzogtum Luxemburg|Groussherzogtum Lëtzebuerg|Luxemburg|Lëtzebuerg",
 "c": "Europe",
 "cap": "Luxembourg|Luxembourg City",
 "ll": true,
 "isl": false
 },
 {
-"n": "Bosnia and Herzegovina|Bosnia",
+"n": "Bosnia and Herzegovina|Bosnia|Bosnia-Herzegovina|Bosna i Hercegovina|BiH|Herzegovina",
 "c": "Europe",
 "cap": "Sarajevo",
 "ll": false,
 "isl": false
 },
 {
-"n": "Albania",
+"n": "Albania|Republic of Albania|Shqipëri|Shqipëria|Shqipnia|Republika e Shqipërisë",
 "c": "Europe",
 "cap": "Tirana",
 "ll": false,
 "isl": false
 },
 {
-"n": "Slovakia",
+"n": "Slovakia|Slovak Republic|Slovenská republika|Slovensko",
 "c": "Europe",
 "cap": "Bratislava",
 "ll": true,
 "isl": false
 },
 {
-"n": "Slovenia",
+"n": "Slovenia|Republic of Slovenia|Republika Slovenija|Slovenija",
 "c": "Europe",
 "cap": "Ljubljana",
 "ll": false,
 "isl": false
 },
 {
-"n": "Lithuania",
+"n": "Lithuania|Republic of Lithuania|Lietuvos Respublika|Lietuva|Lietuvos Respublikos",
 "c": "Europe",
 "cap": "Vilnius",
 "ll": false,
 "isl": false
 },
 {
-"n": "Latvia",
+"n": "Latvia|Republic of Latvia|Latvijas Republika|Latvija",
 "c": "Europe",
 "cap": "Riga",
 "ll": false,
 "isl": false
 },
 {
-"n": "Estonia",
+"n": "Estonia|Republic of Estonia|Eesti|Eesti Vabariik",
 "c": "Europe",
 "cap": "Tallinn",
 "ll": false,
 "isl": false
 },
 {
-"n": "Belarus",
+"n": "Belarus|Republic of Belarus|Bielaruś|Belorussia|Byelorussia|White Russia",
 "c": "Europe",
-"cap": "Minsk",
+"cap": "Minsk|Mensk",
 "ll": true,
 "isl": false
 },
 {
-"n": "Georgia",
+"n": "Georgia|Sakartvelo",
 "c": "Asia",
 "cap": "Tbilisi",
 "ll": false,
 "isl": false
 },
 {
-"n": "Kazakhstan",
+"n": "Kazakhstan|Republic of Kazakhstan|Qazaqstan|Qazaqstan Respublïkası|Respublika Kazakhstan",
 "c": "Asia",
-"cap": "Astana|Nur-Sultan",
+"cap": "Astana|Nur-Sultan|Akmola",
 "ll": true,
 "isl": false
 },
 {
-"n": "Uzbekistan",
+"n": "Uzbekistan|Republic of Uzbekistan|O'zbekiston Respublikasi",
 "c": "Asia",
 "cap": "Tashkent",
 "ll": true,
 "isl": false
 },
 {
-"n": "Senegal",
+"n": "Senegal|Republic of Senegal|République du Sénégal",
 "c": "Africa",
 "cap": "Dakar",
 "ll": false,
 "isl": false
 },
 {
-"n": "Ivory Coast|Cote d'Ivoire",
+"n": "Ivory Coast|Cote d'Ivoire|Republic of Côte d'Ivoire|République de Côte d'Ivoire",
 "c": "Africa",
 "cap": "Yamoussoukro|Abidjan",
 "ll": false,
 "isl": false
 },
 {
-"n": "Cameroon",
+"n": "Cameroon|Republic of Cameroon|République du Cameroun|Cameroun",
 "c": "Africa",
 "cap": "Yaounde",
 "ll": false,
 "isl": false
 },
 {
-"n": "Angola",
+"n": "Angola|Republic of Angola|República de Angola",
 "c": "Africa",
 "cap": "Luanda",
 "ll": false,
 "isl": false
 },
 {
-"n": "Namibia",
+"n": "Namibia|Republic of Namibia|Namibië|Republiek van Namibië|Republik Namibia|Lefatshe la Namibia",
 "c": "Africa",
 "cap": "Windhoek",
 "ll": false,
 "isl": false
 },
 {
-"n": "Botswana",
+"n": "Botswana|Republic of Botswana|Lefatshe la Botswana|Bechuanaland",
 "c": "Africa",
 "cap": "Gaborone",
 "ll": true,
 "isl": false
 },
 {
-"n": "Liberia",
+"n": "Liberia|Republic of Liberia",
 "c": "Africa",
 "cap": "Monrovia",
 "ll": false,
 "isl": false
 },
 {
-"n": "Sierra Leone",
+"n": "Sierra Leone|Republic of Sierra Leone",
 "c": "Africa",
 "cap": "Freetown",
 "ll": false,
 "isl": false
 },
 {
-"n": "Mali",
+"n": "Mali|Republic of Mali|République du Mali",
 "c": "Africa",
 "cap": "Bamako",
 "ll": true,
 "isl": false
 },
 {
-"n": "Niger",
+"n": "Niger|Republic of Niger|République du Niger",
 "c": "Africa",
 "cap": "Niamey",
 "ll": true,
 "isl": false
 },
 {
-"n": "Chad",
+"n": "Chad|Republic of Chad|Tchad|République du Tchad",
 "c": "Africa",
 "cap": "N'Djamena",
 "ll": true,
 "isl": false
 },
 {
-"n": "Mozambique",
+"n": "Mozambique|Republic of Mozambique|República de Moçambique|Moçambique",
 "c": "Africa",
 "cap": "Maputo",
 "ll": false,
 "isl": false
 },
 {
-"n": "Zambia",
+"n": "Zambia|Republic of Zambia",
 "c": "Africa",
 "cap": "Lusaka",
 "ll": true,
 "isl": false
 },
 {
-"n": "South Sudan",
+"n": "South Sudan|Republic of South Sudan",
 "c": "Africa",
 "cap": "Juba",
 "ll": true,
 "isl": false
 },
 {
-"n": "Republic of the Congo|Congo|Congo-Brazzaville|Congo Republic",
+"n": "Republic of the Congo|Congo|Congo-Brazzaville|Congo Republic|République du Congo|Repubilika ya Kongo|Republíki ya Kongó|Republic of Congo",
 "c": "Africa",
 "cap": "Brazzaville",
 "ll": false,
 "isl": false
 },
 {
-"n": "Cambodia",
+"n": "Cambodia|Kingdom of Cambodia|Kâmpŭchéa",
 "c": "Asia",
 "cap": "Phnom Penh",
 "ll": false,
 "isl": false
 },
 {
-"n": "Laos",
+"n": "Laos|Lao People's Democratic Republic|Sathalanalat Paxathipatai Paxaxon Lao|Lao PDR",
 "c": "Asia",
 "cap": "Vientiane",
 "ll": true,
 "isl": false
 },
 {
-"n": "Myanmar|Burma",
+"n": "Myanmar|Burma|Republic of the Union of Myanmar|Pyidaunzu Thanmăda Myăma Nainngandaw|Myanma",
 "c": "Asia",
 "cap": "Naypyidaw|Nay Pyi Taw|Naypyitaw",
 "ll": false,
 "isl": false
 },
 {
-"n": "Yemen",
+"n": "Yemen|Republic of Yemen|Yemeni Republic|al-Jumhūriyyah al-Yamaniyyah",
 "c": "Asia",
-"cap": "Sanaa",
+"cap": "Sanaa|Sana",
 "ll": false,
 "isl": false
 },
 {
-"n": "Oman",
+"n": "Oman|Sultanate of Oman",
 "c": "Asia",
 "cap": "Muscat",
 "ll": false,
 "isl": false
 },
 {
-"n": "Bahrain",
+"n": "Bahrain|Kingdom of Bahrain",
 "c": "Asia",
 "cap": "Manama",
 "ll": false,
 "isl": true
 },
 {
-"n": "Armenia",
+"n": "Armenia|Republic of Armenia|Hayastan",
 "c": "Asia",
 "cap": "Yerevan",
 "ll": true,
 "isl": false
 },
 {
-"n": "Azerbaijan",
+"n": "Azerbaijan|Republic of Azerbaijan",
 "c": "Asia",
 "cap": "Baku",
 "ll": true,
 "isl": false
 },
 {
-"n": "Cyprus",
+"n": "Cyprus|Republic of Cyprus|Kýpros|Kıbrıs|Kıbrıs Cumhuriyeti",
 "c": "Europe",
 "cap": "Nicosia",
 "ll": false,
 "isl": true
 },
 {
-"n": "Malta",
+"n": "Malta|Republic of Malta|Repubblika ta' Malta",
 "c": "Europe",
 "cap": "Valletta",
 "ll": false,
 "isl": true
 },
 {
-"n": "Fiji",
+"n": "Fiji|Republic of Fiji|Viti|Matanitu ko Viti|Matanitu Tugalala o Viti",
 "c": "Oceania",
 "cap": "Suva",
 "ll": false,
 "isl": true
 },
 {
-"n": "Papua New Guinea|PNG",
+"n": "Papua New Guinea|PNG|Independent State of Papua New Guinea|Independen Stet bilong Papua Niugini|Papua Niu Gini|Papua Niugini",
 "c": "Oceania",
 "cap": "Port Moresby",
 "ll": false,
 "isl": true
 },
 {
-"n": "Samoa",
+"n": "Samoa|Independent State of Samoa|Western Samoa",
 "c": "Oceania",
 "cap": "Apia",
 "ll": false,
 "isl": true
 },
 {
-"n": "Tonga",
+"n": "Tonga|Kingdom of Tonga",
 "c": "Oceania",
 "cap": "Nuku'alofa",
 "ll": false,
 "isl": true
 },
 {
-"n": "Maldives",
+"n": "Maldives|Republic of the Maldives|Maldive Islands|Dhivehi Raajjeyge Jumhooriyya",
 "c": "Asia",
 "cap": "Male",
 "ll": false,
 "isl": true
 },
 {
-"n": "Bhutan",
+"n": "Bhutan|Kingdom of Bhutan",
 "c": "Asia",
 "cap": "Thimphu",
 "ll": true,
 "isl": false
 },
 {
-"n": "Trinidad and Tobago|Trinidad",
+"n": "Trinidad and Tobago|Trinidad|Republic of Trinidad and Tobago",
 "c": "North America",
 "cap": "Port of Spain",
 "ll": false,
@@ -1029,14 +1029,14 @@
 "isl": true
 },
 {
-"n": "Guyana",
+"n": "Guyana|Co-operative Republic of Guyana|British Guiana",
 "c": "South America",
 "cap": "Georgetown",
 "ll": false,
 "isl": false
 },
 {
-"n": "Suriname",
+"n": "Suriname|Republic of Suriname|Sarnam|Sranangron|Republiek Suriname|Surinam|Dutch Guiana",
 "c": "South America",
 "cap": "Paramaribo",
 "ll": false,
@@ -1050,63 +1050,63 @@
 "isl": false
 },
 {
-"n": "Kosovo",
+"n": "Kosovo|Republic of Kosovo|Kosova|Republika e Kosovës",
 "c": "Europe",
 "cap": "Pristina",
 "ll": true,
 "isl": false
 },
 {
-"n": "North Macedonia|Macedonia",
+"n": "North Macedonia|Macedonia|Republic of North Macedonia",
 "c": "Europe",
 "cap": "Skopje",
 "ll": true,
 "isl": false
 },
 {
-"n": "Montenegro",
+"n": "Montenegro|Crna Gora",
 "c": "Europe",
 "cap": "Podgorica",
 "ll": false,
 "isl": false
 },
 {
-"n": "Moldova",
+"n": "Moldova|Republic of Moldova|Republica Moldova|Moldavia",
 "c": "Europe",
-"cap": "Chisinau",
+"cap": "Chisinau|Kishinev",
 "ll": true,
 "isl": false
 },
 {
-"n": "Liechtenstein",
+"n": "Liechtenstein|Principality of Liechtenstein|Fürstentum Liechtenstein",
 "c": "Europe",
 "cap": "Vaduz",
 "ll": true,
 "isl": false
 },
 {
-"n": "Andorra",
+"n": "Andorra|Principality of Andorra|Principat d'Andorra",
 "c": "Europe",
 "cap": "Andorra la Vella",
 "ll": true,
 "isl": false
 },
 {
-"n": "San Marino",
+"n": "San Marino|Most Serene Republic of San Marino|Republic of San Marino|Repubblica di San Marino|Serenissima Repubblica di San Marino",
 "c": "Europe",
-"cap": "San Marino",
+"cap": "San Marino|City of San Marino",
 "ll": true,
 "isl": false
 },
 {
-"n": "Kyrgyzstan|Kyrgyz Republic",
+"n": "Kyrgyzstan|Kyrgyz Republic|Kyrgyz Respublikasy|Kirghizia|Kyrgyzia",
 "c": "Asia",
-"cap": "Bishkek",
+"cap": "Bishkek|Frunze",
 "ll": true,
 "isl": false
 },
 {
-"n": "Tajikistan",
+"n": "Tajikistan|Republic of Tajikistan|Toçikiston|Çumhuriyi Toçikiston",
 "c": "Asia",
 "cap": "Dushanbe",
 "ll": true,
@@ -1115,166 +1115,166 @@
 {
 "n": "Turkmenistan",
 "c": "Asia",
-"cap": "Ashgabat",
+"cap": "Ashgabat|Ashkhabad|Asgabat",
 "ll": true,
 "isl": false
 },
 {
-"n": "Brunei|Brunei Darussalam",
+"n": "Brunei|Brunei Darussalam|Nation of Brunei|the Abode of Peace|Negara Brunei Darussalam",
 "c": "Asia",
 "cap": "Bandar Seri Begawan",
 "ll": false,
 "isl": false
 },
 {
-"n": "Timor-Leste|East Timor",
+"n": "Timor-Leste|East Timor|Democratic Republic of Timor-Leste|República Democrática de Timor-Leste|Repúblika Demokrátika Timór-Leste|Timór Lorosa'e",
 "c": "Asia",
 "cap": "Dili",
 "ll": false,
 "isl": true
 },
 {
-"n": "Eritrea",
+"n": "Eritrea|State of Eritrea|Dawlat Iritriyá|Iritriyā",
 "c": "Africa",
 "cap": "Asmara",
 "ll": false,
 "isl": false
 },
 {
-"n": "Malawi",
+"n": "Malawi|Republic of Malawi|Nyasaland",
 "c": "Africa",
 "cap": "Lilongwe",
 "ll": true,
 "isl": false
 },
 {
-"n": "Gambia|The Gambia",
+"n": "Gambia|The Gambia|Republic of the Gambia",
 "c": "Africa",
 "cap": "Banjul",
 "ll": false,
 "isl": false
 },
 {
-"n": "Guinea",
+"n": "Guinea|Republic of Guinea|République de Guinée|Guinée",
 "c": "Africa",
 "cap": "Conakry",
 "ll": false,
 "isl": false
 },
 {
-"n": "Burkina Faso",
+"n": "Burkina Faso|République du Burkina|Upper Volta|Burkina",
 "c": "Africa",
 "cap": "Ouagadougou",
 "ll": true,
 "isl": false
 },
 {
-"n": "Mauritania",
+"n": "Mauritania|Islamic Republic of Mauritania",
 "c": "Africa",
 "cap": "Nouakchott",
 "ll": false,
 "isl": false
 },
 {
-"n": "Gabon",
+"n": "Gabon|Gabonese Republic|République Gabonaise",
 "c": "Africa",
 "cap": "Libreville",
 "ll": false,
 "isl": false
 },
 {
-"n": "Togo",
+"n": "Togo|Togolese Republic|République Togolaise",
 "c": "Africa",
 "cap": "Lome",
 "ll": false,
 "isl": false
 },
 {
-"n": "Benin",
+"n": "Benin|Republic of Benin|République du Bénin|Dahomey",
 "c": "Africa",
 "cap": "Porto-Novo|Cotonou",
 "ll": false,
 "isl": false
 },
 {
-"n": "Central African Republic|CAR",
+"n": "Central African Republic|CAR|République centrafricaine|Bêafrîka|Ködörösêse tî Bêafrîka|Central Africa",
 "c": "Africa",
 "cap": "Bangui",
 "ll": true,
 "isl": false
 },
 {
-"n": "Lesotho",
+"n": "Lesotho|Kingdom of Lesotho|Muso oa Lesotho|Basutoland",
 "c": "Africa",
 "cap": "Maseru",
 "ll": true,
 "isl": false
 },
 {
-"n": "Eswatini|Swaziland",
+"n": "Eswatini|Swaziland|Kingdom of Eswatini|weSwatini|Ngwane|Umbuso weSwatini",
 "c": "Africa",
 "cap": "Mbabane|Lobamba",
 "ll": true,
 "isl": false
 },
 {
-"n": "Djibouti",
+"n": "Djibouti|Republic of Djibouti|Jabuuti|Gabuuti|République de Djibouti|Gabuutih Ummuuno|Jamhuuriyadda Jabuuti",
 "c": "Africa",
 "cap": "Djibouti|Djibouti City",
 "ll": false,
 "isl": false
 },
 {
-"n": "Burundi",
+"n": "Burundi|Republic of Burundi|Republika y'Uburundi|République du Burundi|Uburundi",
 "c": "Africa",
 "cap": "Gitega|Bujumbura",
 "ll": true,
 "isl": false
 },
 {
-"n": "Equatorial Guinea",
+"n": "Equatorial Guinea|Republic of Equatorial Guinea|República de Guinea Ecuatorial|République de Guinée équatoriale|República da Guiné Equatorial|Guinée équatoriale|République de la Guinée Équatoriale|Guiné Equatorial|Guinea Ecuatorial",
 "c": "Africa",
-"cap": "Malabo",
+"cap": "Malabo|Ciudad de la Paz|Oyala",
 "ll": false,
 "isl": false
 },
 {
-"n": "Guinea-Bissau",
+"n": "Guinea-Bissau|Republic of Guinea-Bissau|República da Guiné-Bissau|Guiné-Bissau",
 "c": "Africa",
 "cap": "Bissau",
 "ll": false,
 "isl": false
 },
 {
-"n": "Mauritius",
+"n": "Mauritius|Republic of Mauritius|République de Maurice",
 "c": "Africa",
 "cap": "Port Louis",
 "ll": false,
 "isl": true
 },
 {
-"n": "Seychelles",
+"n": "Seychelles|Republic of Seychelles|Repiblik Sesel|République des Seychelles|Sesel",
 "c": "Africa",
 "cap": "Victoria",
 "ll": false,
 "isl": true
 },
 {
-"n": "Cape Verde|Cabo Verde",
+"n": "Cape Verde|Cabo Verde|Republic of Cabo Verde|República de Cabo Verde|Cape Verde Islands",
 "c": "Africa",
 "cap": "Praia",
 "ll": false,
 "isl": true
 },
 {
-"n": "Comoros",
+"n": "Comoros|Union of the Comoros|Union des Comores|Udzima wa Komori|Comores|Komori|Comoro Islands",
 "c": "Africa",
 "cap": "Moroni",
 "ll": false,
 "isl": true
 },
 {
-"n": "Sao Tome and Principe|Sao Tome",
+"n": "Sao Tome and Principe|Sao Tome|São Tomé e Príncipe",
 "c": "Africa",
 "cap": "Sao Tome",
 "ll": false,
@@ -1302,7 +1302,7 @@
 "isl": true
 },
 {
-"n": "Dominica",
+"n": "Dominica|Commonwealth of Dominica|Dominique",
 "c": "North America",
 "cap": "Roseau",
 "ll": false,
@@ -1330,49 +1330,49 @@
 "isl": true
 },
 {
-"n": "Vanuatu",
+"n": "Vanuatu|Republic of Vanuatu|Ripablik blong Vanuatu|République de Vanuatu|New Hebrides",
 "c": "Oceania",
 "cap": "Port Vila",
 "ll": false,
 "isl": true
 },
 {
-"n": "Kiribati",
+"n": "Kiribati|Republic of Kiribati|Ribaberiki Kiribati|Gilbert Islands",
 "c": "Oceania",
-"cap": "Tarawa|South Tarawa",
+"cap": "Tarawa|South Tarawa|Bairiki",
 "ll": false,
 "isl": true
 },
 {
-"n": "Micronesia|Federated States of Micronesia",
+"n": "Micronesia|Federated States of Micronesia|FSM",
 "c": "Oceania",
 "cap": "Palikir",
 "ll": false,
 "isl": true
 },
 {
-"n": "Marshall Islands",
+"n": "Marshall Islands|Republic of the Marshall Islands",
 "c": "Oceania",
 "cap": "Majuro",
 "ll": false,
 "isl": true
 },
 {
-"n": "Palau",
+"n": "Palau|Republic of Palau|Beluu er a Belau|Belau",
 "c": "Oceania",
 "cap": "Ngerulmud",
 "ll": false,
 "isl": true
 },
 {
-"n": "Tuvalu",
+"n": "Tuvalu|Ellice Islands",
 "c": "Oceania",
 "cap": "Funafuti",
 "ll": false,
 "isl": true
 },
 {
-"n": "Nauru",
+"n": "Nauru|Republic of Nauru|Naoero|Pleasant Island|Ripublik Naoero",
 "c": "Oceania",
 "cap": "Yaren",
 "ll": false,

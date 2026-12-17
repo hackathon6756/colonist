@@ -187,6 +187,130 @@
   .bd .row { grid-template-columns: 1fr auto; }
   .bd .row .b { white-space:normal; }
   .bd .tg { font-size:12px; font-weight:900; color:var(--c); white-space:nowrap; }
+  /* ---------- the deeper you dig, the darker it gets ---------- */
+  body::before { content:''; position:fixed; inset:0; background:var(--abyss, #000); opacity:var(--abyssO, 0); pointer-events:none; z-index:0; transition: opacity 1.4s, background 1.4s; }
+  .wrap { position:relative; z-index:1; }
+  button:focus-visible, [tabindex="0"]:focus-visible, a:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+  kbd { display:inline-block; font:inherit; font-size:11px; font-weight:900; line-height:1; padding:3px 6px; margin-left:6px; border-radius:6px; background:#0005; border:1px solid #fff3; vertical-align:middle; }
+  @media (hover:none) and (pointer:coarse) { kbd { display:none; } }
+  .loading { text-align:center; padding:40px 22px; }
+  #shaft { position:relative; height:150px; border-radius:20px; overflow:hidden; margin-bottom:14px; border:1px solid var(--line); box-shadow:0 10px 30px #0006; background:#07060a; --dur:1s; }
+  #shaft .strata { position:absolute; left:0; right:0; top:0; transition: transform var(--dur) cubic-bezier(.5,.05,.25,1); will-change:transform; }
+  #shaft .street { position:relative; height:80px; background: linear-gradient(180deg, #2b1d3a 0%, #7a3b3b 60%, #e08a56 100%); }
+  #shaft .street .shop { position:absolute; left:50%; bottom:0; transform:translateX(-50%); width:190px; height:46px; background:#3a2a22; border-radius:6px 6px 0 0; box-shadow:0 -2px 0 #1b1411 inset; }
+  #shaft .street .shop b { position:absolute; left:50%; top:-12px; transform:translateX(-50%); white-space:nowrap; background:var(--hot); color:#2a1208; font-size:11px; font-weight:900; letter-spacing:1px; padding:3px 10px; border-radius:6px; box-shadow:0 0 14px #ff7a4588; }
+  #shaft .street .shop i { position:absolute; bottom:8px; width:30px; height:22px; background:#ffd9a0; opacity:.75; border-radius:3px; }
+  #shaft .street .shop i:nth-child(2) { left:14px; } #shaft .street .shop i:nth-child(3) { right:14px; }
+  #shaft .lv { position:relative; height:120px; border-top:2px solid #0008; overflow:hidden; }
+  #shaft .lv .nm { position:absolute; left:12px; top:6px; font-size:11px; font-weight:900; letter-spacing:1px; text-transform:uppercase; color:#fffa; text-shadow:0 1px 3px #000; }
+  #shaft .lv .nm small { font-weight:700; opacity:.7; margin-left:6px; letter-spacing:0; }
+  #shaft .lv .bur { position:absolute; width:20px; height:20px; border-radius:50%; background: radial-gradient(circle, #111 0 1.5px, var(--lc) 2.5px 5px, #111 6px, #222 8px, #111 9px, #1a1a1a 10px); box-shadow:0 0 10px var(--glow, #0000); opacity:.9; }
+  #shaft .recl { position:absolute; left:0; right:0; height:0; border-top:2px dashed var(--gold); z-index:1; }
+  #shaft .recl span { position:absolute; right:10px; top:-19px; font-size:11px; font-weight:900; color:var(--gold); background:#000b; padding:1px 7px; border-radius:6px; white-space:nowrap; }
+  #shaft .cable { position:absolute; left:50%; top:0; width:2px; height:56px; margin-left:-1px; background:linear-gradient(#d8c8b000, #d8c8b0cc); z-index:2; }
+  #shaft .digger { position:absolute; left:50%; top:52px; width:40px; height:40px; margin-left:-20px; z-index:3; border-radius:50%; background: radial-gradient(circle, #111 0 2px, var(--hot) 3px 8px, #111 9px, #1d1d1d 11px, #111 13px, #262626 15px, #111 17px, #1b1b1b 19px); box-shadow:0 0 0 2px #000, 0 6px 16px #000a; }
+  #shaft .digger::after { content:''; position:absolute; inset:0; border-radius:50%; background: conic-gradient(from 0deg, transparent 0 40deg, #ffffff22 55deg, transparent 70deg 220deg, #ffffff1a 235deg, transparent 250deg); }
+  #shaft .digger.go { animation: spin .3s linear infinite; }
+  #shaft .digger.idle { animation: spin 3s linear infinite; }
+  #shaft .probe { position:absolute; left:50%; width:0; margin-left:-1.5px; border-left:3px dashed var(--gold); z-index:2; opacity:.9; animation: probe 1s ease-in-out infinite; }
+  #shaft .probe span { position:absolute; left:10px; top:8px; font-size:12px; font-weight:900; color:#2a1208; background:var(--gold); padding:2px 7px; border-radius:6px; white-space:nowrap; }
+  @keyframes probe { 50% { opacity:.45; } }
+  #shaft .sinfo { position:absolute; top:8px; left:10px; right:10px; display:flex; gap:6px; align-items:flex-start; font-weight:800; font-size:13px; z-index:4; pointer-events:none; }
+  #shaft .sinfo .sp { flex:1; }
+  #shaft .sinfo span:not(.sp) { background:#000b; padding:3px 9px; border-radius:8px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  #shaft #sdep { color:var(--gold); font-size:15px; }
+  #shaft .sarr { position:absolute; left:50%; top:62%; transform:translate(-50%,-50%) scale(.6); background:var(--gold); color:#2a1208; font-weight:900; padding:8px 16px; border-radius:12px; opacity:0; z-index:5; box-shadow:0 8px 24px #000a; white-space:nowrap; }
+  #shaft .sarr.show { animation: arrive 2.6s ease forwards; }
+  #shaft .sarr.rec { background:linear-gradient(90deg,#d58cff,#7fc8f8); }
+  #shaft .chip { position:absolute; width:6px; height:6px; border-radius:1px; z-index:3; pointer-events:none; animation: chip .9s ease-out forwards; }
+  @keyframes chip { to { transform:translate(var(--dx), var(--dy)) rotate(300deg); opacity:0; } }
+  #shaft .rock { position:absolute; top:-20px; width:12px; height:10px; border-radius:3px 5px 2px 4px; background:#6b5a4c; z-index:4; animation: rockfall .8s cubic-bezier(.5,0,1,1) forwards; }
+  @keyframes rockfall { to { transform:translateY(var(--fy)) rotate(200deg); opacity:.2; } }
+  #shaft.cave { animation: shake .5s; }
+  /* the dig: found answers stack up like a core sample */
+  .core { display:flex; flex-direction:column; gap:5px; margin:0 auto 14px; max-width:460px; text-align:left; }
+  .cs { display:grid; grid-template-columns:22px 1fr auto auto; gap:8px; align-items:center; background:#2a201a; border:1px solid var(--line); border-left:4px solid var(--c); border-radius:10px; padding:6px 10px; font-size:15px; }
+  .cs:last-child { animation: up2 .3s; } .result .cs:last-child { animation:none; }
+  .cs i { width:18px; height:18px; border-radius:50%; background: radial-gradient(circle, #111 0 2px, var(--c) 3px 6px, #111 7px, #222 9px); }
+  .cs b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cs span { font-size:12px; font-weight:800; color:var(--c); white-space:nowrap; }
+  .cs em { font-style:normal; font-size:12px; font-weight:900; color:var(--hot); }
+  .cs.fail { border-left-color:var(--bad); opacity:.85; } .cs.fail b { text-decoration:line-through; color:var(--muted); } .cs.fail span { color:var(--bad); }
+  .cs.fail i { background: radial-gradient(circle, #111 0 2px, #5a4a40 3px 6px, #111 7px, #222 9px); }
+  .haul { font-size:18px; margin:4px 0 12px; } .haul b { color:var(--gold); font-size:24px; }
+  .choice { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:6px 0 10px; }
+  .choice button { padding:16px 12px; font-size:18px; font-weight:900; }
+  .choice button small { display:block; font-size:12px; font-weight:700; opacity:.85; margin-top:3px; }
+  .choice .digb { background:linear-gradient(180deg,#3b2a55,#241838); border:1px solid #6a4c94; color:#f0e3ff; box-shadow:0 6px 18px #6a4c9444; }
+  .choice .digb:not(:disabled) { animation: digpulse 1.6s ease-in-out infinite; }
+  @keyframes digpulse { 50% { box-shadow:0 6px 26px #9b6cdc77; } }
+  .choice .digb:hover:not(:disabled) { background:linear-gradient(180deg,#4a3569,#2d1f46); }
+  .beat { font-size:15px; margin:-6px 0 12px; color:#e9d6ff; }
+  .small { font-size:13px; }
+  .next button small { display:block; font-size:12px; font-weight:700; opacity:.8; margin-top:2px; }
+  .play.dig .prompt { margin-bottom:14px; }
+  .play.dig .core { gap:4px; } .play.dig .cs { padding:4px 10px; font-size:14px; } .cs em small { font-size:11px; opacity:.85; }
+  .pickb { background:#3a2c24; padding:6px 10px; margin:2px 4px; border-radius:10px; font-weight:800; }
+  /* quick five summary + head to head */
+  .qstats { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; text-align:center; margin:14px 0 4px; }
+  .qstats b { display:block; font-size:22px; line-height:1.1; color:var(--ink); }
+  .qstats span { font-size:11px; color:var(--muted); }
+  .h2h { margin-top:14px; text-align:left; }
+  .h2h .hr { display:grid; grid-template-columns:1.1fr 1fr 1fr; gap:6px; align-items:center; padding:6px 8px; border-radius:10px; font-size:14px; }
+  .h2h .hr:nth-child(odd) { background:#2a201a; }
+  .h2h .hr.head { font-size:12px; font-weight:900; letter-spacing:1px; text-transform:uppercase; color:var(--muted); background:none; }
+  .h2h .hr div { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .h2h .hr .w { color:var(--gold); font-weight:900; }
+  .h2h .tg2 { font-size:11px; font-weight:900; color:var(--c); }
+  .banner { font-size:26px; font-weight:900; margin:10px 0 2px; }
+  /* friend races */
+  .rcode { font-size:46px; font-weight:900; letter-spacing:6px; color:var(--gold); margin:4px 0; font-variant-numeric:tabular-nums; }
+  .plist { display:flex; flex-direction:column; gap:6px; margin:14px auto 0; max-width:360px; text-align:left; }
+  .plist div { background:#2a201a; border:1px solid var(--line); border-radius:12px; padding:8px 12px; display:flex; gap:8px; align-items:center; }
+  .plist div.away { opacity:.45; }
+  .plist div .sp { flex:1; }
+  .rstrip { display:flex; flex-wrap:wrap; gap:6px; margin:-4px 0 12px; }
+  .rstrip span { font-size:13px; font-weight:800; background:#2a201a; border:1px solid var(--line); border-radius:20px; padding:4px 10px; white-space:nowrap; }
+  .rstrip span.ok { border-color:#7fd39b88; color:var(--good); }
+  .rstrip span.dg { border-color:#d58cff88; color:#e5bfff; }
+  .rstrip span.me { box-shadow:0 0 0 2px #ff7a4566; }
+  .rstrip span.away { opacity:.45; }
+  .rrows { display:flex; flex-direction:column; gap:8px; margin-top:12px; text-align:left; }
+  .rrow { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; background:#2a201a; border:1px solid var(--line); border-radius:12px; padding:9px 12px; animation: up2 .35s both; }
+  .rrow.me { border-color:var(--hot); }
+  .rrow .rn { font-weight:900; white-space:nowrap; max-width:120px; overflow:hidden; text-overflow:ellipsis; }
+  .rrow .rch { display:flex; flex-wrap:wrap; gap:4px; min-width:0; }
+  .rrow .rp { font-size:20px; font-weight:900; color:var(--gold); font-variant-numeric:tabular-nums; }
+  .tchip { font-size:13px; font-weight:800; border-radius:8px; padding:2px 7px; background:#0004; border:1px solid var(--c); color:var(--ink); white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+  .tchip small { color:var(--c); font-weight:900; margin-left:4px; }
+  .tchip.x { border-color:var(--bad); text-decoration:line-through; color:var(--muted); }
+  .stand { width:100%; border-collapse:collapse; margin-top:12px; font-size:15px; text-align:left; }
+  .stand th { font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); padding:4px 6px; }
+  .stand td { padding:8px 6px; border-top:1px solid var(--line); font-variant-numeric:tabular-nums; }
+  .stand tr.me td { color:var(--gold); font-weight:800; }
+  .stand td.n { max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lanes { display:flex; gap:8px; justify-content:center; margin:16px 0 6px; }
+  .lane { flex:1; max-width:92px; min-width:0; text-align:center; font-size:12px; }
+  .lane .shc { position:relative; height:130px; border-radius:12px; background:var(--bg); border:1px solid var(--line); overflow:hidden; box-shadow:inset 0 0 20px #0008; }
+  .lane .shc::before { content:''; position:absolute; left:50%; top:0; width:2px; height:var(--cab, 0%); margin-left:-1px; background:#d8c8b0aa; transition: height 1.4s cubic-bezier(.5,.05,.25,1); }
+  .lane .dg { position:absolute; left:50%; top:0; width:24px; height:24px; margin:-12px 0 0 -12px; border-radius:50%; background: radial-gradient(circle,#111 0 2px,var(--hot) 3px 5px,#111 6px,#222 8px,#111 9px,#1b1b1b 11px); box-shadow:0 0 0 2px #000, 0 0 14px #ff7a4588; transition: top 1.4s cubic-bezier(.5,.05,.25,1); animation: spin 1.2s linear infinite; }
+  .lane.lead .dg { box-shadow:0 0 0 2px #000, 0 0 18px #f5c65a; background: radial-gradient(circle,#111 0 2px,var(--gold) 3px 5px,#111 6px,#222 8px,#111 9px,#1b1b1b 11px); }
+  .lane b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:5px; }
+  .lane span { color:var(--gold); font-weight:800; font-variant-numeric:tabular-nums; }
+  .lane.me .shc { border-color:var(--hot); box-shadow:inset 0 0 20px #0008, 0 0 0 2px #ff7a4544; }
+  .bigcd { font-size:64px; font-weight:900; color:var(--gold); line-height:1; margin:10px 0; font-variant-numeric:tabular-nums; }
+  .field { display:flex; flex-direction:column; gap:6px; text-align:left; margin-top:14px; }
+  .field label { font-size:12px; font-weight:900; letter-spacing:1px; text-transform:uppercase; color:var(--muted); }
+  .field input { font:inherit; font-size:18px; padding:12px 14px; border-radius:12px; border:2px solid var(--line); background:#120d0b; color:var(--ink); outline:none; }
+  .field input:focus { border-color:var(--hot); }
+  .keys { margin-top:12px; font-size:12px; color:var(--muted); }
+  @media (max-width:560px) {
+    #shaft { height:124px; } #shaft .sinfo { font-size:12px; } #shaft #sdep { font-size:13px; } #shaft #slv { display:none; }
+    .choice { grid-template-columns:1fr; } .choice button { padding:13px 10px; font-size:17px; }
+    .qstats b { font-size:18px; } .rcode { font-size:36px; letter-spacing:4px; }
+    .rrow { grid-template-columns:1fr auto; } .rrow .rch { grid-column:1 / -1; grid-row:2; }
+    .h2h .hr { font-size:13px; grid-template-columns:1fr 1fr 1fr; }
+  }
   @media (max-width:560px) {
     h1 { font-size:34px; } .prompt { font-size:27px; } .modes { grid-template-columns:1fr; } .tiers { grid-template-columns:1fr 1fr; }
     form.ans input { font-size:19px; } .card { padding:18px; }
@@ -209,11 +333,13 @@
     <div class="hr"><button class="ic" id="statsBtn" title="Stats" aria-label="Stats">📊</button><button class="ic" id="setBtn" title="Settings" aria-label="Settings">⚙</button></div>
   </header>
   <div id="rail" hidden></div>
-  <main id="app"></main>
+  <div id="shaft" hidden></div>
+  <main id="app"><div class="card menu loading"><div class="bigrec"></div><h2>Pulling records from the crates…</h2><p class="muted">Loading the answer lists. Big crate, give it a second.</p></div></main>
   <footer class="muted" id="foot"></footer>
 </div>
 <div class="modal" id="modal" hidden><div class="sheet"><button class="x" id="mx" aria-label="Close">✕</button><div id="mbody"></div></div></div>
 <script src="data.js"></script>
+<script src="match.js"></script>
 <script>
 'use strict';
 // ---------- tiers ----------
@@ -228,84 +354,7 @@ const TIERS = [
 const MISS = { name:'Not on the record', pts:0, c:'#5a4a40', e:'⚫' };
 const tierOf = share => TIERS.find(t => share >= t.min);
 
-// ---------- text normalisation & matching ----------
-const deacc = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
-const singular = w => w.length <= 3 ? w
-  : /ies$/.test(w) && w.length > 4 ? w.slice(0, -3) + 'y'
-  : /(ches|shes|sses|xes|zes|oes)$/.test(w) ? w.slice(0, -2)
-  : /[^s]s$/.test(w) ? w.slice(0, -1) : w;
-const STOP = new Set(['the', 'a', 'an']);
-function norm(s, strip) {
-  let t = deacc(String(s).toLowerCase()).replace(/&/g, ' and ').replace(/\+\+/g, ' plus plus').replace(/\+/g, ' plus ').replace(/#/g, ' sharp').replace(/[''`´.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-  if (strip) for (const w of strip) t = (' ' + t + ' ').replace(' ' + w + ' ', ' ').trim();
-  const words = t.split(' ').filter(Boolean);
-  while (words.length > 1 && STOP.has(words[0])) words.shift();
-  return words.map(singular).join(' ');
-}
-const squash = k => k.replace(/ /g, '');
-const skel = k => { const s = squash(k).replace(/(.)\1+/g, '$1'); return s[0] + s.slice(1).replace(/[aeiouy]/g, '').replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/(.)\1+/g, '$1'); };
-function osa(a, b, max) { // optimal string alignment distance with early exit
-  const n = a.length, m = b.length; if (Math.abs(n - m) > max) return max + 1;
-  let p2 = null, p = Array.from({ length: m + 1 }, (_, j) => j);
-  for (let i = 1; i <= n; i++) {
-    const c = [i]; let lo = i;
-    for (let j = 1; j <= m; j++) {
-      let v = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-      if (p2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1);
-      c.push(v); if (v < lo) lo = v;
-    }
-    if (lo > max) return max + 1;
-    p2 = p; p = c;
-  }
-  return p[m];
-}
-const allow = L => L <= 3 ? 0 : L <= 7 ? 1 : L <= 11 ? 2 : 3;
-const isSwap = (a, b) => { if (a.length !== b.length) return false; const d = []; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d.push(i); return d.length === 2 && d[1] === d[0] + 1 && a[d[0]] === b[d[1]] && a[d[1]] === b[d[0]]; };
-// a typo of a short word must keep its first letter; 4-letter words forgive a swap or a missing/extra letter, not a swapped-in letter ("zues" -> zeus, "goku" is not roku, "hank" is not hans)
-const shortOk = (a, b) => a.length > 5 || (a[0] === b[0] && (a.length > 4 || a.length !== b.length || isSwap(a, b)));
-// when both sides have the same number of words, each word must be a plausible typo of its partner ("ingrid bergman" is not "ingmar bergman")
-const wordsOk = (k, x) => { const A = k.split(' '), B = x.split(' '); if (A.length < 2 || A.length !== B.length) return true; return A.every((w, i) => { const m = allow(Math.max(w.length, B[i].length)) + 1; /* +1: singularising can shave a letter off a typo */ return w === B[i] || osa(w, B[i], m) <= m; }); };
-
-// Build a matcher for one prompt
-function buildPrompt(def) {
-  const items = def.answers.map((a, i) => {
-    const names = a.split('|').map(x => x.trim()).filter(Boolean);
-    return { i, name: names[0], names, key: norm(names[0], def.strip) };
-  });
-  const keys = []; // {k, sq, sk, item}
-  const seen = new Map();
-  for (const it of items) for (const n of it.names) {
-    const k = norm(n, def.strip); if (!k || seen.has(k)) continue;
-    seen.set(k, it); keys.push({ k, sq: squash(k), sk: skel(k), it });
-  }
-  // estimated popularity: Zipf over the ranked list
-  const a = 1.6, w = items.map((_, i) => 1 / Math.pow(i + 1, a)), W = w.reduce((x, y) => x + y, 0);
-  items.forEach((it, i) => it.est = w[i] / W);
-  return { ...def, items, keys, seen };
-}
-function match(P, raw) {
-  const k = norm(raw, P.strip);
-  if (!k) return { none:true };
-  const exact = P.seen.get(k) || P.keys.find(x => x.sq === squash(k))?.it;
-  if (exact) return { item: exact, fixed: false };
-  const L = squash(k).length, rawL = deacc(String(raw)).toLowerCase().replace(/^\s*(the|a|an)\s+/, '').replace(/[^a-z0-9]/g, '').length, max = allow(Math.max(L, rawL));
-  let best = [], bd = 99;
-  const nw = k.split(' ').length;
-  if (max) for (const x of P.keys) {
-    if (nw > x.k.split(' ').length) continue; // an extra word ("Washington DC") is a different thing, not a typo
-    const d = osa(squash(k), x.sq, Math.min(max, bd));
-    if (d && d <= max && (!shortOk(squash(k), x.sq) || !wordsOk(k, x.k))) continue;
-    if (d < bd) { bd = d; best = [x.it]; } else if (d === bd && !best.includes(x.it)) best.push(x.it);
-  }
-  if (bd <= max && best.length === 1) return { item: best[0], fixed: true };
-  if (bd <= max && best.length > 1) return { ambiguous: best.slice(0, 3) };
-  if (L >= 6) { // sound-alike: consonant skeleton, but still close in spelling
-    const s = skel(k), q = squash(k), hits = [...new Set(P.keys.filter(x => x.sk === s && Math.abs(x.sq.length - q.length) <= 2 && nw <= x.k.split(' ').length && x.sq[0] === q[0] && osa(q, x.sq, max + 1) <= max + 1 && wordsOk(k, x.k)).map(x => x.it))];
-    if (hits.length === 1) return { item: hits[0], fixed: true };
-    if (hits.length > 1) return { ambiguous: hits.slice(0, 3) };
-  }
-  return { none:true };
-}
+// ---------- text normalisation & matching: see match.js (norm, match, buildPrompt, deacc live there) ----------
 
 // ---------- prompts ----------
 const D = window.DC_DATA;
@@ -355,13 +404,19 @@ const hms = ms => { const t = Math.max(0, Math.floor(ms / 1000)); return [Math.f
 const dayStr = n => new Date(Date.parse('2026-01-01T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const dayNum = s => Math.round((Date.parse(s + 'T00:00:00Z') - Date.parse('2026-01-01T00:00:00Z')) / 864e5);
 const family = id => id.split(/[_:]/)[0];
-const DAILY_N = 7, TIME = 25, PREVIEW = 3; // 7 prompts a day, 25 seconds each after a 3 second read
+const DAILY_N = 7, TIME = 30, PREVIEW = 3; // 7 prompts a day, 30 seconds each after a 3 second read (every mode, races too)
 const pressNo = day => dayNum(day) + 1;
+// The daily pool is frozen: deepcut/since.json (bundled into data.js as DC_DATA.daily by tools/build_data.py)
+// lists every prompt that may appear in a pressing, in a fixed order, with the first day it may be used.
+// A day only draws from prompts dated on or before it, so adding categories never changes a past or
+// current pressing. The first 195 entries are the original game's pool in its original order, so every
+// pressing up to 2026-12-18 is exactly what the original game would have pressed. Retired ids are skipped without disturbing the draw.
+const DAILY_POOL = (D.daily && Array.isArray(D.daily.ids)) ? D.daily.ids.map((id, i) => [id, D.daily.since[i]]) : PROMPTS.filter(p => p.answers.length >= 12).map(p => [p.id, '2026-01-01']);
 function dailyPrompts(day) {
-  const r = rng(dayNum(day) * 7919 + 17), pool = PROMPTS.filter(p => p.answers.length >= 12).map(p => p.id), out = [], fams = new Set();
+  const r = rng(dayNum(day) * 7919 + 17), pool = DAILY_POOL.filter(([, s]) => s <= day).map(([id]) => id), out = [], fams = new Set();
   while (out.length < DAILY_N && pool.length) {
     const id = pool.splice(Math.floor(r() * pool.length), 1)[0];
-    if (fams.has(family(id))) continue;
+    if (!PBY[id] || fams.has(family(id))) continue;
     fams.add(family(id)); out.push(id);
   }
   return out;
@@ -411,7 +466,7 @@ function shares(P, obs, extraKey) {
 // ---------- sound ----------
 const SFX = (() => {
   let ctx = null; let muted = localStorage.getItem('dc_mute') === '1';
-  const ac = () => ctx || (ctx = new (window.AudioContext || window.webkitAudioContext)());
+  const ac = () => { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return ctx; };
   const tone = (f, t0, d, type = 'sine', g = .14) => { if (muted) return; const c = ac(), o = c.createOscillator(), v = c.createGain(); o.type = type; o.frequency.value = f; v.gain.setValueAtTime(0, c.currentTime + t0); v.gain.linearRampToValueAtTime(g, c.currentTime + t0 + .01); v.gain.exponentialRampToValueAtTime(.001, c.currentTime + t0 + d); o.connect(v).connect(c.destination); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + d + .05); };
   const scratch = () => { if (muted) return; const c = ac(), n = c.createBufferSource(), b = c.createBuffer(1, c.sampleRate * .35, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(i / d.length * Math.PI); n.buffer = b; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(2400, c.currentTime); f.frequency.exponentialRampToValueAtTime(300, c.currentTime + .3); const v = c.createGain(); v.gain.value = .35; n.connect(f).connect(v).connect(c.destination); n.start(); };
   return {
@@ -419,7 +474,15 @@ const SFX = (() => {
     tier(i) { const base = [392, 440, 494, 523, 587, 659][i]; [0, 4, 7, 12].slice(0, 2 + Math.ceil(i / 2)).forEach((s, k) => tone(base * Math.pow(2, s / 12), k * .08, .35, i >= 4 ? 'triangle' : 'sine')); },
     bad: scratch, click() { tone(880, 0, .05, 'square', .04); }, tick() { tone(1250, 0, .05, 'square', .035); },
     chug(d) { for (let t = 0; t < d; t += .24) tone(110 + (t % .48 ? 0 : 20), t, .08, 'triangle', .05); tone(660, 0, .25, 'sine', .05); tone(830, .05, .3, 'sine', .04); },
+    // the dig: thuds, a drill rumble, a cave-in, the cash drawer
+    dig() { noise(.22, 1400, 160, .28); tone(95, 0, .22, 'sine', .22); },
+    drill(d) { noise(Math.min(d, 2.4), 520, 140, .09); for (let t = 0; t < d; t += .16) tone(70 + (t * 37 % 20), t, .1, 'sawtooth', .025); },
+    cave() { noise(.9, 900, 50, .55); tone(72, 0, .7, 'sawtooth', .12); tone(52, .18, .7, 'sawtooth', .1); },
+    bank() { [784, 988, 1175, 1568].forEach((f, k) => tone(f, k * .055, .28, 'triangle', .09)); },
+    level() { [523, 659, 784, 1047, 1319].forEach((f, k) => tone(f, k * .08, .45, 'triangle', .09)); },
+    pick() { tone(660, 0, .06, 'square', .05); tone(990, .05, .08, 'square', .04); },
   };
+  function noise(d, f0, f1, g) { if (muted) return; const c = ac(), n = c.createBufferSource(), b = c.createBuffer(1, Math.max(1, c.sampleRate * d), c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / x.length, 1.5); n.buffer = b; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(f0, c.currentTime); f.frequency.exponentialRampToValueAtTime(f1, c.currentTime + d); const v = c.createGain(); v.gain.value = g; n.connect(f).connect(v).connect(c.destination); n.start(); }
 })();
 
 // ---------- state ----------
@@ -432,51 +495,63 @@ function toast(t) { const el = document.createElement('div'); el.className = 'to
 
 // ---------- screens ----------
 function home() {
-  G = null; railHide(); stopTimer(); closeModal();
-  const day = today(), daily = store.get('daily_' + day, null), best = store.get('best_inf', 0), st = streaks();
+  if (R) raceLeave();
+  G = null; ENG = null; railHide(); shaftHide(); stopTimer(); closeModal(); setKeys(null);
+  if (/[?&](vs|room)=/.test(location.search)) history.replaceState(null, '', location.pathname);
+  const day = today(), daily = store.get('daily_' + day, null), best = store.get('best_inf', 0), st = streaks(), q5 = store.get('q5', {}), live = store.get('q5_live', null);
   app.innerHTML = `<div class="card menu">
     <div class="bigrec"></div>
     <h1>Name what nobody else would.</h1>
-    <p class="muted" style="font-size:16px;margin:8px 0 0">Seven prompts a day. One answer each, 25 seconds to type it. Any right answer counts, but the rarer it is, the more it scores.</p>
+    <p class="muted" style="font-size:16px;margin:8px 0 0">Name as many as you can before the clock runs out, each one rarer than the last. Wrong guesses cost nothing. Only the clock ends a prompt.</p>
     <div class="stack">
-      <button class="hot" id="goDaily">${daily?.done ? `Today: ${daily.score} / ${daily.ids.length * 100}` : daily?.idx ? 'Finish today’s pressing' : 'Play today’s pressing'}<small>#${pressNo(day)} · ${daily?.done ? 'see your results' : `${DAILY_N} prompts · max ${DAILY_N * 100}`}</small></button>
-      <button id="goInf">🚂 Infinite: The Long Haul<small>${best ? `Best run: ${best} km` : '3 strikes and you’re off the train'}</small></button>
+      <button class="hot" id="goDaily">${daily?.done ? `Today: ${daily.score} pts` : daily?.idx || daily?.found ? 'Finish today’s pressing' : 'Play today’s pressing'}<small>#${pressNo(day)} · ${daily?.done ? 'see your results' : `${daily?.ids?.length || DAILY_N} prompts · ${TIME} seconds each to dig`}</small></button>
+      <button id="goQuick">⛏ Quick Five<small>${live?.depth ? `Continue your dig · ${fmt(live.depth)} ft down` : 'Endless 5 prompt rounds. Chain rarer and rarer finds'}${q5.best ? ` · best round ${q5.best}` : ''}</small></button>
+      <button id="goRace">🏁 Race friends<small>Live room, same 5 prompts, same clock, 2 to 8 players</small></button>
+      <button id="goInf">🚂 The Long Haul<small>${best ? `Best run: ${best} km` : 'Find nothing before the clock runs out: strike. 3 and you’re off'}</small></button>
       <button id="goArc">🗂 Archive<small>Missed a day? Play past pressings</small></button>
       <button id="goHow">How to play</button>
     </div>
+    <div class="keys">Keys: <kbd>1</kbd> to <kbd>6</kbd> pick a mode, or arrows and <kbd>Enter</kbd></div>
     ${daily?.done ? `<div class="cd">Next pressing in <b class="cdt">${hms(msToReset())}</b></div>` : ''}
     ${st.cur ? `<div class="cd">🔥 ${st.cur} day streak</div>` : ''}
   </div>`;
-  document.getElementById('goDaily').onclick = () => startDaily();
-  document.getElementById('goInf').onclick = startInfinite;
-  document.getElementById('goArc').onclick = archive;
-  document.getElementById('goHow').onclick = showHelp;
+  const acts = [() => startDaily(), () => startQuick(), raceMenu, startInfinite, archive, showHelp];
+  ['goDaily', 'goQuick', 'goRace', 'goInf', 'goArc', 'goHow'].forEach((id, i) => document.getElementById(id).onclick = acts[i]);
+  setKeys(Object.fromEntries(acts.map((f, i) => [String(i + 1), f])));
   document.getElementById('foot').innerHTML = `${PROMPTS.length} question types · ${PROMPTS.reduce((a, p) => a + p.answers.length, 0).toLocaleString()} answers on file`;
 }
 function archive() {
-  G = null; railHide(); stopTimer();
+  G = null; railHide(); shaftHide(); stopTimer(); setKeys({ Escape: home, h: home });
   const t = dayNum(today()), rows = [];
   for (let n = t - 1; n >= Math.max(0, t - 60); n--) {
     const d = dayStr(n), s = store.get('daily_' + d, null);
-    rows.push(`<div class="row" data-day="${d}"><div class="b"><span><b>#${n + 1}</b> <span class="muted">· ${d}</span></span></div><div class="p">${s?.done ? `${s.score}` : s?.idx ? 'resume' : 'play'}</div></div>`);
+    rows.push(`<div class="row" data-day="${d}" tabindex="0" role="button"><div class="b"><span><b>#${n + 1}</b> <span class="muted">· ${d}</span></span></div><div class="p">${s?.done ? `${s.score}` : s?.idx || s?.found ? 'resume' : 'play'}</div></div>`);
   }
   app.innerHTML = `<div class="card arc"><div class="group">Archive</div><h2>Past pressings</h2><p class="muted" style="margin-top:0">Same rules, same prompts everyone got that day. Archive runs don’t touch your streak or the leaderboard.</p>
     <div class="dist">${rows.join('') || '<div class="muted">Nothing here yet. Come back tomorrow.</div>'}</div>
     <div class="next"><button id="back">Home</button></div></div>`;
-  app.querySelectorAll('[data-day]').forEach(el => el.onclick = () => startDaily(el.dataset.day));
+  app.querySelectorAll('[data-day]').forEach(el => { el.onclick = () => startDaily(el.dataset.day); el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startDaily(el.dataset.day); } }; });
   document.getElementById('back').onclick = home;
+  app.querySelector('[data-day]')?.focus();
 }
 function startDaily(day = today()) {
   const saved = store.get('daily_' + day, null);
-  if (saved?.done) return summary(saved);
+  if (saved?.done) { (saved.picks || []).forEach(normPick); return summary(saved); }
+  if (saved && (!Array.isArray(saved.ids) || !Array.isArray(saved.picks))) return startDaily(day, store.set('daily_' + day, null));
+  if (saved && saved.ids.some((id, i) => i >= saved.idx && !PBY[id])) { // a prompt was retired since this was saved: swap fresh ones into the unplayed slots
+    const fresh = dailyPrompts(day).filter(id => !saved.ids.includes(id));
+    saved.ids = saved.ids.map((id, i) => i < saved.idx || PBY[id] ? id : fresh.shift() || null).filter(Boolean);
+  }
   G = saved && !saved.done ? saved : { mode:'daily', day, ids: dailyPrompts(day), idx:0, score:0, picks:[], archive: day !== today(), relaxed: !!store.get('relaxed', false) };
   store.set('daily_' + day, G);
-  ask();
+  G.picks.forEach(normPick);
+  railHide(); shaftBuild({ ft: G.score, record: dailyBest(), recLabel: 'Best pressing' });
+  dAsk();
 }
 function startInfinite() {
   const r = Math.random, bag = PROMPTS.map(p => p.id).sort(() => r() - .5);
   G = { mode:'infinite', bag, idx:0, score:0, picks:[], lives:3, n:0, wagons:[], stops:0, relaxed: !!store.get('relaxed', false) };
-  railBuild(); nextInfinite(); ask();
+  shaftHide(); closeModal(); railBuild(); nextInfinite(); lhAsk();
 }
 function nextInfinite() {
   const last = G.cur && family(G.cur);
@@ -497,127 +572,67 @@ function topBar() {
 // ---------- the shot clock ----------
 let tickH = null, busy = false;
 function stopTimer() { if (tickH) { clearInterval(tickH); tickH = null; } }
-function ask() {
-  busy = false; stopTimer();
-  document.querySelectorAll('.floatpts').forEach(el => el.remove()); // don't let the last +pts drift over the new prompt
-  const P = getP(curId()); loadCounts(P.id);
-  document.getElementById('logoRec').classList.add('spin');
-  const timed = !G.relaxed;
-  // the clock survives a reload: it is pinned to when this prompt was first shown
-  if (G.tIdx !== (G.mode === 'daily' ? G.idx : G.n)) { G.tIdx = G.mode === 'daily' ? G.idx : G.n; G.t0 = Date.now(); if (G.mode === 'daily') store.set('daily_' + G.day, G); }
-  app.innerHTML = `${topBar()}<div class="card play">
-    ${timed ? `<div class="timer prev" id="tm"><i id="tmf"></i></div><div class="tlab" id="tl"><span id="tmp">Read it</span><span id="tms">${TIME}s</span></div>` : ''}
-    <div class="group">${esc(P.group)}${G.mode === 'daily' ? ` · ${G.idx + 1} of ${G.ids.length}` : ''}</div>
-    <div class="prompt">${esc(P.prompt)}</div>
-    <form class="ans" id="f" autocomplete="off"><input id="in" placeholder="Your answer…" autocapitalize="off" spellcheck="false" maxlength="60" autofocus enterkeyhint="send"><button class="hot">Drop it</button></form>
-    <div class="hint" id="hint">${G.mode === 'infinite' ? '<span class="muted">One answer. Wrong, passed or out of time costs a strike.</span>' : '<span class="muted">One answer. Wrong or out of time scores 0.</span>'}</div>
-    <button id="skip" class="skipl">${G.mode === 'infinite' ? 'Pass (costs a strike)' : 'Pass (0 points)'}</button>
-  </div>`;
-  const inp = document.getElementById('in'), hint = document.getElementById('hint');
-  setTimeout(() => inp.focus(), 30);
-  document.getElementById('skip').onclick = () => resolve(P, null, '');
-  document.getElementById('f').onsubmit = e => {
-    e.preventDefault();
-    const raw = inp.value.trim(); if (!raw) return;
-    const m = match(P, raw);
-    if (m.ambiguous) { hint.className = 'hint warn'; hint.innerHTML = `Did you mean ${m.ambiguous.map(it => `<a href="#" data-pick="${it.i}">${esc(it.name)}</a>`).join(' or ')}? Tap one or type it more fully.`;
-      hint.querySelectorAll('[data-pick]').forEach(a => a.onclick = ev => { ev.preventDefault(); resolve(P, P.items[+a.dataset.pick], raw, true); }); return; }
-    resolve(P, m.item || null, raw, m.fixed);
-  };
-  if (!timed) return;
-  const tm = document.getElementById('tm'), fill = document.getElementById('tmf'), lab = document.getElementById('tl'), sec = document.getElementById('tms'), ph = document.getElementById('tmp');
-  let lastS = null;
-  const step = () => {
-    if (!fill.isConnected) return stopTimer();
-    const el = (Date.now() - G.t0) / 1000;
-    if (el < PREVIEW) { fill.style.width = (100 - el / PREVIEW * 100) + '%'; ph.textContent = `Read it… ${Math.ceil(PREVIEW - el)}`; return; }
-    const left = TIME - (el - PREVIEW);
-    if (tm.classList.contains('prev')) { tm.classList.remove('prev'); ph.textContent = 'Go'; }
-    fill.style.width = Math.max(0, left / TIME * 100) + '%';
-    const s = Math.max(0, Math.ceil(left)); sec.textContent = s + 's';
-    const low = left <= 5; tm.classList.toggle('low', low); lab.classList.toggle('low', low);
-    if (low && s !== lastS && s > 0) SFX.tick();
-    lastS = s;
-    if (left <= 0) { stopTimer(); timeUp(P, inp.value.trim()); }
-  };
-  step(); tickH = setInterval(step, 100);
-}
-function timeUp(P, raw) {
-  // whatever is typed when the clock hits zero still counts, if it is a clean match
-  const m = raw ? match(P, raw) : null;
-  resolve(P, m?.item || null, raw, m?.fixed, true);
-}
 const BASE = { country:'country', capital:'capital', us:'us_state', element:'element' };
 function nearMiss(P, raw) { // a valid answer for the wider list, but not this prompt
-  const b = BASE[family(P.id)]; if (!b || b === P.id || !PBY[b]) return null;
+  const b = BASE[family(P.id)]; if (!b || b === P.id || !PBY[b] || !raw) return null;
   const m = match(getP(b), raw); return m.item ? m.item.name : null;
 }
-async function resolve(P, item, raw, fixed, timedOut) {
-  if (busy) return; busy = true; stopTimer();
-  const run = G;
-  document.getElementById('logoRec').classList.remove('spin');
-  document.querySelectorAll('#f input, #f button, #skip').forEach(el => el.disabled = true);
-  const obs = await Promise.race([loadCounts(P.id), new Promise(r => setTimeout(() => r({}), 1500))]);
-  if (G !== run || !document.getElementById('f')) return; // left the run (Home, Archive…) while we waited
-  let tier = MISS, share = 0, pts = 0, ti = -1;
-  const { list } = shares(P, obs, item?.key);
-  if (item) {
-    share = list.find(x => x.it === item).s; tier = tierOf(share); ti = TIERS.indexOf(tier); pts = tier.pts;
-    submitAnswer(P.id, item.key);
-    SFX.tier(ti);
-  } else SFX.bad();
-  let mult = 1;
-  if (G.mode === 'infinite') {
-    G.streak = ti >= 3 ? (G.streak || 0) + 1 : 0;
-    if (G.streak >= 2) { mult = 1 + 0.25 * Math.min(G.streak - 1, 4); pts = Math.round(pts * mult); }
-  }
+// ---------- the daily pressing (and the archive) ----------
+function dAsk() {
+  const P = getP(curId());
+  // the clock survives a reload: it is pinned to when this prompt was first shown, and so are your finds
+  if (G.tIdx !== G.idx) { G.tIdx = G.idx; G.t0 = Date.now(); G.found = null; store.set('daily_' + G.day, G); }
+  const run = G, base = G.score;
+  digStart({ P, head: topBar, label: `${G.idx + 1} of ${G.ids.length}`,
+    chain: G.found?.idx === G.idx ? G.found.finds : null,
+    clock: () => G.relaxed ? null : { t0: G.t0, pre: PREVIEW, lim: TIME },
+    passLabel: 'Pass (0 points)',
+    note: G.relaxed ? 'No clock: name as many as you like, each rarer than the last, then press Esc.' : undefined,
+    onFind: E => { if (G !== run) return; G.found = { idx: G.idx, finds: E.chain.map(x => ({ n: x.name, t: x.ti, p: x.pts, s: +x.share.toPrecision(3) })) }; store.set('daily_' + G.day, G);
+      const t = base + engTotal(E), sc = $('sc'); if (sc) sc.textContent = '⭐ ' + t; shaftSet(t); },
+    onDone: (res, E) => { if (G === run) dDone(res, E); } });
+}
+function dDone(res, E) {
   const before = G.score;
-  G.score += pts;
-  G.picks.push({ id: P.id, prompt: P.prompt, raw, name: item?.name || null, pts, tier: tier.name, e: tier.e, to: !!timedOut && !item });
+  G.picks.push(makePick(res, E.P)); G.score += res.pts; G.found = null;
+  G.idx++; if (G.idx >= G.ids.length) { G.done = true; if (!G.archive) recordDaily(G); }
+  store.set('daily_' + G.day, G);
+  const last = G.done;
+  digReveal(E, res, topBar, { nextLabel: last ? 'See results' : 'Next prompt' }, () => last ? summary(G) : dAsk());
+  countUp($('sc'), before, G.score);
+  shaftSet(G.score);
+}
+// ---------- the Long Haul: a strike only when the clock ends with nothing found (or you pass) ----------
+function lhAsk() {
+  const P = getP(G.cur), run = G;
+  digStart({ P, head: topBar, label: `#${G.n + 1}`,
+    clock: () => G.relaxed ? null : { t0: Date.now(), pre: PREVIEW, lim: TIME },
+    passLabel: 'Pass (costs a strike)',
+    note: G.relaxed ? 'No clock: name as many as you like, each rarer than the last, then press Esc. No finds is a strike.' : 'Name as many as you can, each rarer than the last. Only an empty crate when the clock runs out costs a strike.',
+    onDone: (res, E) => { if (G === run) lhDone(res, E); } });
+}
+function lhDone(res, E) {
+  const ch = res.chain, ti = ch.length ? Math.max(...ch.map(x => x.t)) : -1;
+  let mult = 1, pts = res.pts;
+  G.streak = ti >= 3 ? (G.streak || 0) + 1 : 0;
+  if (G.streak >= 2) { mult = 1 + 0.25 * Math.min(G.streak - 1, 4); pts = Math.round(pts * mult); }
+  const before = G.score;
+  G.score += pts; G.n++;
+  G.picks.push(makePick({ ...res, pts }, E.P, { mult }));
   let arrived = null;
-  if (G.mode === 'infinite') {
-    G.n++; if (!item) G.lives--; else G.wagons.push(tier.c);
-    while (G.score >= stationAt(G.stops + 1)) { G.stops++; arrived = STATIONS[(G.stops - 1) % STATIONS.length]; if (G.lives < 3) { G.lives++; arrived += ' · +1 life'; } }
-  }
-  else { G.idx++; if (G.idx >= G.ids.length) { G.done = true; if (!G.archive) recordDaily(G); } store.set('daily_' + G.day, G); }
-  // reveal
-  const top = list.slice(0, 6), mine = item && !top.some(x => x.it === item) ? list.find(x => x.it === item) : null;
-  const tail = list.slice(Math.max(top.length, Math.floor(list.length * 2 / 3))).filter(x => x.it !== item).sort(() => Math.random() - .5).slice(0, 4);
-  const maxS = top[0].s;
-  const row = x => `<div class="row ${x.it === item ? 'me' : ''}"><div class="b"><i style="width:${Math.max(2, x.s / maxS * 100)}%"></i><span>${esc(x.it.name)}</span></div><div class="p">${pct(x.s)}</div></div>`;
-  const over = G.mode === 'infinite' && G.lives <= 0, last = G.mode === 'daily' && G.done;
-  const amb = !item && timedOut && raw ? match(P, raw).ambiguous : null;
-  const why = !raw ? (timedOut ? 'Time’s up.' : 'Passed.') : amb ? `Time ran out before you picked ${amb.map(it => `<b>${esc(it.name)}</b>`).join(' or ')}.` : (nm => nm ? `<b>${esc(nm)}</b> is real, but it doesn’t fit this one.` : `“${esc(raw)}” isn’t on our list for this one.`)(nearMiss(P, raw)) + (timedOut ? ' And the clock ran out.' : '');
-  app.innerHTML = `${topBar()}<div class="card result" style="--c:${tier.c}">
-    <div class="group">${esc(P.prompt)}</div>
-    <div class="disc ${item ? '' : 'miss'}"><div class="lab"><small>${item ? 'PTS' : ''}</small><span>${item ? pts : '✕'}</span></div></div>
-    <div class="tiername">${tier.name}</div>
-    ${item ? `<div class="said"><b>${esc(item.name)}</b>${fixed && norm(raw) !== item.key ? ` <span class="muted">(from “${esc(raw)}”)</span>` : ''}</div>
-      <div class="pts">About <b style="font-size:17px;color:var(--ink)">${pct(share)}</b> of players say this${mult > 1 ? ` · <b style="font-size:17px;color:var(--hot)">🔥 x${mult}</b>` : ''}</div>`
-      : `<div class="said muted">${why}${G.mode === 'infinite' ? ' Strike.' : ' 0 points.'}</div>`}
-    <div class="next"><button class="hot" id="nx">${over || last ? 'See results' : 'Next prompt'} ⏎</button></div>
-    <div class="dist"><h4>What everyone said</h4>${top.map(row).join('')}${mine ? `<div class="muted" style="text-align:center;margin:2px 0">⋮</div>${row(mine)}` : ''}
-      ${tail.length ? `<div class="deep">Deep cuts you could have played: ${tail.map(x => `<b>${esc(x.it.name)}</b>`).join(', ')}</div>` : ''}</div>
-  </div>`;
-  countUp(document.getElementById('sc'), before, G.score);
-  if (G.mode === 'infinite') railMove(before, G.score, !item, arrived);
-  if (!item) document.querySelector('.card').classList.add('shake');
-  if (ti >= 4) confetti(document.querySelector('.disc'), tier.c, ti >= 5 ? 90 : 45);
-  if (pts) { const r = document.querySelector('.disc').getBoundingClientRect(), f = document.createElement('div'); f.className = 'floatpts'; f.textContent = '+' + pts; f.style.left = (r.left + r.width / 2 - 24) + 'px'; f.style.top = (r.top + 20) + 'px'; document.body.appendChild(f); setTimeout(() => f.remove(), 1200); }
-  const go = () => { document.removeEventListener('keydown', key); if (G !== run) return;
+  if (!ch.length) G.lives--; else for (const x of ch) G.wagons.push(TIERS[x.t].c);
+  while (G.score >= stationAt(G.stops + 1)) { G.stops++; arrived = STATIONS[(G.stops - 1) % STATIONS.length]; if (G.lives < 3) { G.lives++; arrived += ' · +1 life'; } }
+  const over = G.lives <= 0;
+  digReveal(E, { ...res, pts }, topBar, { nextLabel: over ? 'See results' : 'Next prompt', missLine: 'Strike.', extraLine: mult > 1 ? ` <b style="color:var(--hot)">🔥 x${mult} streak</b>` : '' }, () => {
     if (over) { const b = store.get('best_inf', 0); if (G.score > b) store.set('best_inf', G.score); return summary(G); }
-    if (last) return summary(G);
-    if (G.mode === 'infinite') nextInfinite();
-    ask(); };
-  const key = e => {
-    if (G !== run || !document.getElementById('nx')) return document.removeEventListener('keydown', key); // stale reveal
-    if (e.key === 'Enter' && document.getElementById('modal').hidden) { e.preventDefault(); go(); } };
-  setTimeout(() => document.addEventListener('keydown', key), 250);
-  document.getElementById('nx').onclick = go;
+    nextInfinite(); lhAsk();
+  });
+  countUp($('sc'), before, G.score);
+  railMove(before, G.score, !ch.length, arrived);
 }
 // ---------- the Long Haul (infinite mode train) ----------
 const STATIONS = ['Needle Drop', 'Crackle Creek', 'B-Side Bay', 'Groove Junction', 'Wax Falls', 'Turntable Town', 'Liner Notes', 'Static Pass', 'Bassline Bluffs', 'Fadeout Flats', 'Reverb Ridge', 'Encore Central'];
-const stationAt = k => k <= 0 ? 0 : 250 * k + 25 * k * (k - 1); // gaps grow: 250, 300, 350…
+const stationAt = k => k <= 0 ? 0 : 400 * k + 50 * k * (k - 1); // gaps grow: 400, 500, 600… (a prompt can hold several finds now)
 const PX = 2.2; // pixels per km on the track layer
 const svgUrl = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
 const LAYERS = [
@@ -679,27 +694,31 @@ function confetti(from, color, n) {
     document.body.appendChild(el); setTimeout(() => el.remove(), 1500);
   }
 }
+// share grid: one disc per prompt, the tier of its deepest find, then how many finds it took ("🟠3")
+const shareCell = p => { normPick(p); return p.n ? p.e + p.n : MISS.e; };
+const findsOf = g => sum(g.picks.map(p => normPick(p).n || 0));
 function shareText(g) {
   const url = location.origin + location.pathname;
+  const rare = g.picks.filter(p => ['Deep Cut', 'White Label'].includes(p.tier)).length, f = findsOf(g);
   if (g.mode === 'daily') {
-    const rare = g.picks.filter(p => ['Deep Cut', 'White Label'].includes(p.tier)).length;
-    return `Deep Cut #${pressNo(g.day)}${g.archive ? ' (archive)' : ''}${g.relaxed ? ' (untimed)' : ''}\n${g.picks.map(p => p.e).join('')}\n${g.score}/${g.ids.length * 100}${rare ? ` · ${rare} deep cut${rare === 1 ? '' : 's'}` : ''}\n${url}`;
+    return `Deep Cut #${pressNo(g.day)}${g.archive ? ' (archive)' : ''}${g.relaxed ? ' (untimed)' : ''}\n${g.picks.map(shareCell).join(' ')}\n${g.score} pts · ${f} find${f === 1 ? '' : 's'}${rare ? ` · ${rare} deep cut${rare === 1 ? '' : 's'}` : ''}\n${url}`;
   }
-  return `Deep Cut · The Long Haul 🚂\n${g.score} km · ${g.picks.length} prompts · ${g.stops || 0} station${g.stops === 1 ? '' : 's'}\n${g.picks.slice(-14).map(p => p.e).join('')}\n${url}`;
+  return `Deep Cut · The Long Haul 🚂\n${g.score} km · ${g.picks.length} prompts · ${f} finds · ${g.stops || 0} station${g.stops === 1 ? '' : 's'}\n${g.picks.slice(-14).map(shareCell).join(' ')}\n${url}`;
 }
 async function summary(g) {
-  G = g; railHide(); stopTimer();
-  const best = store.get('best_inf', 0), name = store.get('name', ''), daily = g.mode === 'daily';
+  G = g; ENG = null; railHide(); shaftHide(); stopTimer(); setKeys({ h: home });
+  g.picks.forEach(normPick);
+  const best = store.get('best_inf', 0), name = store.get('name', ''), daily = g.mode === 'daily', nf = findsOf(g);
   const canPost = !g.posted && (daily ? !g.archive && g.day === today() : true);
-  const tc = p => (TIERS.find(t => t.name === p.tier) || MISS).c;
+  const tc = tierCol;
   app.innerHTML = `<div class="card result summary">
     <div class="group">${daily ? `${g.archive ? 'Archive · ' : ''}Pressing #${pressNo(g.day)} · ${g.day}` : 'The Long Haul · end of the line'}</div>
-    <div class="big">${g.score}${daily ? `<span style="font-size:24px;color:var(--muted)"> / ${g.ids.length * 100}</span>` : '<span style="font-size:24px"> km</span>'}</div>
-    <div class="muted">${daily ? scoreLine(g.score, g.ids.length * 100) : `${g.picks.length} prompts · ${g.stops || 0} station${g.stops === 1 ? '' : 's'} reached${g.score >= best ? ' · new best!' : ` · best ${best} km`}`}</div>
+    <div class="big">${g.score}<span style="font-size:24px${daily ? ';color:var(--muted)' : ''}"> ${daily ? 'pts' : 'km'}</span></div>
+    <div class="muted">${daily ? scoreLine(g.score, g.ids.length) + `<br>${nf} find${nf === 1 ? '' : 's'} across ${g.ids.length} prompts. Dug ${fmt(g.score)} ft, down to ${esc(levelThe(g.score))}.` : `${g.picks.length} prompts · ${nf} finds · ${g.stops || 0} station${g.stops === 1 ? '' : 's'} reached${g.score >= best ? ' · new best!' : ` · best ${best} km`}`}</div>
     ${daily ? '' : `<div class="wagons-sum">${(g.wagons || []).map(c => `<i style="--c:${c}"></i>`).join('')}<b>🚂</b></div>`}
-    <div class="grid">${g.picks.slice(-20).map(p => `<div style="--c:${tc(p)}" title="${esc(p.prompt)}: ${esc(p.name || '-')}"></div>`).join('')}</div>
+    <div class="grid">${g.picks.slice(-20).map(p => `<div style="--c:${tc(p)}" title="${esc(p.prompt)}: ${esc(p.name || '-')}">${p.n > 1 ? p.n : ''}</div>`).join('')}</div>
     <div class="next"><button class="hot" id="share" style="font-size:18px;padding:14px 26px">📋 Share result</button></div>
-    <div class="dist bd">${g.picks.slice(-10).map(p => `<div class="row" style="--c:${tc(p)}"><div class="b"><span><span class="muted">${esc(p.prompt.replace(/^Name /, ''))}:</span> ${esc(p.name || (p.raw ? '✕ ' + p.raw : p.to ? 'time’s up' : 'passed'))}</span></div><div class="p"><span class="tg">${p.tier === MISS.name ? 'Miss' : esc(p.tier)}</span> · ${p.pts}</div></div>`).join('')}</div>
+    <div class="dist bd">${g.picks.slice(-10).map(pickRow).join('')}</div>
     ${daily ? `<div class="cd">Next pressing in <b class="cdt">${hms(msToReset())}</b></div>` : ''}
     <div class="next">${daily ? '<button id="inf">🚂 Play Infinite</button>' : '<button class="hot" id="again">Ride again</button>'}<button id="statsB">📊 Stats</button><button id="back">Home</button></div>
     <div class="board" id="board"><h4 class="muted" style="margin:16px 0 0;letter-spacing:1px;font-size:13px">${daily ? `LEADERBOARD · PRESSING #${pressNo(g.day)}` : 'TODAY’S LEADERBOARD · INFINITE'}</h4><div id="lb"><div class="muted">Loading…</div></div></div>
@@ -720,14 +739,17 @@ async function summary(g) {
     const nm = document.getElementById('nm').value.trim(); if (!nm) return toast('Type a name first.');
     store.set('name', nm); post.disabled = true;
     const s = await getSb(); if (!s) { post.disabled = false; return toast('Leaderboard is offline right now.'); }
-    const { error } = await s.rpc('dc_post_score', { p_name: nm, p_score: g.score, p_mode: g.mode, p_day: g.day || today() });
+    const { error } = await s.rpc('dc_post_score', { p_name: nm, p_score: Math.min(100000, g.score), p_mode: g.mode, p_day: g.day || today() });
     if (error) { post.disabled = false; return toast('Could not post: ' + error.message); }
     g.posted = true; if (daily) store.set('daily_' + g.day, g);
     document.querySelector('.namebox')?.remove(); toast('Posted!'); board(g, nm);
   };
   board(g, name);
 }
-const scoreLine = (s, max) => { const r = s / max; return r >= .8 ? 'Certified crate digger. Nobody saw that coming.' : r >= .6 ? 'Deep in the stacks. Respect.' : r >= .4 ? 'Solid set. Some real B-sides in there.' : r >= .2 ? 'Mostly radio hits. Dig deeper tomorrow.' : 'Top 40 all the way. Bold strategy.'; };
+// judged per prompt: one Radio Hit is 10, one White Label 100, a chain of rarer finds a few hundred
+const scoreLine = (s, n) => { const r = s / Math.max(1, n); return r >= 560 ? 'Bedrock on nearly every prompt. Are you a search engine?' : r >= 240 ? 'Certified crate digger. Nobody saw that coming.' : r >= 150 ? 'Deep in the stacks. Respect.' : r >= 90 ? 'Solid set. Some real B-sides in there.' : r >= 45 ? 'Mostly radio hits. Dig deeper tomorrow.' : 'Top 40 all the way. Bold strategy.'; };
+// one row of a results list: every find in order, the deepest tier, the points
+const pickRow = p => { normPick(p); return `<div class="row" style="--c:${tierCol(p)}"><div class="b"><span><span class="muted">${esc(p.prompt.replace(/^Name /, ''))}:</span> ${p.finds.length ? esc(p.finds.map(x => x.n).join(' › ')) : esc(p.name || (p.raw ? '✕ ' + p.raw : p.to ? 'time’s up' : 'passed'))}${p.caved ? ' <span class="muted">(caved in)</span>' : ''}</span></div><div class="p"><span class="tg">${p.caved ? 'Cave-in' : p.tier === MISS.name ? 'Miss' : esc(p.tier)}${p.n > 1 ? ' ×' + p.n : ''}</span> · ${p.pts}</div></div>`; };
 function fallbackCopy(t) { try { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch { return false; } }
 async function board(g, me) {
   const lb = document.getElementById('lb'); if (!lb) return;
@@ -743,7 +765,7 @@ function getStats() {
   const s = store.get('stats', null) || { hist:{}, tiers:{} };
   if (!s.seeded) { // pick up dailies finished before stats existed
     for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!/^dc_daily_\d{4}-\d\d-\d\d$/.test(k)) continue;
-      const g = store.get(k.slice(3), null); if (g?.done && !g.archive && s.hist[g.day] == null) { s.hist[g.day] = g.score; for (const p of g.picks) s.tiers[p.tier] = (s.tiers[p.tier] || 0) + 1; } }
+      const g = store.get(k.slice(3), null); if (g?.done && !g.archive && Array.isArray(g.picks) && s.hist[g.day] == null) { s.hist[g.day] = g.score; for (const p of g.picks) if (p?.tier) s.tiers[p.tier] = (s.tiers[p.tier] || 0) + 1; } }
     s.seeded = 1; store.set('stats', s);
   }
   return s;
@@ -751,6 +773,7 @@ function getStats() {
 function recordDaily(g) {
   const s = getStats(); if (s.hist[g.day] != null) return;
   s.hist[g.day] = g.score; for (const p of g.picks) s.tiers[p.tier] = (s.tiers[p.tier] || 0) + 1;
+  s.finds = (s.finds || 0) + findsOf(g);
   store.set('stats', s);
 }
 function streaks() {
@@ -762,28 +785,35 @@ function streaks() {
 }
 const modal = document.getElementById('modal'), mbody = document.getElementById('mbody');
 let cdH = null;
-function openModal(html) { mbody.innerHTML = html; modal.hidden = false; }
+function openModal(html) { mbody.innerHTML = html; modal.hidden = false; (mbody.querySelector('input') || mbody.querySelector('button.hot') || document.getElementById('mx')).focus(); }
 function closeModal() { modal.hidden = true; mbody.innerHTML = ''; }
 function showStats() {
   const s = getStats(), sc = Object.values(s.hist), st = streaks(), all = [...TIERS, MISS], mx = Math.max(1, ...all.map(t => s.tiers[t.name] || 0));
   openModal(`<h3>Your stats</h3>
     <div class="statn"><div><b>${sc.length}</b><span>Played</span></div><div><b>${sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : 0}</b><span>Average</span></div><div><b>${sc.length ? Math.max(...sc) : 0}</b><span>Best</span></div><div><b>${st.cur}</b><span>Streak</span></div><div><b>${st.max}</b><span>Max streak</span></div></div>
-    <h4 class="muted" style="margin:0 0 6px;font-size:13px;letter-spacing:1px">TIER BREAKDOWN · DAILY</h4>
+    <h4 class="muted" style="margin:0 0 6px;font-size:13px;letter-spacing:1px">DEEPEST FIND PER PROMPT · DAILY</h4>
     <div class="dist tdist">${all.slice().reverse().map(t => `<div class="row" style="--c:${t.c}"><div style="font-size:14px;white-space:nowrap">${t.e} ${t === MISS ? 'Missed' : t.name}</div><div class="b"><i style="width:${Math.max(3, (s.tiers[t.name] || 0) / mx * 100)}%"></i><span>${s.tiers[t.name] || 0}</span></div></div>`).join('')}</div>
     <div class="cd" style="text-align:center">Next pressing in <b class="cdt">${hms(msToReset())}</b></div>
-    <div class="muted" style="text-align:center;font-size:13px;margin-top:6px">Long Haul best: ${store.get('best_inf', 0)} km</div>`);
+    <div class="muted" style="text-align:center;font-size:13px;margin-top:6px">Long Haul best: ${store.get('best_inf', 0)} km</div>
+    <div class="muted" style="text-align:center;font-size:13px;margin-top:4px">${(q => `Quick Five: ${q.rounds || 0} rounds · best round ${q.best || 0} · best prompt ${q.bestDig || 0} · deepest dig ${fmt(q.bestDepth || 0)} ft`)(store.get('q5', {}))}</div>`);
 }
 function showHelp() {
   openModal(`<h3>How to play</h3>
     <ul>
-      <li>Every day there are <b>${DAILY_N} prompts</b>, the same for everyone. A new pressing drops at midnight New York time.</li>
-      <li>Each prompt gets <b>one answer</b>. You get ${PREVIEW} seconds to read it, then <b>${TIME} seconds</b> to type. Whatever is in the box when time runs out still gets checked.</li>
-      <li>Any correct answer scores. The fewer players who said it, the more it is worth. Wrong, passed or timed out is 0.</li>
-      <li>Small typos and common aliases are fine. If two answers are close, we ask which one you meant.</li>
+      <li>Each prompt has a <b>${TIME} second clock</b> (after ${PREVIEW} seconds to read it). Only the clock ends a prompt.</li>
+      <li>Name a right answer, then keep going: every next answer has to be <b>rarer</b> than your last one (fewer players said it). Each find digs you deeper and scores more: x${DEPTH_MULT[1]}, x${DEPTH_MULT[2]}, x${DEPTH_MULT[3]}, then x${DEPTH_MULT[4]} for a fifth find, which is bedrock.</li>
+      <li><b>Wrong guesses cost nothing.</b> Not on the list, a near miss, a repeat or something more common than your last find: the box shakes, tells you why, and you type again.</li>
+      <li>Done early? Press <kbd>Esc</kbd>. Everything you found is banked. Whatever is in the box when time runs out still gets checked.</li>
+      <li>Typos, missing spaces, sound-alike spellings, nicknames and last names are fine. If two answers are close, we ask which one you meant. Numbers must match exactly: Apollo 1 is not Apollo 11.</li>
     </ul>
-    <div class="dist" style="margin-top:10px">${TIERS.slice().reverse().map((t, j, a) => { const i = TIERS.indexOf(t); return `<div class="row" style="--c:${t.c}"><div class="b" style="border-left:4px solid var(--c)"><span><b>${t.e} ${t.name}</b> <span class="muted" style="font-size:13px">${i === 0 ? '10%+ of players' : i === TIERS.length - 1 ? 'under 0.08%' : pct(t.min) + ' to ' + pct(TIERS[i - 1].min)}</span></span></div><div class="p"><b style="color:var(--ink)">${t.pts}</b></div></div>`; }).join('')}</div>
-    <p class="muted" style="font-size:14px"><b style="color:var(--ink)">The Long Haul</b> is endless: every right answer moves the train (1 point = 1 km) and adds a wagon. Wrong, passed or timed out is a strike; 3 strikes ends the run. Stations hand a strike back. Back-to-back B-Sides or rarer stack a multiplier.</p>
+    <div class="dist" style="margin-top:10px">${TIERS.slice().reverse().map(t => { const i = TIERS.indexOf(t); return `<div class="row" style="--c:${t.c}"><div class="b" style="border-left:4px solid var(--c)"><span><b>${t.e} ${t.name}</b> <span class="muted" style="font-size:13px">${i === 0 ? '10%+ of players' : i === TIERS.length - 1 ? 'under 0.08%' : pct(t.min) + ' to ' + pct(TIERS[i - 1].min)}</span></span></div><div class="p"><b style="color:var(--ink)">${t.pts}</b></div></div>`; }).join('')}</div>
+    <p class="muted" style="font-size:14px">Example: Brazil (Radio Hit, 10), then Peru (Single, 15 x${DEPTH_MULT[1]} = ${findPts(1, 1)}), then Suriname (Album Track, 30 x${DEPTH_MULT[2]} = ${findPts(2, 2)}). Three finds, ${10 + findPts(1, 1) + findPts(2, 2)} points. Start with something too rare and there is nowhere deeper to go.</p>
+    <p class="muted" style="font-size:14px"><b style="color:var(--ink)">The daily pressing</b>: ${DAILY_N} prompts, the same for everyone, new at midnight New York time.</p>
+    <p class="muted" style="font-size:14px"><b style="color:var(--ink)">Quick Five</b>: endless rounds of 5 random prompts. Every point digs one foot, and your dig carries on round after round, through the Basement and The Vault and further down. <b style="color:var(--ink)">Challenge a friend</b> copies a link with your exact 5 prompts and score so they can try to beat it.</p>
+    <p class="muted" style="font-size:14px"><b style="color:var(--ink)">Race friends</b>: make a room and send the link. Everyone gets the same 5 prompts on the same clock, sees how many finds each player has (but not what) and finds out at the reveal. Press <kbd>Esc</kbd> when you are done; the reveal comes when the clock ends or everyone is done. Totals carry across rounds.</p>
+    <p class="muted" style="font-size:14px"><b style="color:var(--ink)">The Long Haul</b> is endless: every point moves the train 1 km and every find adds a wagon. A prompt that ends with nothing found (or a pass) is a strike; 3 strikes ends the run. Wrong guesses never are. Stations hand a strike back. Back-to-back prompts that reach B-Side or rarer stack a streak multiplier.</p>
     <p class="muted" style="font-size:14px">The <b style="color:var(--ink)">Archive</b> has every past pressing. Archive runs don’t count toward streaks.</p>
+    <p class="muted" style="font-size:13px">No mouse needed: type and <kbd>Enter</kbd> to answer, <kbd>Esc</kbd> when you are done, number keys and arrows move around menus.</p>
     <div class="next"><button class="hot" id="mok">Got it</button></div>`);
   document.getElementById('mok').onclick = closeModal;
 }
@@ -791,7 +821,7 @@ function showSettings() {
   const row = (id, t, d, on) => `<div class="setrow"><div><b>${t}</b><small>${d}</small></div><button class="tog ${on ? 'on' : ''}" id="${id}" aria-pressed="${on}"></button></div>`;
   openModal(`<h3>Settings</h3>
     ${row('mute', 'Sound', 'Scratches, chimes and train noises', !SFX.muted)}
-    ${row('relax', 'Untimed mode', `No ${TIME} second clock. Starts with your next run, and shared results say “untimed”.`, !!store.get('relaxed', false))}
+    ${row('relax', 'Untimed mode', `No ${TIME} second clock: press Esc when you are done with a prompt (races always have one). Starts with your next run, and shared results say “untimed”.`, !!store.get('relaxed', false))}
     <div class="next"><button class="hot" id="mok">Done</button></div>`);
   document.getElementById('mute').onclick = e => { SFX.toggle(); e.currentTarget.classList.toggle('on', !SFX.muted); };
   document.getElementById('relax').onclick = e => { const v = !store.get('relaxed', false); store.set('relaxed', v); e.currentTarget.classList.toggle('on', v); };
@@ -807,9 +837,968 @@ document.getElementById('help').onclick = showHelp;
 document.getElementById('statsBtn').onclick = showStats;
 document.getElementById('setBtn').onclick = showSettings;
 document.getElementById('home').onclick = e => { e.preventDefault(); home(); };
-window.__dc = { PROMPTS, getP, match, norm, shares, tierOf, dailyPrompts, TIERS, DAILY_N, TIME, PREVIEW, today, streaks, getStats, get G() { return G; }, startDaily, startInfinite };
-home();
-if (!store.get('seenHelp', false)) { store.set('seenHelp', true); showHelp(); }
+// ---------- keyboard: every screen plays without a mouse ----------
+let KM = null; // the current screen's key map
+function setKeys(m) { KM = m || null; if (armH) { clearInterval(armH); armH = null; } }
+// keys for a screen that appeared on its own: they work once it has been up for min ms AND the keyboard has
+// been quiet for quiet ms, so keys still being mashed from the last screen never skip this one
+let lastKey = 0, armH = null;
+addEventListener('keydown', () => { lastKey = Date.now(); }, true);
+function armKeys(still, keys, min, quiet) {
+  setKeys(null); if (!keys) return;
+  const t0 = Date.now(), h = armH = setInterval(() => {
+    if (armH !== h || !still()) { clearInterval(h); if (armH === h) armH = null; return; }
+    if (Date.now() - t0 >= min && Date.now() - lastKey >= quiet) setKeys(keys);
+  }, 50);
+}
+const typing = t => !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+document.addEventListener('keydown', e => {
+  if (!KM || !modal.hidden || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
+  if ((e.key === 'Enter' || e.key === ' ') && e.target?.closest?.('button, a[href], [tabindex="0"]')) return; // a focused button does its own thing
+  const f = KM[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (!f) return;
+  e.preventDefault(); f(e);
+});
+window.addEventListener('keydown', e => { // arrows walk through whatever can be pressed on screen
+  if (e.defaultPrevented || !['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key) || typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+  const root = modal.hidden ? app : modal;
+  const els = [...root.querySelectorAll('button:not(:disabled), [tabindex="0"], a[href]')].filter(el => el.offsetParent !== null);
+  if (!els.length) return;
+  e.preventDefault();
+  const i = els.indexOf(document.activeElement), d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1;
+  els[i < 0 ? (d > 0 ? 0 : els.length - 1) : (i + d + els.length) % els.length].focus();
+});
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const sum = a => a.reduce((x, y) => x + y, 0);
+const wait = (ms, v) => new Promise(r => setTimeout(() => r(v), ms));
+const newSeed = () => (Math.random() * 4294967296) >>> 0;
+function countTo(el, a, b, dur, f) { if (!el) return; const t0 = performance.now(); const st = t => { const k = Math.min(1, (t - t0) / (dur * 1000 || 1)); el.textContent = f(a + (b - a) * (1 - Math.pow(1 - k, 3))); if (k < 1 && el.isConnected) requestAnimationFrame(st); }; requestAnimationFrame(st); }
+function copyText(t, ok) {
+  const done = () => toast(ok);
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(done, () => fallbackCopy(t) ? done() : toast('Could not copy. ' + t));
+  else fallbackCopy(t) ? done() : toast('Could not copy. ' + t);
+}
+function askName(then) {
+  openModal(`<h3>Your name</h3><p class="muted" style="text-align:center">So your friends know who to blame.</p>
+    <form id="anf" autocomplete="off"><div class="field"><input id="ann" maxlength="16" placeholder="Name" value="${esc(store.get('name', ''))}"></div><div class="next"><button class="hot">Save <kbd>Enter</kbd></button></div></form>`);
+  $('anf').onsubmit = e => { e.preventDefault(); const v = $('ann').value.trim().slice(0, 16); if (!v) return $('ann').focus(); store.set('name', v); closeModal(); then(v); };
+}
+
+// ---------- depth: the record store goes down a long way ----------
+// every point you score digs one foot. Levels get darker and stranger the deeper you go.
+const LEVELS = [
+  ['Shop Floor', 0, '#6b4a33', 'planks', '#9aa3ad'],
+  ['Bargain Bins', 60, '#5a4434', 'crates', '#7fc8f8'],
+  ['Back Room', 150, '#4a3a30', 'boxes', '#7fd39b'],
+  ['Basement', 300, '#3b3434', 'bricks', '#f5c65a'],
+  ['Sub-basement', 500, '#2d3036', 'pipes', '#f5c65a'],
+  ['Bootleg Tunnels', 800, '#29241e', 'rock', '#ff7a45'],
+  ['The Vault', 1200, '#1b2830', 'gold', '#f5c65a'],
+  ['Master Tape Archive', 1800, '#172230', 'tape', '#7fc8f8'],
+  ['Lost Pressings', 2600, '#221735', 'crystal', '#d58cff'],
+  ['Molten Groove', 3600, '#3a1216', 'magma', '#ff7a45'],
+  ['The Run-out Core', 5000, '#120922', 'neon', '#00e5ff'],
+  ['The Unheard', 7000, '#05050c', 'stars', '#d58cff'],
+].map(([name, ft, c, tex, lc]) => ({ name, ft, c, tex, lc }));
+const TEX = {
+  planks: 'background-image:repeating-linear-gradient(90deg,#0000 0 46px,#0006 46px 48px),repeating-linear-gradient(0deg,#ffffff0a 0 2px,#0000 2px 9px)',
+  crates: 'background-image:repeating-linear-gradient(90deg,#0000 0 34px,#0006 34px 37px),repeating-linear-gradient(0deg,#0000 0 26px,#0006 26px 29px)',
+  boxes: 'background-image:repeating-linear-gradient(45deg,#0000 0 18px,#0004 18px 20px),repeating-linear-gradient(-45deg,#0000 0 18px,#ffffff08 18px 20px)',
+  bricks: 'background-image:repeating-linear-gradient(0deg,#0007 0 2px,#0000 2px 16px),repeating-linear-gradient(90deg,#0007 0 2px,#0000 2px 32px)',
+  pipes: 'background-image:linear-gradient(180deg,#0000 0 34px,#7a8a9688 34px 40px,#0000 40px 84px,#a0522d88 84px 89px,#0000 89px)',
+  rock: 'background-image:radial-gradient(circle at 20% 30%,#ffffff12 0 6px,#0000 7px),radial-gradient(circle at 70% 65%,#0005 0 10px,#0000 11px);background-size:60px 50px,84px 64px',
+  gold: 'background-image:radial-gradient(circle,#f5c65a77 0 1.5px,#0000 2px),radial-gradient(circle,#f5c65a33 0 1px,#0000 1.5px);background-size:23px 19px,13px 11px',
+  tape: 'background-image:repeating-linear-gradient(135deg,#0000 0 14px,#7fc8f822 14px 16px),radial-gradient(circle,#7fc8f822 0 9px,#0000 10px);background-size:auto,70px 60px',
+  crystal: 'background-image:radial-gradient(circle at 30% 40%,#d58cff44 0 6px,#0000 18px),radial-gradient(circle at 75% 70%,#7fc8f844 0 5px,#0000 14px);background-size:90px 60px,70px 52px',
+  magma: 'background-image:radial-gradient(ellipse at 50% 100%,#ff7a4577 0 14px,#0000 36px),radial-gradient(circle,#f5c65a55 0 1.5px,#0000 2px);background-size:70px 60px,17px 23px',
+  neon: 'background-image:repeating-linear-gradient(90deg,#0000 0 22px,#00e5ff2a 22px 23px),repeating-linear-gradient(0deg,#0000 0 22px,#ff3df52a 22px 23px)',
+  stars: 'background-image:radial-gradient(circle,#ffffffcc 0 1px,#0000 1.5px),radial-gradient(circle,#d58cff99 0 1px,#0000 1.5px);background-size:37px 29px,53px 41px',
+};
+const LV = LEVELS.slice();
+function ensureLevels(ft) { // past The Unheard the map runs out: uncharted layers every 3,000 ft
+  const tex = ['rock', 'crystal', 'magma', 'neon', 'stars', 'gold'], col = ['#140c1e', '#0c1420', '#1e0c10', '#06060c'];
+  while (LV[LV.length - 1].ft < ft + 6000) { const k = LV.length - LEVELS.length + 1; LV.push({ name: 'Uncharted Layer ' + k, ft: LV[LV.length - 1].ft + 3000, c: col[k % col.length], tex: tex[k % tex.length], lc: TIERS[k % TIERS.length].c }); }
+}
+function lvIdx(ft) { ensureLevels(ft); let i = 0; while (i + 1 < LV.length && LV[i + 1].ft <= ft) i++; return i; }
+const levelAt = ft => LV[lvIdx(ft)];
+const levelThe = ft => { const n = levelAt(ft).name; return /^The /.test(n) ? n : 'the ' + n; };
+const LH = 120, STREET = 80, DIG_Y = 90; // px per level, street height, where the digger bites
+function ftPx(ft) { ft = Math.max(0, ft); const i = lvIdx(ft), a = LV[i].ft, b = LV[i + 1].ft; return i * LH + (ft - a) / (b - a) * LH; }
+function dailyBest() { const v = Object.values(getStats().hist); return v.length ? Math.max(...v) : 0; }
+function abyss(ft) { const i = lvIdx(ft); document.body.style.setProperty('--abyss', LV[i].c); document.body.style.setProperty('--abyssO', ft > 0 ? Math.min(.82, .1 + i * .075) : 0); }
+
+const shaftEl = document.getElementById('shaft');
+const SH = { ft: 0, record: 0, recLabel: '', recDone: false, n: 0 };
+function shaftBuild(o = {}) {
+  rail.hidden = true; rail.innerHTML = '';
+  Object.assign(SH, { ft: o.ft || 0, record: o.record || 0, recLabel: o.recLabel || 'Record', recMsg: o.recMsg || 'New depth record!', n: 0 });
+  SH.recDone = !SH.record || SH.ft > SH.record;
+  shaftEl.hidden = false;
+  shaftEl.innerHTML = `<div class="strata" id="strata"></div><div class="cable"></div><div class="digger idle" id="digger"></div>
+    <div class="sinfo"><span id="sdep">0 ft</span><span id="slv"></span><span class="sp"></span><span id="snext"></span></div><div class="sarr" id="sarr"></div>`;
+  shaftSet(SH.ft, { instant: true });
+}
+function shaftHide() { shaftEl.hidden = true; shaftEl.innerHTML = ''; abyss(0); }
+function shaftStrata() {
+  const st = $('strata'); if (!st) return;
+  const need = lvIdx(Math.max(SH.ft, SH.record) + 400) + 2;
+  if (SH.n >= need) return; SH.n = need;
+  let h = `<div class="street"><div class="shop"><b>DEEP CUT RECORDS</b><i></i><i></i></div></div>`;
+  for (let i = 0; i < need; i++) {
+    const L = LV[i], r = rng(i * 977 + 3);
+    h += `<div class="lv" style="${TEX[L.tex]};background-color:${L.c};box-shadow:inset 0 -70px 60px -30px #0009"><div class="nm">${esc(L.name)}<small>${fmt(L.ft)} ft</small></div>${[0, 1, 2, 3].map(() => `<i class="bur" style="left:${6 + r() * 86}%;top:${26 + r() * 74}px;--lc:${L.lc};${i >= 6 ? `--glow:${L.lc}88;` : ''}transform:rotate(${Math.round(r() * 360)}deg)"></i>`).join('')}</div>`;
+  }
+  if (SH.record > 0) h += `<div class="recl" style="top:${STREET + ftPx(SH.record)}px"><span>${esc(SH.recLabel)} · ${fmt(SH.record)} ft</span></div>`;
+  st.innerHTML = h + '<div class="probe" id="probe" hidden></div>';
+}
+function shaftSet(ft, o = {}) {
+  if (shaftEl.hidden || !$('strata')) return;
+  const from = SH.ft; SH.ft = ft; shaftStrata();
+  const dur = o.instant ? 0 : Math.min(2.6, .8 + Math.abs(ft - from) / 150);
+  shaftEl.style.setProperty('--dur', dur + 's');
+  $('strata').style.transform = `translateY(${DIG_Y - STREET - ftPx(ft)}px)`;
+  shaftProbe(0);
+  const L = levelAt(ft), nx = LV[lvIdx(ft) + 1];
+  countTo($('sdep'), o.instant ? ft : from, ft, dur, v => fmt(v) + ' ft');
+  $('slv').textContent = L.name;
+  $('snext').textContent = `↓ ${nx.name} in ${fmt(nx.ft - ft)} ft`;
+  abyss(ft);
+  if (ft > from && !o.instant) {
+    const dg = $('digger'); dg.classList.remove('idle'); dg.classList.add('go'); SFX.drill(dur); chips(dur, L.lc);
+    setTimeout(() => { if (dg.isConnected) { dg.classList.remove('go'); dg.classList.add('idle'); } }, dur * 1000);
+    let msg = null, rec = false;
+    if (!SH.recDone && from <= SH.record && ft > SH.record) { SH.recDone = true; msg = SH.recMsg; rec = true; }
+    else if (lvIdx(ft) > lvIdx(from)) msg = 'Reached ' + LV[lvIdx(ft)].name;
+    if (msg) setTimeout(() => shaftBanner(msg, rec), dur * 1000);
+  }
+}
+function shaftBanner(msg, rec) {
+  const a = $('sarr'); if (!a) return;
+  a.textContent = (rec ? '🏆 ' : '⛏ ') + msg; a.classList.toggle('rec', !!rec); a.classList.remove('show'); void a.offsetWidth; a.classList.add('show');
+  SFX.level(); confetti(shaftEl, rec ? '#d58cff' : '#f5c65a', 40);
+}
+function shaftDigging(on) { const dg = $('digger'); if (dg) { dg.classList.toggle('go', !!on); dg.classList.toggle('idle', !on); } }
+function shaftProbe(extra, label = 'if you bank') { // the dashed line: how far the haul would take you if you banked it now
+  const pr = $('probe'); if (!pr) return;
+  if (!extra) { pr.hidden = true; return; }
+  const a = STREET + ftPx(SH.ft), b = STREET + ftPx(SH.ft + extra);
+  pr.hidden = false; pr.style.top = a + 'px'; pr.style.height = Math.max(10, b - a) + 'px';
+  pr.innerHTML = `<span>+${fmt(extra)} ft ${label}</span>`;
+}
+function shaftCave() {
+  if (shaftEl.hidden) return;
+  shaftEl.classList.remove('cave'); void shaftEl.offsetWidth; shaftEl.classList.add('cave');
+  for (let i = 0; i < 16; i++) { const k = document.createElement('i'); k.className = 'rock'; k.style.cssText = `left:${38 + Math.random() * 24}%;--fy:${80 + Math.random() * 70}px;animation-delay:${Math.random() * .35}s;background:${['#6b5a4c', '#4a3d33', '#8a7462'][i % 3]}`; shaftEl.appendChild(k); setTimeout(() => k.remove(), 1400); }
+  shaftProbe(0);
+}
+function chips(dur, c) {
+  const dg = $('digger'); if (!dg) return;
+  for (let i = 0, n = Math.round(dur * 12); i < n; i++) setTimeout(() => {
+    if (!dg.isConnected) return;
+    const p = document.createElement('i'), a = Math.PI * (1.1 + Math.random() * .8);
+    p.className = 'chip'; p.style.cssText = `left:${dg.offsetLeft + 17}px;top:${dg.offsetTop + 28}px;background:${Math.random() < .5 ? c : '#8a6a52'};--dx:${Math.round(Math.cos(a) * (40 + Math.random() * 70))}px;--dy:${Math.round(Math.sin(a) * (30 + Math.random() * 40))}px`;
+    shaftEl.appendChild(p); setTimeout(() => p.remove(), 950);
+  }, i * 70);
+}
+
+// ---------- the dig: one prompt, one clock, as many finds as you can ----------
+// Timer-only rules. A prompt ends when the clock runs out, when you press Esc (Done), or at bedrock.
+// Nothing you type can end it or cost you anything: a wrong answer, a near miss, a repeat, or a right
+// answer that is not rarer than your last find just shakes the box and you go again.
+// Your first right answer is find 1. Every find after that must be RARER (a lower share) than the one
+// before it, and each one digs you a level deeper with a bigger multiplier on its tier points:
+//   find        1st   2nd    3rd   4th    5th (bedrock: the prompt ends there)
+//   multiplier  x1    x1.25  x1.5  x1.75  x2
+// One answer scores exactly what it always did (10 to 100). Three finds that climb the tiers, say
+// Radio Hit 10 > Single 19 > Album Track 45, make 74. A great five deep run (Radio Hit > Single >
+// Album Track > B-Side > Deep Cut) is 10 + 19 + 45 + 105 + 170 = 349. The ceiling is five White Labels,
+// each rarer than the last: 750. Everything you find is banked; there is no cave-in.
+const DEPTH_MULT = [1, 1.25, 1.5, 1.75, 2], MAX_FINDS = DEPTH_MULT.length;
+const findPts = (ti, k) => Math.round(TIERS[ti].pts * DEPTH_MULT[Math.min(k, MAX_FINDS - 1)]);
+const PROMPT_MAX = Math.round(TIERS[TIERS.length - 1].pts * sum(DEPTH_MULT));
+let ENG = null; // the prompt being played
+const engLive = E => ENG === E && !E.done;
+const engTotal = E => sum(E.chain.map(x => x.pts));
+function digStart(o) {
+  stopTimer(); setKeys(null); busy = false;
+  document.querySelectorAll('.floatpts').forEach(el => el.remove());
+  const P = o.P, E = { P, o, chain: [], done: false, ending: false, judging: false, tries: 0, list: null, sh: new Map() };
+  for (const f of o.chain || []) { // finds saved before a reload
+    const it = P.items.find(x => x.name === f.n); if (!it || !TIERS[f.t]) continue;
+    E.chain.push({ item: it, name: it.name, share: f.s || 0, ti: f.t, tier: TIERS[f.t].name, pts: f.p });
+  }
+  ENG = E;
+  E.ready = Promise.race([loadCounts(P.id), wait(1500, {})]).then(obs => {
+    E.list = shares(P, obs).list; E.sh = new Map(E.list.map(x => [x.it, x.s]));
+    for (const x of E.chain) if (E.sh.has(x.item)) x.share = E.sh.get(x.item);
+  });
+  document.getElementById('logoRec').classList.add('spin');
+  digPlay(E);
+  if (E.chain.length) o.onFind?.(E); // finds brought back after a reload: score, depth and the room catch up
+  return E;
+}
+function coreHtml(ch) {
+  return ch.map((x, i) => `<div class="cs" style="--c:${TIERS[x.ti].c}"><i></i><b>${i + 1}. ${esc(x.name)}</b><span>${x.tier}</span><em>+${x.pts}${i ? ` <small>x${DEPTH_MULT[Math.min(i, MAX_FINDS - 1)]}</small>` : ''}</em></div>`).join('');
+}
+const endLabel = E => E.chain.length ? (E.o.doneLabel || 'Done') : (E.o.passLabel || 'Pass (0 points)');
+function digPaint(E) {
+  const n = E.chain.length, last = E.chain[n - 1];
+  $('core').innerHTML = coreHtml(E.chain);
+  $('beat').innerHTML = n ? `⛏ ${n} deep · <b style="color:var(--gold)">+${engTotal(E)}</b>. ${n >= MAX_FINDS - 1 ? 'One more is bedrock. ' : ''}Next one has to be rarer than <b>${esc(last.name)}</b> (${pct(last.share)}).`
+    : `<span class="muted">${E.o.note || 'Name as many as you can before the clock runs out, each one rarer than the last. Wrong guesses cost nothing.'}</span>`;
+  $('in').placeholder = n ? `Rarer than ${last.name}…` : 'Your answer…';
+  $('done').innerHTML = `${esc(endLabel(E))} <kbd>Esc</kbd>`;
+}
+function digPlay(E) {
+  const o = E.o, P = E.P;
+  app.innerHTML = `${o.head()}<div class="card play dig">
+    <div id="tmw"></div>
+    <div class="group">${esc(P.group)}${o.label ? ' · ' + o.label : ''}</div>
+    <div class="prompt">${esc(P.prompt)}</div>
+    <div class="core" id="core"></div>
+    <div class="beat" id="beat"></div>
+    <form class="ans" id="f" autocomplete="off"><input id="in" placeholder="Your answer…" autocapitalize="off" spellcheck="false" maxlength="60" enterkeyhint="send"><button class="hot" tabindex="-1">Drop it</button></form>
+    <div class="hint" id="hint"></div>
+    <button id="done" class="skipl" type="button"></button>
+  </div>`;
+  digPaint(E);
+  const inp = $('in'), hint = $('hint');
+  inp.focus(); setTimeout(() => inp.isConnected && document.activeElement !== inp && inp.focus(), 30);
+  $('done').onclick = () => digEnd(E, E.chain.length ? 'done' : 'pass');
+  $('f').onsubmit = ev => {
+    ev.preventDefault(); if (!engLive(E) || E.ending || E.judging) return;
+    const raw = inp.value.trim(); if (!raw) return;
+    const m = match(E.P, raw);
+    if (m.ambiguous) {
+      hint.className = 'hint warn';
+      hint.innerHTML = `Did you mean ${m.ambiguous.map(it => `<button type="button" class="pickb" data-pick="${it.i}">${esc(it.name)}</button>`).join(' or ')}? <kbd>Tab</kbd> to one, or type it more fully.`;
+      hint.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { digTry(E, E.P.items[+b.dataset.pick], raw, true); });
+      return;
+    }
+    digTry(E, m.item || null, raw, m.fixed);
+  };
+  E.expire = () => digEnd(E, 'time');
+  E.clk = o.clock?.() || null;
+  digClock(E, E.expire);
+}
+function digClock(E, onExpire) {
+  stopTimer();
+  const c = E.clk, w = $('tmw'); if (!c || !w) return;
+  w.innerHTML = `<div class="timer prev" id="tm"><i id="tmf"></i></div><div class="tlab" id="tl"><span id="tmp">Read it</span><span id="tms">${c.lim}s</span></div>`;
+  const tm = $('tm'), fill = $('tmf'), lab = $('tl'), sec = $('tms'), ph = $('tmp');
+  let lastS = null;
+  const step = () => {
+    if (!fill.isConnected || !engLive(E)) return stopTimer();
+    const el = (Date.now() - c.t0) / 1000;
+    if (el < c.pre) { fill.style.width = Math.min(100, 100 - el / c.pre * 100) + '%'; ph.textContent = `Read it… ${Math.ceil(c.pre - el)}`; return; }
+    const left = c.lim - (el - c.pre);
+    if (tm.classList.contains('prev')) { tm.classList.remove('prev'); ph.textContent = 'Go'; }
+    fill.style.width = Math.max(0, left / c.lim * 100) + '%';
+    const s = Math.max(0, Math.ceil(left)); sec.textContent = s + 's';
+    const low = left <= 5; tm.classList.toggle('low', low); lab.classList.toggle('low', low);
+    if (low && s !== lastS && s > 0) SFX.tick();
+    lastS = s;
+    if (left <= 0) { stopTimer(); onExpire(); }
+  };
+  step(); if (engLive(E) && !tickH && $('tmw')) tickH = setInterval(step, 100);
+}
+const pickLine = (a, k) => a[k % a.length];
+function digReject(E, why) {
+  const h = $('hint'), inp = $('in'); if (!h || !inp) return;
+  const k = E.tries;
+  h.className = 'hint ' + (why.k === 'miss' || why.k === 'near' ? 'bad' : 'warn');
+  h.innerHTML = why.k === 'near' ? `Real, but not this one: <b>${esc(why.nm)}</b>.`
+    : why.k === 'dupe' ? pickLine([`Already played: <b>${esc(why.nm)}</b>.`, `<b>${esc(why.nm)}</b> is already in your crate.`], k)
+    : why.k === 'notrarer' ? `Go deeper than <b>${esc(why.last)}</b>. ${esc(why.nm)} is more common (${pct(why.s)}).`
+    : pickLine(['Not on the record.', 'Not on the record. Keep digging.', 'Never pressed. Not on the record.', 'Not on the record. The clock is still running.'], k);
+  inp.value = ''; inp.focus();
+  const f = $('f'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake');
+  SFX.bad();
+}
+// judge one typed answer. final: the clock is out, so only a clean find counts and nothing is redrawn
+async function digTry(E, item, raw, fixed, final) {
+  if (!engLive(E) || (E.ending && !final) || E.judging) return false;
+  E.judging = true;
+  await E.ready;
+  E.judging = false;
+  if (!engLive(E)) return false; // an answer sent just before Esc still counts: digEnd waits for it
+  const n = E.chain.length, last = E.chain[n - 1];
+  let why = null;
+  if (!item) why = (nm => nm ? { k: 'near', nm } : { k: 'miss' })(nearMiss(E.P, raw));
+  else if (E.chain.some(x => x.item === item)) why = { k: 'dupe', nm: item.name };
+  else if (n && !((E.sh.get(item) ?? 0) < last.share)) why = { k: 'notrarer', nm: item.name, s: E.sh.get(item) ?? 0, last: last.name };
+  if (why) { E.tries++; if (!final && !E.ending) digReject(E, why); return false; }
+  const s = E.sh.get(item) ?? 0, tier = tierOf(s), ti = TIERS.indexOf(tier), pts = findPts(ti, n);
+  E.chain.push({ item, name: item.name, share: s, tier: tier.name, ti, pts, raw, fixed: !!fixed && norm(raw) !== item.key });
+  submitAnswer(E.P.id, item.key);
+  SFX.tier(ti); if (n) SFX.dig();
+  E.o.onFind?.(E);
+  if (final || E.ending) return true;
+  const inp = $('in'), h = $('hint');
+  inp.value = ''; inp.focus();
+  h.className = 'hint'; h.innerHTML = `<span style="color:${tier.c};font-weight:800">${n ? '⛏ ' : ''}${esc(item.name)}: ${tier.name}, +${pts}</span>`;
+  digPaint(E);
+  const anchor = $('sc') || inp, r = anchor.getBoundingClientRect(), fl = document.createElement('div'); fl.className = 'floatpts'; fl.textContent = '+' + pts; fl.style.left = (r.left + 4) + 'px'; fl.style.top = (r.bottom + 2) + 'px'; document.body.appendChild(fl); setTimeout(() => fl.remove(), 1200);
+  if (ti >= 4) confetti(inp, tier.c, ti >= 5 ? 40 : 20);
+  if (E.chain.length >= MAX_FINDS) digEnd(E, 'bedrock');
+  else if (!E.list.some(x => x.s < s)) digEnd(E, 'bottom');
+  return true;
+}
+// the prompt is over: the clock ran out, Esc, or nothing deeper left
+async function digEnd(E, end) {
+  if (!engLive(E) || E.ending) return;
+  E.ending = true; stopTimer(); setKeys(null);
+  document.querySelectorAll('#f input, #f button, #done, .pickb').forEach(el => el.disabled = true);
+  while (E.judging) await wait(30); // an answer already sent is judged first
+  if (end === 'time') { // whatever is in the box when time runs out still counts, if it is a clean find
+    const raw = $('in')?.value.trim(), m = raw ? match(E.P, raw) : null;
+    if (m?.item && !E.chain.some(x => x.item === m.item)) await digTry(E, m.item, raw, m.fixed, true);
+  }
+  await E.ready;
+  if (!engLive(E)) return;
+  E.done = true; busy = false;
+  document.getElementById('logoRec').classList.remove('spin');
+  const ch = E.chain;
+  if (ch.length > 1) SFX.bank(); else if (!ch.length) SFX.bad();
+  const res = { id: E.P.id, chain: ch.map(x => ({ n: x.name, t: x.ti, p: x.pts, s: +x.share.toPrecision(3) })), pts: engTotal(E), end, tries: E.tries };
+  E.o.onDone(res, E);
+}
+// Esc is Done (or Pass) while a prompt is live, wherever the focus is
+window.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !ENG || !engLive(ENG) || ENG.ending || !modal.hidden || !$('done')) return;
+  e.preventDefault(); e.stopPropagation(); digEnd(ENG, ENG.chain.length ? 'done' : 'pass');
+}, true);
+const chainOf = p => p.finds || (p.name && !p.caved ? [{ n: p.name, t: Math.max(0, TIERS.findIndex(t => t.name === p.tier)), p: p.pts, s: 0 }] : []);
+// one played prompt, as saved in a run (old saves had one answer per prompt: see normPick)
+function makePick(res, P, extra = {}) {
+  const ch = res.chain, deep = ch.length ? TIERS[Math.max(...ch.map(x => x.t))] : MISS;
+  return { id: res.id, prompt: P.prompt, finds: ch, name: ch.length ? ch.map(x => x.n).join(' › ') : null, raw: '', pts: res.pts, tier: deep.name, e: deep.e, n: ch.length, end: res.end, to: !ch.length && res.end === 'time', ...extra };
+}
+function normPick(p) { // saves from before timer-only prompts: one answer (or none) per prompt
+  if (!p || p.finds) return p;
+  p.finds = chainOf(p); p.n = p.finds.length; if (!p.e) p.e = (TIERS.find(t => t.name === p.tier) || MISS).e;
+  return p;
+}
+const tierCol = p => (TIERS.find(t => t.name === p.tier) || MISS).c;
+function digResultCard(E, res, o) {
+  const P = E.P, ch = res.chain, deep = ch.length ? TIERS[Math.max(...ch.map(x => x.t))] : MISS;
+  const title = ch.length ? deep.name : res.end === 'pass' ? 'Passed' : 'Time’s up';
+  const endLine = { bedrock: 'Five deep. That is bedrock.', bottom: 'Nothing rarer on file. You hit rock bottom.', done: 'You called it early.' }[res.end] || '';
+  const line = !ch.length ? `${res.end === 'pass' ? 'Nothing played.' : 'The clock ran out before you found one.'} ${o.missLine || '0 points.'}`
+    : ch.length === 1 ? `About <b>${pct(E.chain[0].share)}</b> of players say this.${E.chain[0].fixed ? ` <span class="muted">(from “${esc(E.chain[0].raw)}”)</span>` : ''} ${endLine}`
+    : `${ch.length} finds, each rarer than the last: <b style="color:var(--gold)">${res.pts}</b> points. ${endLine}`;
+  const mine = new Set(E.chain.map(x => x.item)), list = E.list || [], top = list.slice(0, 6), extra = list.filter(x => mine.has(x.it) && !top.includes(x));
+  const maxS = top[0]?.s || 1;
+  const row = x => `<div class="row ${mine.has(x.it) ? 'me' : ''}"><div class="b"><i style="width:${Math.max(2, x.s / maxS * 100)}%"></i><span>${esc(x.it.name)}</span></div><div class="p">${pct(x.s)}</div></div>`;
+  const tail = list.slice(Math.max(top.length, Math.floor(list.length * 2 / 3))).filter(x => !mine.has(x.it)).sort(() => Math.random() - .5).slice(0, 4);
+  return `<div class="card result" style="--c:${deep.c}">
+    <div class="group">${esc(P.prompt)}</div>
+    <div class="disc ${ch.length ? '' : 'miss'}"><div class="lab"><small>${ch.length ? 'PTS' : ''}</small><span>${ch.length ? res.pts : '✕'}</span></div></div>
+    <div class="tiername">${title}</div>
+    ${ch.length ? `<div class="core" id="rcore">${coreHtml(E.chain)}</div>` : ''}
+    <div class="said ${ch.length ? '' : 'muted'}">${line}${o.extraLine || ''}</div>
+    ${res.tries ? `<div class="muted small" style="margin-top:4px">${res.tries} swing${res.tries === 1 ? '' : 's'} that didn’t land. No harm done.</div>` : ''}
+    <div class="next"><button class="hot" id="nx2">${o.nextLabel} <kbd>Enter</kbd></button></div>
+    <div class="dist"><h4>What everyone said</h4>${top.map(row).join('')}${extra.length ? `<div class="muted" style="text-align:center;margin:2px 0">⋮</div>${extra.map(row).join('')}` : ''}
+    ${tail.length ? `<div class="deep">Deep cuts you could have played: ${tail.map(x => `<b>${esc(x.it.name)}</b>`).join(', ')}</div>` : ''}</div></div>`;
+}
+// the reveal for every solo mode: card, sounds, confetti, then Enter for what comes next
+function digReveal(E, res, head, o, go) {
+  const run = G;
+  document.querySelectorAll('.floatpts').forEach(el => el.remove());
+  app.innerHTML = head() + digResultCard(E, res, o);
+  const ch = res.chain, ti = ch.length ? Math.max(...ch.map(x => x.t)) : -1;
+  if (!ch.length) document.querySelector('.card.result').classList.add('shake');
+  if (ti >= 4 || ch.length >= 3) confetti(document.querySelector('.disc'), TIERS[Math.max(ti, 0)].c, ti >= 5 || ch.length >= 4 ? 90 : 45);
+  if (res.pts) { const r = document.querySelector('.disc').getBoundingClientRect(), f = document.createElement('div'); f.className = 'floatpts'; f.textContent = '+' + res.pts; f.style.left = (r.left + r.width / 2 - 24) + 'px'; f.style.top = (r.top + 20) + 'px'; document.body.appendChild(f); setTimeout(() => f.remove(), 1200); }
+  const next = () => { if (G !== run || !$('nx2')) return; setKeys(null); go(); };
+  $('nx2').onclick = next;
+  // a beat before Enter works, so a double tapped Enter on the last answer does not skip the reveal
+  armKeys(() => G === run && !!$('nx2'), { Enter: next }, 400, 250);
+}
+
+// ---------- Quick Five: endless rounds of five, one long dig ----------
+const Q_N = 5;
+function pickRound(seed, avoid) {
+  const r = rng(seed), pool = PROMPTS.filter(p => p.answers.length >= 12).map(p => p.id), out = [], fams = new Set(), later = [];
+  while (out.length < Q_N && pool.length) {
+    const id = pool.splice(Math.floor(r() * pool.length), 1)[0];
+    if (fams.has(family(id))) continue;
+    if (avoid && avoid.has(id)) { later.push(id); continue; }
+    fams.add(family(id)); out.push(id);
+  }
+  for (const id of later) { if (out.length >= Q_N) break; if (!fams.has(family(id))) { fams.add(family(id)); out.push(id); } }
+  return out;
+}
+function q5New(depth, round) {
+  const seen = new Set(store.get('q5_seen', [])), seed = newSeed(), ids = pickRound(seed, seen);
+  store.set('q5_seen', [...seen, ...ids].slice(-240));
+  return { mode: 'quick', seed, ids, idx: 0, score: 0, picks: [], depth, round, relaxed: !!store.get('relaxed', false) };
+}
+function startQuick(opts = {}) {
+  if (R) raceLeave();
+  closeModal(); railHide(); stopTimer(); setKeys(null);
+  const live = store.get('q5_live', null), q5 = store.get('q5', {});
+  if (opts.ch) G = { mode: 'quick', seed: 0, ids: opts.ch.ids, idx: 0, score: 0, picks: [], depth: 0, round: 0, relaxed: !!store.get('relaxed', false), ch: opts.ch };
+  else if (!opts.fresh && live?.mode === 'quick' && live.ids?.length && live.ids.every(id => PBY[id])) G = live;
+  else G = q5New(opts.fresh ? 0 : live?.depth || 0, opts.fresh ? 1 : (live?.round || 0) + 1);
+  if (!G.ch) { store.set('q5_live', G); if (/[?&](vs|room)=/.test(location.search)) history.replaceState(null, '', location.pathname); }
+  shaftBuild(G.ch ? { ft: G.depth, record: G.ch.s, recLabel: G.ch.n, recMsg: `Dug past ${G.ch.n}!` } : { ft: G.depth, record: q5.bestDepth || 0, recLabel: 'Deepest dig' });
+  if (G.idx >= G.ids.length) return qSummary();
+  qAsk();
+}
+function qHead() { return `<div class="bar">${pips()}<span class="sp"></span><span class="pill">${G.ch ? '⚔ vs ' + esc(G.ch.n) : 'Round ' + G.round}</span><span class="pill" id="sc">⭐ ${G.score}</span></div>`; }
+function qAsk() {
+  const P = getP(G.ids[G.idx]), run = G, base = G.depth, sc0 = G.score, save = () => { if (!G.ch) store.set('q5_live', G); };
+  // like the daily: a reload does not hand you a fresh clock, and your finds come back with you
+  if (G.tIdx !== G.idx) { G.tIdx = G.idx; G.t0 = Date.now(); G.found = null; save(); }
+  digStart({ P, head: qHead, label: `${G.idx + 1} of ${G.ids.length}`,
+    chain: G.found?.idx === G.idx ? G.found.finds : null,
+    clock: () => G.relaxed ? null : { t0: G.t0, pre: PREVIEW, lim: TIME },
+    note: G.relaxed ? 'No clock: name as many as you like, each rarer than the last, then press Esc.' : undefined,
+    onFind: E => { if (G !== run) return; G.found = { idx: G.idx, finds: E.chain.map(x => ({ n: x.name, t: x.ti, p: x.pts, s: +x.share.toPrecision(3) })) }; save(); const sc = $('sc'); if (sc) sc.textContent = '⭐ ' + (sc0 + engTotal(E)); shaftSet(base + engTotal(E)); },
+    onDone: (res, E) => { if (G === run) qDone(res, E); } });
+}
+function qDone(res, E) {
+  const before = G.score;
+  G.picks.push(makePick(res, E.P));
+  G.score += res.pts; G.depth += res.pts; G.idx++; G.found = null;
+  const q5 = store.get('q5', {});
+  if (res.pts > (q5.bestDig || 0)) { q5.bestDig = res.pts; store.set('q5', q5); }
+  if (!G.ch) store.set('q5_live', G);
+  const last = G.idx >= G.ids.length;
+  digReveal(E, res, qHead, { nextLabel: last ? 'Round results' : 'Next prompt' }, () => last ? qSummary() : qAsk());
+  countUp($('sc'), before, G.score);
+  shaftSet(G.depth);
+}
+function qSummary() {
+  stopTimer(); setKeys(null); ENG = null;
+  const g = G, q5 = store.get('q5', {});
+  if (!g.recorded) {
+    g.recorded = true; g.prevBest = q5.best || 0; g.pb = g.score > g.prevBest;
+    q5.rounds = (q5.rounds || 0) + 1; q5.ft = (q5.ft || 0) + g.score; q5.best = Math.max(g.prevBest, g.score);
+    if (!g.ch) { g.deepRec = g.depth > (q5.bestDepth || 0); q5.bestDepth = Math.max(q5.bestDepth || 0, g.depth); store.set('q5_live', g); }
+    store.set('q5', q5);
+  }
+  if (shaftEl.hidden) shaftBuild({ ft: g.depth, record: g.ch ? g.ch.s : q5.bestDepth, recLabel: g.ch ? g.ch.n : 'Deepest dig', recMsg: g.ch ? `Dug past ${g.ch.n}!` : undefined });
+  g.picks.forEach(normPick);
+  const tcol = tierCol, ch = g.ch;
+  app.innerHTML = `<div class="card result summary">
+    <div class="group">${ch ? `Challenge from ${esc(ch.n)}` : `Quick Five · Round ${g.round}`}</div>
+    <div class="big">${g.score}<span style="font-size:24px;color:var(--muted)"> pts</span></div>
+    <div class="muted">${ch ? `${g.pb ? '🏆 Your best round yet · ' : ''}${g.score} ft dug on their five` : `${g.pb ? '🏆 New best round! · ' : `Best round ${q5.best} · `}Now ${fmt(g.depth)} ft down in ${esc(levelThe(g.depth))}${g.deepRec ? ' · deepest ever' : ''}`}</div>
+    ${ch ? h2hHtml(g) : ''}
+    <div class="grid">${g.picks.map(p => `<div style="--c:${tcol(p)}" title="${esc(p.prompt)}: ${esc(p.name || '-')}">${p.n > 1 ? p.n : ''}</div>`).join('')}</div>
+    <div class="next"><button class="hot" id="qnext">${ch ? 'Play Quick Five' : 'Next round'} <kbd>Enter</kbd></button><button id="qch">⚔ ${ch ? 'Send it back' : 'Challenge a friend'} <kbd>C</kbd></button></div>
+    <div class="dist bd">${g.picks.map(pickRow).join('')}</div>
+    <div class="qstats"><div><b>${q5.rounds}</b><span>Rounds played</span></div><div><b>${q5.best}</b><span>Best round</span></div><div><b>${fmt(q5.bestDepth || 0)}</b><span>Deepest ft</span></div><div><b>${q5.bestDig || 0}</b><span>Best prompt</span></div></div>
+    <div class="next">${ch ? '' : '<button id="qsurf">Surface <kbd>S</kbd><small>New dig from the shop floor</small></button>'}<button id="qhome">Home <kbd>H</kbd></button></div>
+  </div>`;
+  const next = () => { if (G !== g) return; if (g.ch) { history.replaceState(null, '', location.pathname); return startQuick(); } G = q5New(g.depth, g.round + 1); store.set('q5_live', G); qAsk(); };
+  const chal = () => qChallenge(g), surf = () => { store.set('q5_live', null); startQuick({ fresh: true }); };
+  $('qnext').onclick = next; $('qch').onclick = chal; $('qhome').onclick = home; if ($('qsurf')) $('qsurf').onclick = surf;
+  setKeys({ Enter: next, c: chal, h: home, ...(ch ? {} : { s: surf }) });
+}
+// ---------- async challenge: "beat my 5" ----------
+const b64e = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+function chLink(g, name) {
+  const o = { v: 2, n: name.slice(0, 16), s: g.score, sd: g.seed, ids: g.ids, a: g.picks.map(p => [String(p.name || '').slice(0, 48), p.pts, p.caved ? -2 : TIERS.findIndex(t => t.name === p.tier), normPick(p).n || 0]) };
+  return location.origin + location.pathname + '?vs=' + b64e(JSON.stringify(o));
+}
+function chDecode(s) {
+  try {
+    const o = JSON.parse(b64d(String(s)));
+    if (!o || !Array.isArray(o.ids) || typeof o.s !== 'number') return null;
+    const keep = o.ids.map((id, i) => [id, i]).filter(([id]) => typeof id === 'string' && PBY[id]).slice(0, Q_N);
+    if (!keep.length) return null;
+    const a = Array.isArray(o.a) ? o.a : [];
+    return { n: String(o.n || 'A friend').slice(0, 16), s: Math.min(99999, Math.max(0, Math.round(o.s))), ids: keep.map(x => x[0]), a: keep.map(([, i]) => Array.isArray(a[i]) ? a[i] : ['', 0, -1, 0]) };
+  } catch { return null; }
+}
+function qChallenge(g) {
+  const nm = store.get('name', '');
+  if (!nm) return askName(() => qChallenge(g));
+  const url = chLink(g, nm);
+  copyText(`Deep Cut ⚔ I dug ${g.score} on these 5 prompts. Beat my 5:\n${url}`, 'Challenge link copied. Send it to a friend.');
+  window.__dcLastChallenge = url;
+}
+function chIntro(ch) {
+  G = null; railHide(); shaftHide(); stopTimer(); closeModal();
+  app.innerHTML = `<div class="card menu"><div class="bigrec"></div><div class="group">Challenge</div><h1>${esc(ch.n)} dug ${ch.s} on these ${ch.ids.length}.</h1>
+    <p class="muted" style="font-size:16px">Same prompts, same ${TIME} second clock. Chain rarer and rarer finds, beat their score, then send it back.</p>
+    <div class="stack"><button class="hot" id="chgo">Take the challenge <kbd>Enter</kbd></button><button id="chno">Not now <kbd>H</kbd></button></div></div>`;
+  const go = () => startQuick({ ch });
+  $('chgo').onclick = go; $('chno').onclick = home;
+  setKeys({ Enter: go, h: home });
+}
+function h2hHtml(g) {
+  const ch = g.ch, d = g.score - ch.s;
+  const rows = g.ids.map((id, i) => {
+    const a = ch.a[i] || ['', 0, -1, 0], p = g.picks[i], mine = p?.pts || 0, tt = k => k === -2 ? 'Cave-in' : TIERS[k]?.name || 'Miss', tcl = k => k === -2 ? '#ff6b6b' : TIERS[k]?.c || MISS.c;
+    return `<div class="hr"><div class="muted">${esc((PBY[id]?.prompt || id).replace(/^Name /, ''))}</div>
+      <div class="${a[1] > mine ? 'w' : ''}">${esc(a[0] || '✕')} · ${a[1]} <span class="tg2" style="--c:${tcl(a[2])}">${tt(a[2])}</span></div>
+      <div class="${mine > a[1] ? 'w' : ''}">${esc(p?.name || '✕')} · ${mine} <span class="tg2" style="--c:${p?.caved ? '#ff6b6b' : (TIERS.find(t => t.name === p?.tier) || MISS).c}">${p?.caved ? 'Cave-in' : esc(p?.tier === MISS.name ? 'Miss' : p?.tier || '')}</span></div></div>`;
+  }).join('');
+  if (!g.toldWin) { g.toldWin = true; setTimeout(() => d > 0 ? (SFX.level(), confetti(document.querySelector('.banner') || app, '#f5c65a', 90)) : SFX.bad(), 200); }
+  return `<div class="banner">${d > 0 ? `You beat ${esc(ch.n)} by ${d}! 🏆` : d < 0 ? `${esc(ch.n)} wins by ${-d}` : 'Dead heat'}</div>
+    <div class="h2h"><div class="hr head"><div>Prompt</div><div>${esc(ch.n)} · ${ch.s}</div><div>You · ${g.score}</div></div>${rows}</div>`;
+}
+
+// ---------- friend races: live rooms over Supabase Realtime ----------
+// Presence says who is in the room; broadcast carries everything else. The host (the earliest
+// player in the roster who is still here) owns the clock and the phases and rebroadcasts the
+// whole room state; every client keeps a copy so anyone can take over if the host leaves.
+const RX = { MAX: 8, TIME: 30, REV: 9000, STAND: 25000, LEAD: 2500, GRACE: 1500, QUIET: 4500 };
+const RALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const newCode = () => 'DC' + Array.from({ length: 4 }, () => RALPHA[Math.floor(Math.random() * RALPHA.length)]).join('');
+const cleanCode = s => { s = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (s.length === 4) s = 'DC' + s; return /^DC[A-Z0-9]{4}$/.test(s) ? s : null; };
+function myPid() { let id = localStorage.getItem('dc_pid'); if (!/^p[a-z0-9]{6,12}$/.test(id || '')) { id = 'p' + Math.random().toString(36).slice(2, 10).padEnd(8, '0'); localStorage.setItem('dc_pid', id); } return id; }
+const roomUrl = code => location.origin + location.pathname + '?room=' + code;
+let R = null;
+const rNow = r => Date.now() + r.offset;
+const rIsHost = r => !!r && r.synced && r.host === r.me.id;
+const rFresh = code => ({ code, born: Date.now() + Math.random(), v: 1, phase: 'lobby', round: 0, seed: 0, ids: [], qi: 0, t0: 0, tEnd: 0, roster: {}, nextJ: 0, ans: {}, prog: {}, best: null, last: null, used: [] });
+const rEntry = (name, j) => ({ name, j, total: 0, best: 0, rounds: 0, last: null });
+// one player id per browser (localStorage), so a reload or a new tab gets the same seat back.
+// TAB tells two open tabs of the same player apart: the newest one keeps the seat.
+const TAB = Math.random().toString(36).slice(2, 10);
+const rMeta = r => ({ id: r.me.id, name: r.me.name, synced: r.synced, tab: TAB, at: r.at });
+const rHere = r => Object.keys(r.S.roster).filter(id => r.pres.some(p => p.id === id));
+function rSend(r, t, d) { if (r.chan && !r.closed) r.chan.send({ type: 'broadcast', event: 'm', payload: { t, from: r.me.id, tab: TAB, ...d } }).catch(() => {}); }
+
+function raceMenu(prefill) {
+  if (R) raceLeave();
+  G = null; ENG = null; railHide(); shaftHide(); stopTimer(); closeModal();
+  const nm = store.get('name', '');
+  app.innerHTML = `<div class="card menu"><div class="bigrec"></div><h1>Race friends</h1>
+    <p class="muted" style="font-size:16px">Same 5 prompts for everyone, same shot clock. Answers stay hidden until the reveal. Rounds keep coming until you call it. 2 to 8 players.</p>
+    <form id="rf" autocomplete="off"><div class="field"><label for="rname">Your name</label><input id="rname" maxlength="16" value="${esc(nm)}" placeholder="What your friends call you"></div>
+    <div class="stack"><button class="hot" id="rcreate">Create a room <kbd>Enter</kbd><small>You get a link for the group chat</small></button></div></form>
+    <form id="jf" autocomplete="off"><div class="field"><label for="rcode">Got a code?</label><div style="display:flex;gap:8px"><input id="rcode" style="flex:1;min-width:0;text-transform:uppercase" maxlength="8" placeholder="DCXXXX" value="${esc(prefill || '')}"><button class="hot" id="rjoin">Join</button></div></div></form>
+    <div class="hint bad" id="rh"></div>
+    <div class="next"><button id="rback">Home <kbd>Esc</kbd></button></div></div>`;
+  const name = () => { const v = $('rname').value.trim().slice(0, 16); if (!v) { $('rh').textContent = 'Type a name first.'; $('rname').focus(); return null; } store.set('name', v); return v; };
+  $('rf').onsubmit = e => { e.preventDefault(); if (name()) raceJoin(newCode(), true); };
+  $('jf').onsubmit = e => { e.preventDefault(); const c = cleanCode($('rcode').value); if (!c) { $('rh').textContent = 'Room codes look like DC7K2P.'; $('rcode').focus(); return; } if (name()) raceJoin(c, false); };
+  $('rback').onclick = home;
+  setKeys({ Escape: home });
+  (nm ? $('rcreate') : $('rname')).focus();
+}
+function raceEntry(code) { // opened a ?room= link
+  if (store.get('name', '')) return raceJoin(code, false);
+  G = null; railHide(); shaftHide(); stopTimer();
+  app.innerHTML = `<div class="card menu"><div class="bigrec"></div><div class="group">Friend race</div><h1>Join ${code}</h1><p class="muted">Pick a name your friends will recognize.</p>
+    <form id="ef" autocomplete="off"><div class="field"><label for="ename">Your name</label><input id="ename" maxlength="16" placeholder="Name"></div><div class="stack"><button class="hot">Join the race <kbd>Enter</kbd></button></div></form>
+    <div class="hint bad" id="rh"></div><div class="next"><button id="rback">Home</button></div></div>`;
+  $('ef').onsubmit = e => { e.preventDefault(); const v = $('ename').value.trim().slice(0, 16); if (!v) { $('rh').textContent = 'Type a name first.'; return $('ename').focus(); } store.set('name', v); raceJoin(code, false); };
+  $('rback').onclick = home;
+  $('ename').focus();
+}
+async function raceJoin(code, create) {
+  if (R) raceLeave();
+  G = null; ENG = null; railHide(); shaftHide(); stopTimer(); closeModal(); setKeys(null);
+  const r = R = { code, me: { id: myPid(), name: store.get('name', '') || 'Player' }, pres: [], S: null, synced: false, gotState: false, offset: 0, bestRtt: 1e9, closed: false, view: '', host: null, light: {}, at: Date.now() };
+  history.replaceState(null, '', '?room=' + code);
+  app.innerHTML = `<div class="card menu"><div class="bigrec"></div><div class="group">Friend race</div><div class="rcode">${code}</div><p class="muted" id="rjst">Connecting…</p><div class="next"><button id="rcancel">Cancel <kbd>Esc</kbd></button></div></div>`;
+  $('rcancel').onclick = home; setKeys({ Escape: home });
+  const s = await getSb();
+  if (R !== r) return;
+  if (!s) return raceFail(r, 'Could not load the online module. Solo modes still work.');
+  // left this room a moment ago? the old channel may still be shutting down, and supabase hands
+  // back an existing channel for the same topic, which cannot be subscribed twice
+  for (const old of s.getChannels().filter(c => c.topic === 'realtime:deepcut:' + code)) { await Promise.race([s.removeChannel(old).catch(() => {}), wait(2500)]); try { old.teardown?.(); s.realtime?._remove?.(old); } catch {} }
+  if (R !== r) return;
+  if (create) { r.S = rFresh(code); r.S.roster[r.me.id] = rEntry(r.me.name, 0); r.S.nextJ = 1; r.synced = true; r.host = r.me.id; } // answer hellos before presence settles
+  let ok = false;
+  try {
+    r.chan = s.channel('deepcut:' + code, { config: { broadcast: { self: false, ack: false }, presence: { key: r.me.id } } });
+    r.chan.on('presence', { event: 'sync' }, () => rPresence(r));
+    r.chan.on('broadcast', { event: 'm' }, ({ payload }) => rMsg(r, payload));
+    ok = await new Promise(res => {
+      const to = setTimeout(() => res(false), 12000);
+      r.chan.subscribe(st => {
+        if (r.closed) return;
+        if (st === 'SUBSCRIBED') { clearTimeout(to); r.chan.track(rMeta(r)).catch(() => {}); res(true); }
+        else if ((st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') && !r.live) { clearTimeout(to); res(false); }
+      });
+    });
+  } catch { ok = false; }
+  if (R !== r) return;
+  if (!ok) return raceFail(r, 'Could not reach the race server. Check your connection. Solo modes still work offline.');
+  r.live = true;
+  r.tick = setInterval(() => rTick(r), 250);
+  if (!r.synced) { // ask whoever is hosting for the room; if nobody answers, the room is ours
+    const t0 = Date.now();
+    const ask = () => {
+      if (R !== r || r.gotState) return;
+      if (Date.now() - t0 > 6000 && !r.pres.some(p => p.synced && p.id !== r.me.id)) { r.S = rFresh(code); r.S.roster[r.me.id] = rEntry(r.me.name, 0); r.S.nextJ = 1; r.gotState = true; return rSetSynced(r); }
+      rSend(r, 'hello', {}); setTimeout(ask, 900);
+    };
+    ask();
+  }
+  rRender(r);
+}
+function raceFail(r, msg) {
+  if (R === r) raceLeave();
+  app.innerHTML = `<div class="card menu"><div class="bigrec"></div><h2>No signal down here</h2><p class="muted">${esc(msg)}</p>
+    <div class="stack"><button class="hot" id="rretry">Try again <kbd>Enter</kbd></button><button id="rq">Quick Five instead</button><button id="rhome">Home</button></div></div>`;
+  const retry = () => raceJoin(r.code, false);
+  $('rretry').onclick = retry; $('rq').onclick = () => startQuick(); $('rhome').onclick = home;
+  setKeys({ Enter: retry, h: home, Escape: home });
+}
+function raceLeave() {
+  const r = R; if (!r) return;
+  rHandOff(r);
+  R = null; r.closed = true; clearInterval(r.tick);
+  if (ENG?.rkey) { ENG.done = true; ENG = null; stopTimer(); }
+  const ch = r.chan; r.chan = null;
+  if (ch) { try { ch.untrack().catch(() => {}).finally(() => sb?.removeChannel(ch)); } catch { try { sb?.removeChannel(ch); } catch {} } }
+  if (/[?&]room=/.test(location.search)) history.replaceState(null, '', location.pathname);
+}
+function raceMoved(r) {
+  if (R !== r) return;
+  if (r.S && r.synced) rSend(r, 'state', { S: r.S }); // the new tab picks the room up from us
+  const code = r.code; raceLeave();
+  app.innerHTML = `<div class="card menu"><div class="bigrec"></div><div class="group">Friend race</div><h2>You opened ${code} in another tab</h2>
+    <p class="muted">Your seat moved there, score and all. Only one tab can play at a time.</p>
+    <div class="stack"><button class="hot" id="rhere">Play in this tab instead <kbd>Enter</kbd></button><button id="rhome">Home <kbd>H</kbd></button></div></div>`;
+  const here = () => raceJoin(code, false);
+  $('rhere').onclick = here; $('rhome').onclick = home;
+  setKeys({ Enter: here, h: home, Escape: home });
+}
+function rSetSynced(r) {
+  if (r.synced || R !== r) return;
+  r.synced = true; r.chan?.track(rMeta(r)).catch(() => {});
+  rElect(r); rRender(r);
+}
+function rPresence(r) {
+  if (R !== r || !r.chan) return;
+  const st = r.chan.presenceState(), list = [];
+  // the same player opened the room in a newer tab: hand the room over and step aside
+  if ((st[r.me.id] || []).some(m => m.tab && m.tab !== TAB && m.at > r.at)) return raceMoved(r);
+  for (const k in st) {
+    const ms = st[k] || [], m = (k === r.me.id && ms.find(x => x.tab === TAB)) || ms.slice().sort((a, b) => (a.at || 0) - (b.at || 0)).pop();
+    if (m) list.push({ id: m.id || k, name: String(m.name || 'Player').slice(0, 16), synced: k === r.me.id ? !!m.synced : ms.some(x => x.synced) });
+  }
+  r.pres = list;
+  rElect(r); rRender(r);
+}
+function rElect(r) {
+  // the host keeps the room while it is alive. Presence can lag or blink (a fresh joiner may not see the
+  // host yet), so a host is only replaced once it has gone quiet, or when it hands the room over.
+  if (!r.pres.some(p => p.id === r.me.id)) return; // our own entry has not shown up yet: presence is not complete
+  const me = r.me.id, cur = r.host;
+  if (cur === me && r.synced) return; // running the room: only a newer room state takes it off us (see rApply)
+  if (cur && cur !== me && r.handTo !== me) { const quiet = Date.now() - (r.heard || 0); if (quiet < (r.pres.some(p => p.id === cur) ? RX.QUIET : 1500)) return; }
+  const ros = r.S?.roster || {}, c = r.pres.filter(p => p.synced && (p.id === me || p.id !== cur));
+  c.sort((a, b) => ((ros[a.id]?.j ?? 1e9) - (ros[b.id]?.j ?? 1e9)) || (a.id < b.id ? -1 : 1));
+  const h = r.handTo === me && r.synced ? me : c[0]?.id || null;
+  r.handTo = null;
+  if (!h || h === cur) return;
+  r.host = h; r.heard = Date.now();
+  if (h === me) { if (r.synced) rTakeHost(r); }
+  else { r.bestRtt = 1e9; rSyncClock(r); }
+}
+function rHandOff(r) { // leaving on purpose (or closing the tab): pass the room to the next seat right away
+  if (!rIsHost(r) || !r.S) return;
+  const ros = r.S.roster, nx = r.pres.filter(p => p.synced && p.id !== r.me.id).sort((a, b) => (ros[a.id]?.j ?? 1e9) - (ros[b.id]?.j ?? 1e9))[0];
+  if (nx) { r.S.v++; rSend(r, 'state', { S: r.S, hand: nx.id }); }
+}
+addEventListener('pagehide', () => { if (R) rHandOff(R); });
+function rTakeHost(r) { // times in the room state are on the old host's clock: move them onto ours
+  const S = r.S; if (!S) return;
+  if (r.offset) for (const k of ['t0', 'tEnd']) if (S[k]) S[k] = Math.round(S[k] - r.offset);
+  r.offset = 0; r.bestRtt = 0;
+  rBump(r);
+}
+function rSyncClock(r) {
+  if (!r.host || r.host === r.me.id) { r.offset = 0; return; }
+  const host = r.host;
+  for (let i = 0; i < 5; i++) setTimeout(() => { if (R === r && r.host === host) rSend(r, 'ping', { to: host, t0: Date.now() }); }, i * 300);
+}
+function rMsg(r, m) {
+  if (R !== r || !m) return;
+  if (m.from === r.me.id && !(m.t === 'state' && m.tab && m.tab !== TAB && !r.S)) return; // our own older tab may hand us the room, nothing else
+  const S = r.S;
+  switch (m.t) {
+    case 'ping': if (rIsHost(r) && m.to === r.me.id) rSend(r, 'pong', { to: m.from, t0: m.t0, th: Date.now() }); return;
+    case 'pong': {
+      if (m.to !== r.me.id || m.from !== r.host) return;
+      const now = Date.now(), rtt = now - m.t0; r.heard = now;
+      if (rtt < r.bestRtt) { r.bestRtt = rtt; r.offset = m.th + rtt / 2 - now; }
+      if (r.gotState && !r.synced) rSetSynced(r);
+      return;
+    }
+    case 'hello': if (rIsHost(r)) rSend(r, 'state', { S }); return;
+    case 'nudge': if (rIsHost(r)) rTick(r); return; // a background tab runs its timers slowly; messages still wake it
+    case 'state':
+      if (m.hand === r.me.id) r.handTo = r.me.id;
+      else if (m.hand && r.host === m.from) { r.host = m.hand; r.heard = Date.now(); r.bestRtt = 1e9; rSyncClock(r); }
+      return rApply(r, m.S, m.from, m.hand);
+    case 'ans': if (S && m.round === S.round && m.res && typeof m.qi === 'number') { (S.ans[m.qi] ||= {})[m.from] = m.res; if (rIsHost(r)) { rBump(r); rTick(r); } else rRender(r); } return;
+    case 'prog': if (S && m.round === S.round) { S.prog[m.from] = { q: m.qi, s: m.s, n: +m.n || 0, c: rChainOk(m.c) }; rRender(r); } return;
+  }
+}
+function rApply(r, S2, from, hand) {
+  if (!S2 || S2.code !== r.code || !S2.roster) return;
+  const S = r.S;
+  if (S && S.born && S2.born && S.born !== S2.born) { // two rooms on one code (presence was slow and both sides started one): the older room wins
+    if (S2.born > S.born) { if (rIsHost(r)) rSend(r, 'state', { S }); return; }
+    r.S = S2; r.host = from; r.heard = Date.now(); r.bestRtt = 1e9; rSyncClock(r); rElect(r); rRender(r); return;
+  }
+  if (rIsHost(r) && from !== r.me.id && S) { // two of us think we are running the room: the newer state wins, then the earlier seat
+    const jf = S.roster[from]?.j ?? 1e9, jm = S.roster[r.me.id]?.j ?? 1e9;
+    if (S2.v > S.v || (S2.v === S.v && (jf < jm || (jf === jm && from < r.me.id)))) { r.host = from; r.heard = Date.now(); r.bestRtt = 1e9; rSyncClock(r); }
+    else { rSend(r, 'state', { S }); return; }
+  }
+  if (S && from !== r.host && !(S2.v > S.v)) return; // stale or from someone who is not running the room
+  // only whoever runs the room broadcasts it, so the sender of the newest state is the host
+  if (from !== r.me.id && !hand) { if (r.host !== from && r.host !== r.me.id) { r.host = from; r.bestRtt = 1e9; rSyncClock(r); } if (r.host === from) r.heard = Date.now(); }
+  if (S && S.round === S2.round) for (const q in S.ans) for (const id in S.ans[q]) {
+    const a = (S2.ans[q] ||= {});
+    if (a[id]) continue;
+    a[id] = S.ans[q][id];
+    // the host never got our answer (it changed hands mid send): send it again
+    if (id === r.me.id && Date.now() - (r.resent?.[q] || 0) > 2000) { (r.resent ||= {})[q] = Date.now(); rSend(r, 'ans', { round: S2.round, qi: +q, res: a[id] }); }
+  }
+  r.S = S2;
+  if (!r.gotState) {
+    r.gotState = true;
+    if ((!r.host || r.host === r.me.id) && from !== r.me.id) { r.host = from; r.heard = Date.now(); } // whoever sent the room is running it
+    r.bestRtt = 1e9; rSyncClock(r);
+    setTimeout(() => rSetSynced(r), 1500);
+  }
+  rElect(r); rRender(r);
+}
+// a player's finds so far, as sent in 'prog': kept only if well formed
+const rChainOk = c => Array.isArray(c) && c.length <= MAX_FINDS && c.every(x => x && typeof x.n === 'string' && TIERS[x.t] && typeof x.p === 'number' && x.p >= 0 && x.p <= PROMPT_MAX) ? c : null;
+// the clock ran out (or everyone else is done): anyone with finds but no locked in answer (closed the tab,
+// reloading, answer lost on the way) keeps what they had found
+function rFill(S) {
+  const a = (S.ans[S.qi] ||= {});
+  for (const id in S.prog) { const pg = S.prog[id]; if (pg?.q === S.qi && !a[id] && S.roster[id] && pg.c?.length) a[id] = { id: S.ids[S.qi], chain: pg.c, pts: sum(pg.c.map(x => x.p)), end: 'left', tries: 0 }; }
+}
+function rBump(r) { if (!r.S) return; r.S.v++; r.lastBeat = Date.now(); rSend(r, 'state', { S: r.S }); rRender(r); }
+function rNewRound(r) {
+  const S = r.S, now = Date.now(), seed = newSeed();
+  S.round++; S.seed = seed; S.ids = pickRound(seed, new Set(S.used || [])); S.used = [...(S.used || []), ...S.ids].slice(-120);
+  S.qi = 0; S.ans = {}; S.prog = {}; S.phase = 'q'; S.t0 = now + RX.LEAD; S.last = null;
+}
+function rAdvance(r) {
+  const S = r.S, now = Date.now();
+  if (S.qi < S.ids.length - 1) { S.qi++; S.phase = 'q'; S.t0 = now + RX.LEAD; return; }
+  const rs = {};
+  for (const id in S.roster) {
+    const e = S.roster[id], played = Object.values(S.ans).some(a => a[id]);
+    if (!played && !r.pres.some(p => p.id === id)) continue;
+    const t = sum(Object.values(S.ans).map(a => a[id]?.pts || 0));
+    rs[id] = t; e.last = t; e.total += t; e.rounds++; e.best = Math.max(e.best, t);
+    if (!S.best || t > S.best.pts) S.best = { id, name: e.name, pts: t, round: S.round };
+  }
+  S.last = rs; S.phase = 'stand'; S.tEnd = now + RX.STAND;
+}
+function rStart(r) { if (!rIsHost(r) || r.S.phase !== 'lobby' || rHere(r).length < 2) return; rNewRound(r); rBump(r); }
+function rSkip(r) { // host only: hurry the room along
+  if (!rIsHost(r)) return;
+  const S = r.S;
+  if (S.phase === 'rev') { rAdvance(r); rBump(r); } else if (S.phase === 'stand') { rNewRound(r); rBump(r); } else if (S.phase === 'lobby') rStart(r);
+}
+function rTick(r) {
+  if (R !== r || r.closed || !r.S) return;
+  if (rIsHost(r)) {
+    const S = r.S, now = Date.now(); let ch = false;
+    for (const p of r.pres) { // newcomers get a seat (up to 8); names follow presence
+      const e = S.roster[p.id];
+      if (!e && Object.keys(S.roster).length < RX.MAX) { S.roster[p.id] = rEntry(p.name, S.nextJ++); ch = true; }
+      else if (e && p.name && e.name !== p.name) { e.name = p.name; ch = true; }
+    }
+    if (S.phase === 'lobby') { for (const id in S.roster) if (id !== r.me.id && !r.pres.some(p => p.id === id)) { delete S.roster[id]; ch = true; } }
+    else if (S.phase === 'q') {
+      const here = rHere(r), a = S.ans[S.qi] || {};
+      if (now >= S.t0 + (PREVIEW + RX.TIME) * 1000 + RX.GRACE || (now >= S.t0 && here.length && here.every(id => a[id]))) { rFill(S); S.phase = 'rev'; S.tEnd = now + RX.REV; ch = true; }
+    } else if (S.phase === 'rev' && now >= S.tEnd) { rAdvance(r); ch = true; }
+    else if (S.phase === 'stand' && now >= S.tEnd) { rNewRound(r); ch = true; }
+    if (ch) rBump(r);
+    else if (now - (r.lastBeat || 0) > 2000) { r.lastBeat = now; rSend(r, 'state', { S }); }
+  } else if (r.synced) { // the host looks asleep (hidden tab): poke it, and replace it if it stays quiet
+    rElect(r);
+    const S = r.S, hn = rNow(r), due = S.phase === 'q' ? S.t0 + (PREVIEW + RX.TIME) * 1000 + RX.GRACE : S.phase === 'lobby' ? Infinity : S.tEnd;
+    if (hn > due + 3000 && Date.now() - (r.nudged || 0) > 2000) { r.nudged = Date.now(); rSend(r, 'nudge', {}); }
+  }
+  rRender(r);
+}
+function rCountdowns(r) { const hn = rNow(r); document.querySelectorAll('[data-until]').forEach(el => { const t = String(Math.max(0, Math.ceil((+el.dataset.until - hn) / 1000))); if (el.textContent !== t) el.textContent = t; }); }
+function rView(r) {
+  const S = r.S, me = r.me.id, inR = !!S.roster[me], h = rIsHost(r) ? ':h' : '';
+  if (S.phase === 'lobby') return 'lobby' + h;
+  if (S.phase === 'q') { const k = !inR ? 'watch' : S.ans[S.qi]?.[me] ? 'wait' : (ENG?.rkey === S.round + ':' + S.qi && !ENG.done) || rNow(r) >= S.t0 ? 'play' : 'lead'; return `${k}:${S.round}:${S.qi}${k === 'play' ? '' : h}`; }
+  return `${S.phase}:${S.round}:${S.qi}${h}`;
+}
+function rRender(r) {
+  if (R !== r || r.closed) return;
+  if (!r.S) { const el = $('rjst'); if (el && r.live) el.textContent = 'Connected. Finding the host…'; return; }
+  const v = rView(r);
+  // the host moved on while you were still playing: close out what you have
+  if (ENG?.rkey && !ENG.done && v !== 'play:' + ENG.rkey) ENG.expire?.();
+  if (v === r.view) return rLight(r);
+  r.view = v; r.light = {};
+  const kind = v.split(':')[0];
+  ({ lobby: rLobby, watch: rWait, wait: rWait, lead: rLead, play: rPlay, rev: rReveal, stand: rStand })[kind](r);
+  rLight(r);
+}
+function rName(r, id) { // two friends called Ben become Ben and Ben 2
+  const ros = r.S.roster, e = ros[id]; if (!e) return 'Player';
+  const k = e.name.toLowerCase(), same = Object.entries(ros).filter(([, x]) => x.name.toLowerCase() === k).sort((a, b) => a[1].j - b[1].j);
+  const i = same.findIndex(([x]) => x === id);
+  return i > 0 ? `${e.name} ${i + 1}` : e.name;
+}
+function rLight(r) { // refresh the live bits of the current screen without touching inputs
+  const set = (id, html) => { const el = $(id); if (el && r.light[id] !== html) { r.light[id] = html; el.innerHTML = html; } };
+  const S = r.S, here = new Set(r.pres.map(p => p.id));
+  set('rstrip', rStripHtml(r));
+  if ($('rlobby')) set('rlobby', Object.entries(S.roster).sort((a, b) => a[1].j - b[1].j).map(([id, e]) => `<div class="${here.has(id) ? '' : 'away'}"><span>${id === r.host ? '👑' : '🎧'}</span><b>${esc(rName(r, id))}</b><span class="sp"></span><span class="muted small">${id === r.me.id ? 'you' : id === r.host ? 'host' : here.has(id) ? 'ready' : 'away'}</span></div>`).join('') + (r.pres.some(p => !S.roster[p.id]) ? `<div class="muted small">${r.pres.filter(p => !S.roster[p.id]).length} watching (room is full)</div>` : ''));
+  if ($('rhostline')) {
+    const n = rHere(r).length, host = S.roster[r.host]?.name || 'the host';
+    set('rhostline', S.phase === 'lobby' ? (rIsHost(r) ? (n < 2 ? 'Waiting for at least one more player. Send the link.' : `${n} players in. Press Enter to start.`) : `Waiting for ${esc(host)} to start the race.`)
+      : S.phase === 'rev' ? (rIsHost(r) ? `Next in <b data-until="${S.tEnd}"></b>s, or press Enter.` : `Next prompt in <b data-until="${S.tEnd}"></b>s.`)
+      : S.phase === 'stand' ? (rIsHost(r) ? `Next round in <b data-until="${S.tEnd}"></b>s, or press Enter to go now.` : `Next round in <b data-until="${S.tEnd}"></b>s. ${esc(host)} can start it sooner.`) : '');
+    const b = $('rstart'); if (b) b.disabled = n < 2;
+  }
+  if ($('rrows')) set('rrows', rRowsHtml(r));
+  rCountdowns(r);
+  if ($('rlanes')) { const h = lanesHtml(r); if (r.light.rlanes !== h.replace(/style="[^"]*"/g, '')) { r.light.rlanes = h.replace(/style="[^"]*"/g, ''); $('rlanes').innerHTML = h; lanesGo(); } }
+}
+function rStripHtml(r) {
+  const S = r.S; if (!S || S.phase === 'lobby') return '';
+  const here = new Set(r.pres.map(p => p.id)), playing = S.phase === 'q';
+  return Object.entries(S.roster).sort((a, b) => a[1].j - b[1].j).map(([id, e]) => {
+    const a = S.ans[S.qi]?.[id], pg = S.prog[id], cur = pg?.q === S.qi;
+    const nf = a ? (a.chain || []).length : cur ? pg.n || 0 : 0;
+    const cls = a ? 'ok' : nf ? 'dg' : '', ic = !playing ? '' : a ? ` ✓${nf ? ' 💿' + nf : ''}` : nf ? ` ⛏ 💿${nf}` : ' …';
+    const rs = sum(Object.values(S.ans).map(x => S.phase === 'q' && x === S.ans[S.qi] ? 0 : x[id]?.pts || 0));
+    return `<span class="${cls} ${id === r.me.id ? 'me' : ''} ${here.has(id) ? '' : 'away'}">${id === r.host ? '👑 ' : ''}${esc(rName(r, id))}${ic} <b style="color:var(--gold)">${S.phase === 'stand' ? e.total : rs}</b></span>`;
+  }).join('');
+}
+function rDepths(r) { // race depth = race total so far, plus revealed points this round
+  const S = r.S;
+  return Object.entries(S.roster).sort((a, b) => a[1].j - b[1].j).map(([id, e]) => ({ id, name: rName(r, id),
+    ft: e.total + (S.phase === 'stand' ? 0 : sum(Object.entries(S.ans).filter(([q]) => S.phase !== 'q' || +q !== S.qi).map(([, a]) => a[id]?.pts || 0))) }));
+}
+function lanesHtml(r) {
+  const d = rDepths(r), deepest = Math.max(0, ...d.map(x => x.ft)), max = Math.max(300, deepest) * 1.15;
+  const lv = LV.filter(L => L.ft < max), stops = lv.map((L, i) => `${L.c} ${(L.ft / max * 100).toFixed(1)}% ${((lv[i + 1]?.ft ?? max) / max * 100).toFixed(1)}%`).join(',');
+  const prev = r.lanes || {}; r.lanes = Object.fromEntries(d.map(x => [x.id, x.ft / max * 100]));
+  return `<div class="lanes" style="--bg:linear-gradient(180deg,${stops})">${d.map(x => `<div class="lane ${x.id === r.me.id ? 'me' : ''} ${x.ft && x.ft === deepest ? 'lead' : ''}" data-to="${(x.ft / max * 100).toFixed(2)}" title="${esc(levelAt(x.ft).name)}"><div class="shc" style="--cab:${(prev[x.id] ?? 0).toFixed(2)}%"><i class="dg" style="top:${(prev[x.id] ?? 0).toFixed(2)}%"></i></div><b>${x.id === r.host ? '👑 ' : ''}${esc(x.name)}</b><span>${fmt(x.ft)} ft</span></div>`).join('')}</div>`;
+}
+function lanesGo() { requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.lane[data-to]').forEach(l => { l.querySelector('.dg').style.top = l.dataset.to + '%'; l.querySelector('.shc').style.setProperty('--cab', l.dataset.to + '%'); }))); }
+function rHead(r) {
+  const S = r.S;
+  return `<div class="bar"><span class="pill">🏁 ${r.code}</span><span class="pill">Round ${S.round} · ${Math.min(S.qi + 1, S.ids.length)}/${S.ids.length}</span><span class="sp"></span><span class="pill" id="sc">⭐ ${sum(Object.values(S.ans).map(a => a[r.me.id]?.pts || 0))}</span></div><div class="rstrip" id="rstrip">${rStripHtml(r)}</div>`;
+}
+function rLobby(r) {
+  const host = rIsHost(r);
+  app.innerHTML = `<div class="card menu"><div class="group">Friend race · lobby</div><div class="rcode">${r.code}</div>
+    <p class="muted">Send the link to the group chat. Anyone with it joins straight in, even mid race.</p>
+    <div class="next"><button id="rcopy">📋 Copy invite link <kbd>C</kbd></button></div>
+    <div class="plist" id="rlobby"></div>
+    <div class="cd" id="rhostline"></div>
+    <div class="next">${host ? '<button class="hot" id="rstart">Start the race <kbd>Enter</kbd></button>' : ''}<button id="rleave">Leave <kbd>Esc</kbd></button></div>
+    <p class="muted small">5 prompts a round, ${RX.TIME} seconds each on a shared clock. Keep naming rarer and rarer answers until the clock runs out (or press Esc when you are done). Wrong guesses cost nothing.</p></div>`;
+  const copy = () => copyText(`Race me on Deep Cut. Room ${r.code}:\n${roomUrl(r.code)}`, 'Invite link copied.');
+  $('rcopy').onclick = copy; $('rleave').onclick = home; if (host) $('rstart').onclick = () => rStart(r);
+  setKeys({ c: copy, Escape: home, ...(host ? { Enter: () => rStart(r) } : {}) });
+}
+function rLead(r) {
+  const S = r.S;
+  app.innerHTML = `${rHead(r)}<div class="card menu"><div class="group">Round ${S.round} · prompt ${S.qi + 1} of ${S.ids.length}</div>
+    <div class="bigcd" data-until="${S.t0}">${Math.max(0, Math.ceil((S.t0 - rNow(r)) / 1000))}</div><p class="muted">${S.qi ? 'Next prompt coming up.' : 'Fingers on the keys. Keep naming rarer ones until the clock stops.'}</p></div>`;
+  setKeys(null); SFX.tick();
+}
+function rPlay(r) {
+  const S = r.S, key = S.round + ':' + S.qi, round = S.round, qi = S.qi, id = S.ids[qi];
+  if (ENG && ENG.rkey === key && !ENG.done) return;
+  if (!PBY[id]) return rSubmit(r, { id, chain: [], pts: 0, end: 'missing', tries: 0 }, round, qi);
+  const t0h = S.t0, saved = store.get('rfind', null);
+  const chain = saved && saved.code === r.code && saved.born === S.born && saved.key === key ? saved.finds : null; // finds made before a reload
+  // the clock follows the host's: a rejoining tab may not have measured the host's clock offset yet when it starts
+  const clock = { pre: PREVIEW, lim: RX.TIME, get t0() { return (R === r && r.S && r.S.round === round && r.S.qi === qi ? r.S.t0 : t0h) - r.offset; } };
+  const E = digStart({ P: getP(id), race: true, head: () => rHead(r), label: `${qi + 1} of ${S.ids.length}`, chain,
+    clock: () => clock,
+    doneLabel: 'Done, lock it in', passLabel: 'Pass (0 points)',
+    // others see how many finds you have, never what they are
+    onFind: E => { if (R !== r) return; const c = E.chain.map(x => ({ n: x.name, t: x.ti, p: x.pts, s: +x.share.toPrecision(3) }));
+      store.set('rfind', { code: r.code, born: r.S.born, key, finds: c });
+      rSend(r, 'prog', { round, qi, s: 'found', n: c.length, c }); if (r.S.prog && r.S.round === round) { r.S.prog[r.me.id] = { q: qi, s: 'found', n: c.length, c }; rLight(r); } const sc = $('sc'); if (sc) sc.textContent = '⭐ ' + (sum(Object.values(r.S.ans).map(a => a[r.me.id]?.pts || 0)) + engTotal(E)); },
+    onDone: res => { if (R === r) rSubmit(r, res, round, qi); } });
+  E.rkey = key;
+}
+function rSubmit(r, res, round, qi) {
+  const S = r.S; if (!S || S.round !== round) return;
+  (S.ans[qi] ||= {})[r.me.id] = res;
+  rSend(r, 'ans', { round, qi, res });
+  if (rIsHost(r)) rBump(r); else rRender(r);
+}
+function rWait(r) {
+  const S = r.S, P = PBY[S.ids[S.qi]], mine = S.ans[S.qi]?.[r.me.id];
+  app.innerHTML = `${rHead(r)}<div class="card play"><div class="group">${esc(P?.group || '')} · ${S.qi + 1} of ${S.ids.length}</div><div class="prompt" style="font-size:26px">${esc(P?.prompt || '')}</div>
+    ${mine ? `${(mine.chain || []).length ? `<div class="core">${coreHtml(mine.chain.map(x => ({ name: x.n, ti: x.t, tier: TIERS[x.t]?.name || '', pts: x.p })))}</div>` : ''}<div class="said">${!(mine.chain || []).length ? 'No points on this one. ' : ''}You locked in <b style="color:var(--gold)">${mine.pts}</b>.</div>` : `<div class="said muted">${Object.keys(S.roster).length >= RX.MAX ? `The room is full (${RX.MAX} players), so you are watching this one.` : 'Grabbing you a seat…'}</div>`}
+    <p class="muted">Waiting for the others… <b data-until="${S.t0 + (PREVIEW + RX.TIME) * 1000}"></b>s on the clock. Answers stay hidden until the reveal.</p></div>`;
+  setKeys(null);
+}
+function rRowsHtml(r) {
+  const S = r.S, a = S.ans[S.qi] || {};
+  const rows = Object.entries(S.roster).map(([id, e]) => ({ id, e, res: a[id] })).sort((x, y) => (y.res?.pts ?? -1) - (x.res?.pts ?? -1) || x.e.j - y.e.j);
+  return rows.map(({ id, e, res }, i) => `<div class="rrow ${id === r.me.id ? 'me' : ''}" style="animation-delay:${i * .08}s"><span class="rn">${esc(rName(r, id))}</span><span class="rch">${res
+    ? (res.chain || []).map((x, k) => `<span class="tchip" style="--c:${TIERS[x.t]?.c || MISS.c}">${k + 1}. ${esc(x.n)}<small>${TIERS[x.t]?.name || ''} +${x.p}</small></span>`).join('')
+      + ((res.chain || []).length >= 3 ? `<span class="muted small">${res.chain.length} deep${res.end === 'bedrock' ? ', bedrock' : ''}</span>` : !(res.chain || []).length ? `<span class="muted small">${res.end === 'pass' || res.fail?.w === 'pass' ? 'passed' : res.end === 'missing' ? 'skipped' : 'nothing found'}</span>` : '')
+    : `<span class="muted small">${r.pres.some(p => p.id === id) ? 'no answer' : 'left the room'}</span>`}</span><b class="rp">+${res?.pts || 0}</b></div>`).join('');
+}
+function rReveal(r) {
+  const S = r.S, P = PBY[S.ids[S.qi]], host = rIsHost(r);
+  app.innerHTML = `${rHead(r)}<div class="card result"><div class="group">Prompt ${S.qi + 1} of ${S.ids.length} · the reveal</div><div class="prompt" style="font-size:26px;margin:4px 0 6px">${esc(P?.prompt || '')}</div>
+    <div class="rrows" id="rrows"></div>
+    ${P ? `<div class="deep">Most said: ${getP(P.id).items.slice(0, 3).map(x => `<b>${esc(x.name)}</b>`).join(', ')}. A deep cut nobody played: <b>${esc((it => it[Math.floor(it.length * .7 + rng(S.seed + S.qi)() * it.length * .3)]?.name || '')(getP(P.id).items.filter(x => !Object.values(S.ans[S.qi] || {}).some(a => (a.chain || []).some(c => c.n === x.name)))))}</b>.</div>` : ''}
+    <div id="rlanes"></div><div class="cd" id="rhostline"></div>
+    <div class="next">${host ? `<button class="hot" id="rnext">${S.qi < S.ids.length - 1 ? 'Next prompt' : 'Round results'} <kbd>Enter</kbd></button>` : ''}</div></div>`;
+  if (host) $('rnext').onclick = () => rSkip(r);
+  rArm(r, host ? { Enter: () => rSkip(r) } : null);
+  const mine = S.ans[S.qi]?.[r.me.id], top = Math.max(0, ...Object.values(S.ans[S.qi] || {}).map(x => x.pts));
+  if (mine && mine.pts && mine.pts >= top) { SFX.level(); setTimeout(() => confetti(document.querySelector('.rrow.me') || app, '#f5c65a', 50), 150); } else SFX.pick();
+}
+// keys for a screen that pops up on its own (reveal, standings): armed after a beat, so keys mashed while the
+// prompt ended (Enter on a last answer, Esc for Done) do not skip it for the whole room or leave the race
+function rArm(r, keys) {
+  const v = r.view; armKeys(() => R === r && r.view === v, keys, 1200, 600);
+}
+function rStand(r) {
+  const S = r.S, host = rIsHost(r), last = S.last || {};
+  const rnd = Object.entries(S.roster).filter(([id]) => id in last).sort((a, b) => last[b[0]] - last[a[0]]);
+  const tot = Object.entries(S.roster).sort((a, b) => b[1].total - a[1].total || b[1].best - a[1].best);
+  const tr = (rows, f) => rows.map(([id, e], i) => `<tr class="${id === r.me.id ? 'me' : ''}"><td>${i + 1}</td><td class="n">${id === r.host ? '👑 ' : ''}${esc(rName(r, id))}</td>${f(id, e)}</tr>`).join('');
+  app.innerHTML = `<div class="card result"><div class="group">Race ${r.code} · round ${S.round} results</div>
+    <div class="banner">${!rnd[0] ? 'Round over' : rnd[1] && last[rnd[1][0]] === last[rnd[0][0]] ? `Dead heat at ${last[rnd[0][0]]}!` : `${esc(rName(r, rnd[0][0]))} takes round ${S.round} with ${last[rnd[0][0]]}`}</div>
+    <table class="stand"><tr><th>#</th><th>Round ${S.round}</th><th>Pts</th></tr>${tr(rnd, id => `<td><b>${last[id]}</b></td>`)}</table>
+    <h4 class="muted" style="margin:18px 0 0;letter-spacing:1px;font-size:13px">RACE STANDINGS</h4>
+    <table class="stand"><tr><th>#</th><th>Player</th><th>Total</th><th>Best round</th><th>Rounds</th></tr>${tr(tot, (id, e) => `<td><b>${e.total}</b></td><td>${e.best}</td><td>${e.rounds}</td>`)}</table>
+    <div id="rlanes"></div>
+    ${S.best ? `<div class="cd">🏆 Best round of the race: <b>${esc(S.best.name)}</b> with ${S.best.pts} (round ${S.best.round})</div>` : ''}
+    <div class="cd" id="rhostline"></div>
+    <div class="next">${host ? '<button class="hot" id="rnext">Next round <kbd>Enter</kbd></button>' : ''}<button id="rcopy">📋 Invite <kbd>C</kbd></button><button id="rleave">Leave <kbd>Esc</kbd></button></div></div>`;
+  const copy = () => copyText(`Race me on Deep Cut. Room ${r.code}:\n${roomUrl(r.code)}`, 'Invite link copied.');
+  if (host) $('rnext').onclick = () => rSkip(r);
+  $('rcopy').onclick = copy; $('rleave').onclick = home;
+  rArm(r, { c: copy, Escape: home, ...(host ? { Enter: () => rSkip(r) } : {}) });
+  if (rnd[0]?.[0] === r.me.id) { SFX.level(); confetti(document.querySelector('.banner'), '#f5c65a', 90); }
+}
+
+window.__dc = { PROMPTS, PBY, getP, match, norm, shares, tierOf, dailyPrompts, TIERS, DAILY_N, TIME, PREVIEW, today, streaks, getStats, get G() { return G; }, get R() { return R; }, get ENG() { return ENG; }, startDaily, startInfinite, startQuick, pickRound, chDecode, LV, levelAt, DEPTH_MULT, MAX_FINDS, PROMPT_MAX, findPts, RX, DAILY_POOL, normPick, shareText };
+// routes: ?room=DCXXXX joins a race, ?vs=... opens a challenge
+(function boot() {
+  const q = new URLSearchParams(location.search), room = cleanCode(q.get('room')), ch = q.get('vs') && chDecode(q.get('vs'));
+  if (room) raceEntry(room); else if (ch) chIntro(ch); else home();
+  if (!store.get('seenHelp', false)) { store.set('seenHelp', true); showHelp(); }
+})();
 </script>
 </body>
 </html>
